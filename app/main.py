@@ -229,7 +229,10 @@ def api_cv_grades():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        return jsonify(classeviva_client.get_grades())
+        # Parametro opzionale anno (formato YY, es. '26')
+        anno = request.args.get("anno")
+        result = classeviva_client.get_grades(anno)
+        return jsonify(result)
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
     except Exception as e:

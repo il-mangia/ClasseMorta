@@ -2,8 +2,10 @@
 Wrapper per la libreria Classeviva.py.
 Gestisce la connessione, autenticazione e chiamate API in modo centralizzato.
 """
+import asyncio
 from typing import Optional, Dict, Any, List
 from classeviva.main import Utente
+from classeviva import PasswordNonValida
 from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
@@ -11,6 +13,8 @@ from app.core.exceptions import (
     ClasseVivaAPIError,
     DataNotAvailableError,
 )
+from app.core.database import SyncSessionLocal, UserPreference
+from datetime import datetime
 
 
 class ClasseVivaClient:
@@ -26,6 +30,31 @@ class ClasseVivaClient:
         self._logged_in: bool = False
         self._username: Optional[str] = None
 
+    def _get_loop(self) -> asyncio.AbstractEventLoop:
+        """Ottiene o crea un event loop per eseguire chiamate async."""
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                # Se il loop è già in esecuzione (es. in un test asyncio.run()),
+                # non possiamo usare run_until_complete. Creiamo un nuovo loop.
+                new_loop = asyncio.new_event_loop()
+                return new_loop
+            return loop
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            return loop
+
+    def _run_async(self, coro):
+        """Esegue una coroutine e restituisce il risultato."""
+        loop = self._get_loop()
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            # Chiudiamo il loop solo se l'abbiamo creato noi (non è il loop principale)
+            if loop != asyncio.get_event_loop() and not loop.is_running():
+                loop.close()
+
     def login(self, username: str, password: str) -> bool:
         """
         Effettua il login a ClasseViva.
@@ -34,13 +63,18 @@ class ClasseVivaClient:
         try:
             # La libreria usa Utente(username, password)
             self._client = Utente(username, password)
-            # Verifica se la connessione è valida (metodo 'connesso' o simile)
+            # Esegui il login asincrono (accedi) tramite event loop
+            self._run_async(self._client.accedi())
+
+            # Verifica se la connessione è valida
             if self._client.connesso:
                 self._logged_in = True
                 self._username = username
                 return True
             else:
                 raise AuthenticationError("Login fallito: credenziali non valide")
+        except PasswordNonValida as e:
+            raise AuthenticationError(f"Credenziali non valide: {str(e)}")
         except Exception as e:
             raise AuthenticationError(f"Errore di connessione a ClasseViva: {str(e)}")
 
@@ -72,13 +106,18 @@ class ClasseVivaClient:
     def _call_api(self, func, *args, **kwargs) -> Any:
         """
         Wrapper per chiamate API con gestione errori centralizzata.
+        Esegue le funzioni async tramite event loop.
         """
         self._ensure_logged_in()
         try:
-            return func(*args, **kwargs)
+            return self._run_async(func(*args, **kwargs))
         except SessionExpiredError:
             raise
         except Exception as e:
+            # Log l'errore per debugging
+            print(f"[DEBUG] API Error: {type(e).__name__}: {e}")
+            # Rimuoviamo il debug print per pulire l'output
+            # print(f"[DEBUG] _call_api executing {func} with args={args} kwargs={kwargs}")
             error_msg = str(e).lower()
             if "session" in error_msg or "login" in error_msg or "auth" in error_msg or "token" in error_msg:
                 self._logged_in = False
@@ -94,9 +133,21 @@ class ClasseVivaClient:
         """Ottiene il profilo dell'utente loggato."""
         return self._call_api(self._client.chi_sono)
 
-    def get_grades(self) -> List[Dict[str, Any]]:
-        """Ottiene la lista dei voti."""
-        return self._call_api(self._client.voti)
+    def get_grades(self, anno: str = None) -> List[Dict[str, Any]]:
+        """
+        Ottiene la lista dei voti.
+        L'anno deve essere nel formato YY (es. '26' per l'anno scolastico 2026/2027).
+        Se non specificato, usa l'anno scolastico corrente.
+        """
+        if anno is None:
+            # Calcola l'anno scolastico corrente in formato YY
+            now = datetime.now()
+            anno_scolastico = now.year if now.month >= 9 else now.year - 1
+            anno = str(anno_scolastico)[-2:]  # Ultimi 2 cifre (es. '26')
+
+        # Passiamo direttamente il metodo senza lambda per evitare scope issues con la chiusura del loop
+        # Se il metodo richiede l'anno, lo passiamo come argomento
+        return self._call_api(self._client.voti, anno)
 
     def get_homework(self) -> List[Dict[str, Any]]:
         """Ottiene la lista dei compiti."""
