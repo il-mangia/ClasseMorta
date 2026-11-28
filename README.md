@@ -2,7 +2,7 @@
 
 **Un client alternativo, moderno e open source per il registro elettronico ClasseViva.**
 
-> **⚠️ Disclaimer importante**  
+> ## **Disclaimer importante**  
 > ClasseMorta è un progetto **amatoriale, non ufficiale e a scopo didattico**.  
 > **Non è affiliato, associato, autorizzato, approvato o sostenuto in alcun modo da Spaggiari S.p.A. o da ClasseViva.**  
 > Tutti i marchi citati appartengono ai rispettivi proprietari.  
@@ -69,7 +69,7 @@ pip install -r requirements.txt
 python -m flask --app app.main run --reload --port 5000
 
 # 4. Apri nel browser
-# http://localhost:5000
+[http://localhost:5000](http://localhost:5000/)
 ```
 
 ---
@@ -96,4 +96,5 @@ Ricorda: **niente credenziali nel codice**, **sola lettura su ClasseViva**, **ri
 
 ---
 
+Questo progetto non dispone di alcuna licenza software poiché non è un progetto ufficiale del Gruppo Spaggiari Parma S.p.A.
 *Fatto con ❤️ da studenti, per studenti.*
