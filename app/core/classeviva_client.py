@@ -108,7 +108,10 @@ class ClasseVivaClient:
         Wrapper per chiamate API con gestione errori centralizzata.
         Esegue le funzioni async tramite event loop.
         """
-        self._ensure_logged_in()
+        if not self.is_logged_in():
+            # In a real app we might want to try to re-login if we have credentials saved,
+            # but for now we just raise the session expired error.
+            raise SessionExpiredError()
         try:
             return self._run_async(func(*args, **kwargs))
         except SessionExpiredError:
@@ -116,14 +119,13 @@ class ClasseVivaClient:
         except Exception as e:
             # Log l'errore per debugging
             print(f"[DEBUG] API Error: {type(e).__name__}: {e}")
-            # Rimuoviamo il debug print per pulire l'output
-            # print(f"[DEBUG] _call_api executing {func} with args={args} kwargs={kwargs}")
             error_msg = str(e).lower()
             if "session" in error_msg or "login" in error_msg or "auth" in error_msg or "token" in error_msg:
                 self._logged_in = False
                 raise SessionExpiredError()
             elif "not found" in error_msg or "404" in error_msg or "senzadati" in error_msg:
-                raise DataNotAvailableError(f"Risorsa non trovata: {str(e)}")
+                # Return empty list for missing data instead of raising to avoid breaking the UI
+                return []
             else:
                 raise ClasseVivaAPIError(f"Errore API: {str(e)}")
 
@@ -142,24 +144,69 @@ class ClasseVivaClient:
         if anno is None:
             # Calcola l'anno scolastico corrente in formato YY
             now = datetime.now()
+            # Anno scolastico inizia a Settembre
             anno_scolastico = now.year if now.month >= 9 else now.year - 1
             anno = str(anno_scolastico)[-2:]  # Ultimi 2 cifre (es. '26')
 
-        # Passiamo direttamente il metodo senza lambda per evitare scope issues con la chiusura del loop
-        # Se il metodo richiede l'anno, lo passiamo come argomento
-        return self._call_api(self._client.voti, anno)
+        # Map to common structure for the UI
+        raw_grades = self._call_api(self._client.voti, anno)
+        if not raw_grades:
+            return []
+
+        formatted_grades = []
+        for g in raw_grades:
+            formatted_grades.append({
+                "id": g.get("evtId"),
+                "subject": g.get("subjectDesc"),
+                "value": g.get("displayValue"),
+                "date": g.get("evtDate"),
+                "description": g.get("notesForFamily") or g.get("componentDesc"),
+                "color": g.get("color")
+            })
+        return formatted_grades
 
     def get_homework(self) -> List[Dict[str, Any]]:
         """Ottiene la lista dei compiti."""
-        return self._call_api(self._client.compiti)
+        raw_homework = self._call_api(self._client.compiti)
+        if not raw_homework:
+            return []
+
+        formatted_hw = []
+        for h in raw_homework:
+            formatted_hw.append({
+                "id": h.get("evtId"),
+                "subject": h.get("subjectDesc"),
+                "description": h.get("notes") or h.get("evtDesc"),
+                "date": h.get("evtDate"),
+                "due_date": h.get("evtDate"), # In Classeviva.py compiti often use evtDate as due date
+                "completed": False # Local state not yet implemented
+            })
+        return formatted_hw
 
     def get_agenda(self) -> List[Dict[str, Any]]:
         """Ottiene gli eventi in agenda/calendario."""
-        return self._call_api(self._client.agenda)
+        raw_agenda = self._call_api(self._client.agenda)
+        if not raw_agenda:
+            return []
+
+        # Simple mapping if needed, but for now we just return raw for stats
+        return raw_agenda
 
     def get_noticeboard(self) -> List[Dict[str, Any]]:
         """Ottiene le circolari/bacheca."""
-        return self._call_api(self._client.bacheca)
+        raw_notices = self._call_api(self._client.bacheca)
+        if not raw_notices:
+            return []
+
+        formatted_notices = []
+        for n in raw_notices:
+            formatted_notices.append({
+                "id": n.get("pubId"),
+                "title": n.get("pubDesc"),
+                "date": n.get("pubDt"),
+                "read": n.get("readStatus", False)
+            })
+        return formatted_notices
 
     def get_noticeboard_item(self, notice_id: str) -> Dict[str, Any]:
         """Ottiene il dettaglio di una circolare."""
