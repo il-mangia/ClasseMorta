@@ -41,6 +41,14 @@ def dashboard_page():
     return render_template("dashboard.html", username=username)
 
 
+@app.route("/grades", methods=["GET"])
+def grades_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("grades.html", username=username)
+
+
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
     data = request.form or request.json or {}

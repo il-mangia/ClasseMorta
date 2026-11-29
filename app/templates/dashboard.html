@@ -155,7 +155,7 @@
                 <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                     <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ultimi Voti</h3>
-                        <a href="#" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
+                        <a href="{{ url_for('grades_page') }}" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
                     </div>
                     <div class="divide-y divide-slate-200 dark:divide-slate-800" x-data="gradesComponent()" x-init="loadGrades()">
                         <template x-for="grade in grades.slice(0, 5)" :key="grade.id">

@@ -160,7 +160,10 @@ class ClasseVivaClient:
                 "subject": g.get("subjectDesc"),
                 "value": g.get("displayValue"),
                 "date": g.get("evtDate"),
-                "description": g.get("notesForFamily") or g.get("componentDesc"),
+                "description": g.get("notesForFamily") or g.get("componentDesc") or g.get("evtDesc"),
+                "type": g.get("componentDesc") or g.get("tipo") or "Verifica",
+                "period": g.get("periodDesc") or g.get("periodo") or "Trimestre",
+                "teacher": g.get("teacherName") or g.get("docente") or "—",
                 "color": g.get("color")
             })
 
