@@ -163,6 +163,9 @@ class ClasseVivaClient:
                 "description": g.get("notesForFamily") or g.get("componentDesc"),
                 "color": g.get("color")
             })
+
+        # Ordina per data decrescente (più recenti prima)
+        formatted_grades.sort(key=lambda x: x['date'] if x['date'] else '', reverse=True)
         return formatted_grades
 
     def get_homework(self) -> List[Dict[str, Any]]:
