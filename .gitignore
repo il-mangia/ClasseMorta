@@ -50,6 +50,10 @@ data/*.sqlite3
 .DS_Store
 Thumbs.db
 
+# MCP
+.claude
+.mcp.json
+
 # Logs
 *.log
 logs/
