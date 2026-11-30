@@ -100,54 +100,47 @@
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            <!-- LEFT: General stats + period-based averages -->
+            <!-- LEFT: Medie — overall average in a ring, period averages beside it -->
             <div class="lg:col-span-7 space-y-6">
-                <!-- General Stats -->
                 <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5" x-show="grades.length > 0">
-                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Riepilogo Generale</h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div class="bg-slate-100 dark:bg-slate-800/50 rounded-xl p-4">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Voti totali</p>
-                            <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.total"></p>
-                        </div>
-                        <div class="bg-slate-100 dark:bg-slate-800/50 rounded-xl p-4">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Media totale</p>
-                            <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.average"></p>
-                        </div>
-                        <div class="bg-slate-100 dark:bg-slate-800/50 rounded-xl p-4">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Voto più alto</p>
-                            <p class="text-2xl font-bold text-green-600 dark:text-green-400" x-text="stats.max"></p>
-                        </div>
-                        <div class="bg-slate-100 dark:bg-slate-800/50 rounded-xl p-4">
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Voto più basso</p>
-                            <p class="text-2xl font-bold text-red-600 dark:text-red-400" x-text="stats.min"></p>
-                        </div>
-                    </div>
-                </div>
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Medie</h3>
 
-                <!-- Period-based Statistics -->
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
-                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Media per Periodo</h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/50">
-                            <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300">Trimestre 1</h4>
-                            <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="periodStats.trimestre1.average"></p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="periodStats.trimestre1.count + ' voti'"></p>
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        <!-- Overall average wrapped in a progress ring -->
+                        <div class="shrink-0 flex flex-col items-center">
+                            <div class="relative w-32 h-32">
+                                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
+                                    <!-- Track -->
+                                    <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
+                                            class="stroke-slate-200 dark:stroke-slate-800"></circle>
+                                    <!-- Progress -->
+                                    <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
+                                            stroke-dasharray="263.9"
+                                            :stroke-dashoffset="263.9 - (periodStats.ringRatio * 263.9)"
+                                            class="transition-all duration-700"
+                                            :class="getGradeStrokeClass(periodStats.overallAverage)"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-2xl font-bold" :class="getGradeValueClass(periodStats.overallAverage)" x-text="periodStats.overallAverage"></span>
+                                </div>
+                            </div>
+                            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Media generale</p>
                         </div>
-                        <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/50">
-                            <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300">Trimestre 2</h4>
-                            <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="periodStats.trimestre2.average"></p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="periodStats.trimestre2.count + ' voti'"></p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/50">
-                            <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300">Primo Periodo</h4>
-                            <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="periodStats.primoPeriodo.average"></p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="periodStats.primoPeriodo.count + ' voti'"></p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/50">
-                            <h4 class="text-sm font-medium text-slate-700 dark:text-slate-300">Secondo Periodo</h4>
-                            <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="periodStats.secondoPeriodo.average"></p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="periodStats.secondoPeriodo.count + ' voti'"></p>
+
+                        <!-- Period averages, names taken straight from ClasseViva -->
+                        <div class="flex-1 w-full grid grid-cols-2 gap-3">
+                            <template x-for="p in periodStats.periodAverages" :key="p.period">
+                                <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50">
+                                    <p class="text-xs font-medium text-slate-600 dark:text-slate-400 truncate"
+                                       :title="p.period" x-text="p.period"></p>
+                                    <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="p.average"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="p.count + ' voti'"></p>
+                                </div>
+                            </template>
+                            <div x-show="periodStats.periodAverages.length === 0"
+                                 class="col-span-2 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400 py-4">
+                                Nessun periodo disponibile
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -268,10 +261,9 @@ function votiPage() {
         anniDisponibili: [],
         stats: { total: 0, average: '-', max: '-', min: '-' },
         periodStats: {
-            trimestre1: { average: '-', count: 0 },
-            trimestre2: { average: '-', count: 0 },
-            primoPeriodo: { average: '-', count: 0 },
-            secondoPeriodo: { average: '-', count: 0 }
+            overallAverage: 0,
+            ringRatio: 0,
+            periodAverages: []
         },
         recoverySubjects: [],
         darkMode: false,
