@@ -77,9 +77,11 @@
                 </div>
 
                 <!-- Error message -->
-                <div x-show="error" x-transition.opacity class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-sm" role="alert">
+                <div x-show="error" x-transition.opacity class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-sm shadow-sm" role="alert">
                     <span x-text="error"></span>
                 </div>
+                <!-- Divider below error -->
+                <div class="h-px bg-red-200/50 dark:bg-red-900/50 mb-6"></div>
 
                 <button
                     type="submit"
