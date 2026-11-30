@@ -3,43 +3,26 @@
 {% block title %}Voti - ClasseMorta{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50 dark:bg-slate-950" x-data="votiPage()" x-init="init()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()" x-init="init()">
     <!-- Header/Navbar -->
-    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Logo & Title -->
                 <div class="flex items-center gap-3">
                     <a href="{{ url_for('dashboard_page') }}" class="flex items-center gap-3">
-                        <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta Logo" class="w-9 h-9 rounded-xl" />
-                        <div>
-                            <h1 class="text-xl font-bold text-slate-900 dark:text-white">ClasseMorta</h1>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Dashboard Studente</p>
-                        </div>
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                        <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
                     </a>
                 </div>
 
                 <!-- User & Actions -->
                 <div class="flex items-center gap-4">
-                    <!-- Theme Toggle -->
-                    <button
-                        @click="toggleTheme()"
-                        :aria-label="darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro'"
-                        class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                    >
-                        <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                        </svg>
-                        <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    </button>
-
                     <!-- User Menu -->
                     <div class="relative" x-data="{ open: false }">
                         <button
                             @click="open = !open"
-                            class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                         >
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-sm font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -56,14 +39,14 @@
                             x-transition:leave="transition ease-in duration-100"
                             x-transition:leave-start="opacity-100"
                             x-transition:leave-end="opacity-0"
-                            class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 py-2 z-50"
+                            class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50"
                         >
-                            <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800">
+                            <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                                 <p class="text-sm font-medium text-slate-900 dark:text-white" x-text="username"></p>
                             </div>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" @click.prevent="loadProfile()">Profilo</a>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" @click.prevent="logout()">Esci</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
                 </div>
@@ -87,7 +70,7 @@
                         id="annoSelect"
                         x-model="selectedAnno"
                         @change="loadGrades()"
-                        class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                     >
                         <template x-for="anno in anniDisponibili" :key="anno">
                             <option :value="anno" x-text="anno"></option>
@@ -102,7 +85,7 @@
 
             <!-- LEFT: Medie — overall average in a ring, period averages beside it -->
             <div class="lg:col-span-7 space-y-6">
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5" x-show="grades.length > 0">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5" x-show="grades.length > 0">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Medie</h3>
 
                     <div class="flex flex-col sm:flex-row items-center gap-6">
@@ -112,7 +95,7 @@
                                 <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
                                     <!-- Track -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
-                                            class="stroke-slate-200 dark:stroke-slate-800"></circle>
+                                            class="stroke-neutral-200 dark:stroke-neutral-800"></circle>
                                     <!-- Progress -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="263.9"
@@ -130,7 +113,7 @@
                         <!-- Period averages, names taken straight from ClasseViva -->
                         <div class="flex-1 w-full grid grid-cols-2 gap-3">
                             <template x-for="p in periodStats.periodAverages" :key="p.period">
-                                <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50">
+                                <div class="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/50">
                                     <p class="text-xs font-medium text-slate-600 dark:text-slate-400 truncate"
                                        :title="p.period" x-text="p.period"></p>
                                     <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="p.average"></p>
@@ -148,7 +131,7 @@
 
             <!-- RIGHT: Recovery subjects panel -->
             <div class="lg:col-span-5 space-y-6">
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                         <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -158,7 +141,7 @@
                     <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Media inferiore a 6</p>
                     <div class="space-y-2">
                         <template x-for="subject in recoverySubjects" :key="subject.subject">
-                            <div class="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                            <div class="flex justify-between items-center p-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg">
                                 <span class="font-medium text-slate-900 dark:text-white" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-red-600 dark:text-red-400" x-text="subject.average"></p>
@@ -179,7 +162,7 @@
         </div>
 
         <!-- Voti Table -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden mt-6">
+        <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden mt-6">
             <div x-show="loading" class="p-8 text-center">
                 <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
@@ -197,7 +180,7 @@
 
             <div x-show="!loading && grades.length > 0" class="overflow-x-auto">
                 <table class="w-full">
-                    <thead class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+                    <thead class="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800">
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Data</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Materia</th>
@@ -208,9 +191,9 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Docente</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                         <template x-for="grade in filteredGrades" :key="grade.id">
-                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
@@ -266,18 +249,12 @@ function votiPage() {
             periodAverages: []
         },
         recoverySubjects: [],
-        darkMode: false,
 
         async init() {
             // Recupera username dal cookie
             const cookies = document.cookie.split('; ');
             const cvCookie = cookies.find(c => c.startsWith('cv_username='));
             if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
-
-            // Controlla preferenza tema
-            this.darkMode = localStorage.getItem('theme') === 'dark' ||
-                           (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            this.applyTheme();
 
             // Genera lista anni scolastici (ultimi 5 anni)
             const currentYear = new Date().getFullYear();
@@ -292,20 +269,6 @@ function votiPage() {
             // Carica voti per l'anno corrente
             this.selectedAnno = this.anniDisponibili[0];
             await this.loadGrades();
-        },
-
-        applyTheme() {
-            if (this.darkMode) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-        },
-
-        toggleTheme() {
-            this.darkMode = !this.darkMode;
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
-            this.applyTheme();
         },
 
         async loadGrades() {
@@ -458,7 +421,7 @@ function votiPage() {
 
         getGradeColorClass(value) {
             const num = parseFloat(value);
-            if (isNaN(num)) return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+            if (isNaN(num)) return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
 
             // Color scheme: <5 = red, 5.0-5.5 = orange, >=6 = green
             // CSS uses .dark parent selector, so no -dark suffix needed

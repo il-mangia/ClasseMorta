@@ -9,9 +9,19 @@ from app.core.classeviva_client import classeviva_client
 from app.core.exceptions import AuthenticationError, SessionExpiredError
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.jinja_env.cache = {}
 app.config["SECRET_KEY"] = settings.SECRET_KEY
 
-# Inizializza DB all'avvio
+
+# Simple health ping
+@app.route('/ping', methods=['GET'])
+def ping():
+    return 'pong'
+@app.route('/debug_dashboard', methods=['GET'])
+def debug_dashboard():
+    return render_template('dashboard.html')
+
 with app.app_context():
     init_db()
 
@@ -289,6 +299,42 @@ def api_cv_noticeboard():
 @app.route("/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "ok", "app": settings.APP_NAME, "version": settings.APP_VERSION, "backend": "flask"})
+
+# View routes for navigation pages
+@app.route("/agenda")
+def agenda_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("agenda.html", username=username)
+
+@app.route("/valutazioni")
+def valutazioni_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("valutazioni.html", username=username)
+
+@app.route("/lezioni")
+def lezioni_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("lezioni.html", username=username)
+
+@app.route("/scrutini")
+def scrutini_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("scrutini.html", username=username)
+
+@app.route("/bacheca")
+def bacheca_page():
+    username = get_current_username()
+    if not username:
+        return redirect(url_for("login_page"))
+    return render_template("bacheca.html", username=username)
 
 
 if __name__ == "__main__":

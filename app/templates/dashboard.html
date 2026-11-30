@@ -3,41 +3,32 @@
 {% block title %}Dashboard - ClasseMorta{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-slate-50 dark:bg-slate-950" x-data="dashboard()" x-init="init()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="dashboard()" x-init="init()">
     <!-- Header/Navbar -->
-    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Logo & Title -->
                 <div class="flex items-center gap-3">
-                    <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta Logo" class="w-9 h-9 rounded-xl" />
-                    <div>
-                        <h1 class="text-xl font-bold text-slate-900 dark:text-white">ClasseMorta</h1>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Dashboard Studente</p>
-                    </div>
+                    <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                    <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                    <!-- Banner Navigation -->
+
+
+                    <a href="{{ url_for('agenda_page') }}" class="text-slate-900 dark:text-white hover:underline mr-4"><i class="fas fa-calendar mr-1"></i>Agenda</a>
+                    <a href="{{ url_for('voti_page') }}" class="text-slate-900 dark:text-white hover:underline mr-4"><i class="fas fa-star mr-1"></i>Valutazioni</a>
+                    <a href="{{ url_for('lezioni_page') }}" class="text-slate-900 dark:text-white hover:underline mr-4">Lezioni</a>
+                    <a href="{{ url_for('scrutini_page') }}" class="text-slate-900 dark:text-white hover:underline mr-4">Scrutini</a>
+                    <a href="{{ url_for('bacheca_page') }}" class="text-slate-900 dark:text-white hover:underline">Bacheca</a>
                 </div>
 
                 <!-- User & Actions -->
                 <div class="flex items-center gap-4">
-                    <!-- Theme Toggle -->
-                    <button
-                        @click="toggleTheme()"
-                        :aria-label="darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro'"
-                        class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                    >
-                        <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                        </svg>
-                        <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    </button>
-
                     <!-- User Menu -->
                     <div class="relative" x-data="{ open: false }">
                         <button
                             @click="open = !open"
-                            class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                         >
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-sm font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -54,14 +45,14 @@
                             x-transition:leave="transition ease-in duration-100"
                             x-transition:leave-start="opacity-100"
                             x-transition:leave-end="opacity-0"
-                            class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 py-2 z-50"
+                            class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50"
                         >
-                            <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800">
+                            <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                                 <p class="text-sm font-medium text-slate-900 dark:text-white" x-text="username"></p>
                             </div>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" @click.prevent="loadProfile()">Profilo</a>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" @click.prevent="logout()">Esci</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
                 </div>
@@ -72,9 +63,9 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Welcome Banner -->
-        <div class="mb-6 rounded-2xl overflow-hidden relative">
+        <div class="mb-6 rounded-2xl overflow-hidden relative hidden">
             <img src="{{ url_for('static', filename='banner.png') }}" alt="Banner" class="w-full h-48 object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-r from-primary-900/80 via-primary-800/60 to-primary-700/80">
+            <div class="absolute inset-0 bg-gradient-to-r from-blush-950/90 via-blush-900/70 to-blush-800/70">
                 <div class="absolute inset-0 flex items-center justify-between p-6 text-white">
                     <div>
                         <h2 class="text-2xl font-bold">Bentornato!</h2>
@@ -94,21 +85,9 @@
             <div class="lg:col-span-2 space-y-6">
                 <!-- Quick Stats -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5" x-data="{ loading: true }" x-init="loadStats()">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-slate-500 dark:text-slate-400">Voti questo mese</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.grades_count"></p>
-                            </div>
-                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-                                <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
+                    
 
-                    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Compiti in scadenza</p>
@@ -122,7 +101,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Eventi in agenda</p>
@@ -136,14 +115,14 @@
                         </div>
                     </div>
 
-                    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
                                 <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.unread_notices"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                                <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                 </svg>
                             </div>
@@ -152,14 +131,14 @@
                 </div>
 
                 <!-- Voti Recenti -->
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                         <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ultimi Voti</h3>
                         <a href="{{ url_for('voti_page') }}" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
                     </div>
-                    <div class="divide-y divide-slate-200 dark:divide-slate-800" x-data="gradesComponent()" x-init="loadGrades()">
+                    <div class="divide-y divide-neutral-200 dark:divide-neutral-800" x-data="gradesComponent()" x-init="loadGrades()">
                         <template x-for="grade in grades.slice(0, 5)" :key="grade.id">
-                            <div class="px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-4">
+                            <div class="px-6 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 flex items-center justify-between gap-4">
                                 <div class="flex-1 min-w-0">
                                     <p class="font-medium text-slate-900 dark:text-white truncate" x-text="grade.subject"></p>
                                     <p class="text-sm text-slate-500 dark:text-slate-400" x-text="grade.description || 'Senza descrizione'"></p>
@@ -187,14 +166,14 @@
                 </div>
 
                 <!-- Compiti in Scadenza -->
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                         <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
                         <a href="#" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
                     </div>
-                    <div class="divide-y divide-slate-200 dark:divide-slate-800" x-data="homeworkComponent()" x-init="loadHomework()">
+                    <div class="divide-y divide-neutral-200 dark:divide-neutral-800" x-data="homeworkComponent()" x-init="loadHomework()">
                         <template x-for="hw in homework.slice(0, 5)" :key="hw.id">
-                            <div class="px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-start justify-between gap-4">
+                            <div class="px-6 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 flex items-start justify-between gap-4">
                                 <div class="flex-1 min-w-0">
                                     <p class="font-medium text-slate-900 dark:text-white" x-text="hw.subject"></p>
                                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" x-text="hw.description"></p>
@@ -224,9 +203,9 @@
 
             <!-- Right Column: To-Do List (Extra Feature) -->
             <div class="lg:col-span-1">
-                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 h-full flex flex-col" x-data="todoApp()">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 h-full flex flex-col" x-data="todoApp()">
                     <!-- Header -->
-                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <div class="w-8 h-8 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -239,18 +218,18 @@
                     </div>
 
                     <!-- Add Todo Form -->
-                    <div class="px-4 py-4 border-b border-slate-200 dark:border-slate-800" x-show="showAddForm" x-transition>
+                    <div class="px-4 py-4 border-b border-neutral-200 dark:border-neutral-800" x-show="showAddForm" x-transition>
                         <form @submit.prevent="addTodo" class="space-y-3">
                             <input
                                 type="text"
                                 x-model="newTodo.title"
                                 placeholder="Cosa devi fare?"
-                                class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                class="w-full px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 required
                                 @keydown.escape="showAddForm = false; newTodo = { title: '', priority: 0 }"
                             >
                             <div class="flex items-center gap-3">
-                                <select x-model="newTodo.priority" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm">
+                                <select x-model="newTodo.priority" class="flex-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm">
                                     <option value="0">Priorità bassa</option>
                                     <option value="1">Priorità media</option>
                                     <option value="2">Priorità alta</option>
@@ -258,7 +237,7 @@
                                 <input
                                     type="date"
                                     x-model="newTodo.due_date"
-                                    class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+                                    class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                                 >
                             </div>
                             <div class="flex gap-2">
@@ -271,7 +250,7 @@
                                 <button
                                     type="button"
                                     @click="showAddForm = false; newTodo = { title: '', priority: 0 }"
-                                    class="flex-1 py-2 px-4 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                                    class="flex-1 py-2 px-4 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
                                 >
                                     Annulla
                                 </button>
@@ -279,30 +258,30 @@
                         </form>
                     </div>
 
-                    <button
-                        @click="showAddForm = true"
-                        x-show="!showAddForm"
-                        class="mx-4 mb-4 w-full py-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-2"
-                        x-transition
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Aggiungi attività
-                    </button>
+                    <div class="px-4 pb-4" x-show="!showAddForm" x-transition>
+                        <button
+                            @click="showAddForm = true"
+                            class="w-full py-3 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center gap-2"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Aggiungi attività
+                        </button>
+                    </div>
 
                     <!-- Todo List -->
                     <div class="flex-1 overflow-y-auto p-4 space-y-2" x-show="!loading">
                         <template x-for="todo in filteredTodos" :key="todo.id">
                             <div
-                                class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                class="flex items-start gap-3 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                                 :class="{ 'opacity-60 line-through': todo.completed }"
                             >
                                 <input
                                     type="checkbox"
                                     :checked="todo.completed"
                                     @change="toggleTodo(todo.id, !todo.completed)"
-                                    class="mt-1 w-5 h-5 rounded border-slate-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+                                    class="mt-1 w-5 h-5 rounded border-neutral-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
                                 >
                                 <div class="flex-1 min-w-0">
                                     <p class="font-medium text-slate-900 dark:text-white" x-text="todo.title"></p>
@@ -310,7 +289,7 @@
                                     <div class="flex items-center gap-2 mt-1.5">
                                         <span
                                             class="px-2 py-0.5 rounded text-xs font-medium"
-                                            :class="todo.priority === 2 ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : (todo.priority === 1 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')"
+                                            :class="todo.priority === 2 ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : (todo.priority === 1 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300')"
                                             x-text="['Bassa', 'Media', 'Alta'][todo.priority]"
                                         ></span>
                                         <span class="text-xs text-slate-400 dark:text-slate-500" x-show="todo.due_date" x-text="formatDate(todo.due_date)"></span>
@@ -346,7 +325,7 @@
                     </div>
 
                     <!-- Filter Tabs -->
-                    <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-800">
+                    <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800">
                         <div class="flex gap-1" role="tablist">
                             <button
                                 @click="filter = 'all'"
@@ -385,7 +364,6 @@ function dashboard() {
     return {
         username: '',
         stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0 },
-        darkMode: false,
 
         async init() {
             // Recupera username dal cookie
@@ -393,31 +371,12 @@ function dashboard() {
             const cvCookie = cookies.find(c => c.startsWith('cv_username='));
             if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
 
-            // Controlla preferenza tema
-            this.darkMode = localStorage.getItem('theme') === 'dark' ||
-                           (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            this.applyTheme();
-
             // Avvia orologio
             this.updateDateTime();
             setInterval(() => this.updateDateTime(), 1000);
 
             // Carica statistiche
             await this.loadStats();
-        },
-
-        applyTheme() {
-            if (this.darkMode) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-        },
-
-        toggleTheme() {
-            this.darkMode = !this.darkMode;
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
-            this.applyTheme();
         },
 
         updateDateTime() {
@@ -486,7 +445,7 @@ document.addEventListener('alpine:init', () => {
 
         getGradeColor(value) {
             const num = parseFloat(value);
-            if (isNaN(num)) return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+            if (isNaN(num)) return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
             // <5 = red, 5.0-5.5 = orange, >=6 = green
             if (num >= 6) return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
             if (num >= 5) return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300';

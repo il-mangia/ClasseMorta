@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     <title>{% block title %}ClasseMorta{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com" defer></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
+            darkMode: 'media',
             theme: {
                 extend: {
                     fontFamily: {
@@ -18,16 +20,30 @@
                     },
                     colors: {
                         primary: {
-                            50: '#f0f9ff',
-                            100: '#e0f2fe',
-                            200: '#bae6fd',
-                            300: '#7dd3fc',
-                            400: '#38bdf8',
-                            500: '#0ea5e9',
-                            600: '#0284c7',
-                            700: '#0369a1',
-                            800: '#075985',
-                            900: '#0c4a6e',
+                            50: '#fafafa',
+                            100: '#f5f5f5',
+                            200: '#e5e5e5',
+                            300: '#d4d4d4',
+                            400: '#a3a3a3',
+                            500: '#737373',
+                            600: '#525252',
+                            700: '#404040',
+                            800: '#262626',
+                            900: '#262626',
+                            950: '#171717',
+                        },
+                        blush: {
+                            50: '#fdf2f2',
+                            100: '#fbe7e7',
+                            200: '#f5d0d1',
+                            300: '#e9a9ab',
+                            400: '#d97b7e',
+                            500: '#b94b50',
+                            600: '#9a3439',
+                            700: '#7a262b',
+                            800: '#4a1518',
+                            900: '#3d1215',
+                            950: '#260a0c',
                         }
                     }
                 }
@@ -36,12 +52,60 @@
     </script>
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
-        .bg-grid { background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px); background-size: 24px 24px; }
-        .dark .bg-grid { background-image: linear-gradient(to right, #334155 1px, transparent 1px), linear-gradient(to bottom, #334155 1px, transparent 1px); }
+        :root { color-scheme: light dark; }
+        .bg-grid { background-image: linear-gradient(to right, #f5d0d1 1px, transparent 1px), linear-gradient(to bottom, #f5d0d1 1px, transparent 1px); background-size: 24px 24px; }
+        @media (prefers-color-scheme: dark) {
+            .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <!-- Global Navbar -->
+    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo (links to dashboard) -->
+                <div class="flex items-center gap-3">
+                    <a href="{{ url_for('dashboard_page') }}">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                        <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                    </a>
+                </div>
+                <!-- Navigation links with icons -->
+                <nav class="flex items-center gap-4">
+                    <a href="{{ url_for('agenda_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
+                    <a href="{{ url_for('voti_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
+                    <a href="{{ url_for('lezioni_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
+                    <a href="{{ url_for('scrutini_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>
+                    <a href="{{ url_for('bacheca_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
+                </nav>
+                <!-- User menu (unchanged) -->
+                <div class="flex items-center gap-4">
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                            <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                                <span class="text-sm font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
+                            </div>
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 hidden sm:block" x-text="username"></span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
+                            <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
+                                <p class="text-sm font-medium text-slate-900 dark:text-white" x-text="username"></p>
+                            </div>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
     {% block content %}{% endblock %}
 
     <!-- Alpine.js per interattività leggera -->
