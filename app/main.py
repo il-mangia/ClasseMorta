@@ -41,12 +41,12 @@ def dashboard_page():
     return render_template("dashboard.html", username=username)
 
 
-@app.route("/grades", methods=["GET"])
-def grades_page():
+@app.route("/voti", methods=["GET"])
+def voti_page():
     username = get_current_username()
     if not username:
         return redirect(url_for("login_page"))
-    return render_template("grades.html", username=username)
+    return render_template("voti.html", username=username)
 
 
 @app.route("/api/auth/login", methods=["POST"])
