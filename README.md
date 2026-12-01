@@ -1,245 +1,385 @@
-<div align="center">
+ <div align="center">
 
 ![ClasseMorta Banner](https://raw.githubusercontent.com/il-mangia/ClasseMorta/main/Banner.png)
 
-# 💀 ClasseMorta
+# ClasseMorta
 
-**Un client alternativo, moderno e open source per il registro elettronico ClasseViva.**
+### Il registro elettronico, finalmente come dovrebbe essere.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-Backend-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-UI-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Alpine.js](https://img.shields.io/badge/Alpine.js-Interattività-8BC0D0?style=for-the-badge&logo=alpinedotjs&logoColor=white)](https://alpinejs.dev/)
+Un client web alternativo, moderno e open source per **ClasseViva**.  
+Progettato dagli studenti, per gli studenti.
 
-[Obiettivo](#-obiettivo) • [Funzionalità](#-funzionalità) • [Stack Tecnologico](#-stack-tecnologico) • [Struttura](#-struttura-del-progetto) • [Avvio Rapido](#-avvio-rapido) • [API](#-api) • [Contribuire](#-contribuire)
+<br>
+
+[![License](https://img.shields.io/badge/License-MIT-8b5cf6?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-Backend-000000?style=flat-square&logo=flask)](https://flask.palletsprojects.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-UI-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Alpine.js](https://img.shields.io/badge/Alpine.js-Frontend-8BC0D0?style=flat-square&logo=alpinedotjs)](https://alpinejs.dev/)
+
+<br>
+
+[Funzionalità](#-funzionalità) · [Tecnologie](#-tecnologie) · [Installazione](#-installazione) · [API](#-api) · [Roadmap](#-roadmap) · [Contribuire](#-contribuire)
 
 </div>
 
 ---
 
-> ## ⚠️ Disclaimer importante
-> ClasseMorta è un progetto **amatoriale, non ufficiale e a scopo didattico**.
-> **Non è affiliato, associato, autorizzato, approvato o sostenuto in alcun modo da Spaggiari S.p.A. (Gruppo Spaggiari Parma S.p.A.) o da ClasseViva.**
+> [!WARNING]
+> **Disclaimer**
+>
+> ClasseMorta è un progetto indipendente, amatoriale e a scopo didattico. Non è affiliato, associato, autorizzato, approvato o sostenuto da Spaggiari S.p.A. (Gruppo Spaggiari Parma S.p.A.) né da ClasseViva.
+>
 > Tutti i marchi citati appartengono ai rispettivi proprietari.
-> L'uso di questo software è a proprio rischio e pericolo. Non ci assumiamo responsabilità per eventuali malfunzionamenti, perdita di dati o violazioni dei termini di servizio di ClasseViva.
+>
+> L'utilizzo del software avviene sotto la propria responsabilità. Gli sviluppatori non si assumono responsabilità per eventuali malfunzionamenti, perdite di dati o violazioni dei termini di servizio di ClasseViva.
 
----
+## Il progetto
 
-## 🎯 Obiettivo
+ClasseMorta nasce da un'esigenza semplice: avere un registro elettronico più piacevole da utilizzare.
 
-Creare un client web migliore di quello ufficiale, che dopo gli ultimi aggiornamenti ha smesso di funzionare come desiderano gli studenti.
-ClasseMorta nasce per offrire:
+Dopo gli ultimi aggiornamenti della piattaforma ufficiale, è nata l'idea di sviluppare un client alternativo che mettesse al centro l'esperienza degli studenti.
 
-- Un'interfaccia **veloce, pulita e moderna** (web dashboard)
-- Accesso ai dati tramite le **API non ufficiali** della libreria [`Classeviva.py`](https://pypi.org/project/Classeviva.py/)
-- **Funzioni extra** pensate dagli studenti per gli studenti (es. To-Do list locale)
-- Nessuna modifica ai dati del registro: il client è **sola lettura** su ClasseViva
+L'obiettivo è offrire un'interfaccia moderna, veloce e intuitiva, senza rinunciare alle informazioni già disponibili su ClasseViva.
 
----
+**I principi del progetto:**
+
+- **Semplicità:** un'interfaccia pulita, senza elementi superflui.
+- **Controllo:** voti, compiti, agenda e circolari in un unico ambiente.
+- **Personalizzazione:** funzionalità aggiuntive pensate per le esigenze quotidiane degli studenti.
+- **Trasparenza:** codice open source e funzionamento verificabile.
+- **Sola lettura:** nessuna modifica ai dati presenti sul registro ufficiale.
 
 ## ✨ Funzionalità
 
+### 🏠 Dashboard
+
+Una panoramica delle informazioni scolastiche più importanti, direttamente dalla schermata principale.
+
+- Riepilogo giornaliero con data e ora correnti.
+- Statistiche rapide su voti del mese, compiti in scadenza, eventi e nuove circolari.
+- Sezione dedicata agli ultimi voti.
+- Compiti in scadenza.
+- To-Do List integrata.
+
+### 📊 Gestione dei voti
+
+Tieni sotto controllo il tuo andamento scolastico attraverso una pagina dedicata.
+
+- Elenco completo dei voti, dal più recente.
+- Selezione dell'anno scolastico (ultimi 5 anni).
+- Statistiche generali: numero di voti, media, voto massimo e minimo.
+- Media complessiva con indicatore grafico.
+- Medie suddivise per periodo scolastico.
+- Pannello recupero per individuare le materie con media inferiore a 6 e calcolare i punti mancanti per raggiungere il 7.
+- Colori dinamici per distinguere i voti:
+  - 🔴 Inferiori a 5
+  - 🟠 Da 5 a 5,5
+  - 🟢 Da 6 in su
+
+### ✅ To-Do List
+
+Non perdere di vista i tuoi impegni scolastici.
+
+La lista delle attività è indipendente da ClasseViva e viene salvata localmente nel database dell'applicazione.
+
+- Creazione di attività con titolo e descrizione.
+- Gestione delle priorità: bassa, media e alta.
+- Scadenze personalizzate.
+- Completamento delle attività.
+- Filtri per attività totali, in corso e completate.
+- Contatore delle attività ancora da svolgere.
+- Eliminazione delle attività.
+
 ### 🔐 Autenticazione
-- Login con le credenziali di ClasseViva (username e password)
-- Sessione gestita lato server tramite la libreria `Classeviva.py`
-- Cookie `cv_username` per mantenere l'accesso alle pagine protette
-- Logout con pulizia della sessione
 
-### 🏠 Dashboard (`/dashboard`)
-- Riepilogo giornaliero con data e ora correnti
-- Statistiche rapide: **voti questo mese**, **compiti in scadenza**, **eventi in agenda**, **circolari nuove**
-- Sezione **Ultimi Voti** con accesso rapido alla pagina completa
-- Sezione **Compiti in Scadenza**
-- **To-Do List locale** integrata
-
-### 📊 Pagina Voti (`/voti`)
-- Elenco completo dei voti, ordinato dal più recente
-- Selettore **anno scolastico** (ultimi 5 anni)
-- Statistiche: numero voti, media, voto massimo e minimo
-- **Media generale** con anello di progresso
-- **Medie per periodo** (trimestre/quadrimestre/pentamestre, in base ai dati ClasseViva)
-- **Pannello recupero**: materie con media inferiore a 6, con i punti mancanti per raggiungere il 7
-- Colori dei voti in base al valore (< 5 rosso, 5–5.5 arancione, ≥ 6 verde)
-- Layout responsive e **tema chiaro/scuro** persistente
-
-### ✅ To-Do List locale
-- Creazione task con titolo, descrizione, priorità (Bassa/Media/Alta) e scadenza
-- Completamento task con toggle
-- Filtri: Tutti / In corso / Completati
-- Contatore task in sospeso ed eliminazione
-- Persistenza su **SQLite** locale tramite SQLAlchemy 2.0
+- Accesso tramite le credenziali ClasseViva.
+- Gestione della sessione lato server attraverso `Classeviva.py`.
+- Cookie `cv_username` per identificare l'utente nelle pagine protette.
+- Logout con pulizia della sessione.
 
 ### 🎨 Interfaccia
-- **Tailwind CSS** (via CDN) + **Alpine.js** per l'interattività
-- Font **Inter**, design responsive mobile-first
-- Tema chiaro/scuro con preferenza salvata in `localStorage`
+
+Un'esperienza progettata per essere utilizzata su qualsiasi dispositivo.
+
+- Design responsive e mobile-first.
+- Tailwind CSS per lo stile.
+- Alpine.js per l'interattività.
+- Font Inter.
+- Tema chiaro e scuro.
+- Preferenza del tema salvata in `localStorage`.
 
 ---
 
-## 🛠 Stack tecnologico
+## 🛠 Tecnologie
 
-| Componente | Tecnologia |
-|------------|------------|
-| Backend API | **Flask** (Python 3.10+) |
-| Libreria ClasseViva | [`Classeviva.py`](https://pypi.org/project/Classeviva.py/) |
-| Frontend | HTML + **Tailwind CSS** + **Alpine.js** |
-| Database locale | **SQLite** (To-Do list e preferenze) — **SQLAlchemy 2.0** |
-| Server WSGI | Flask development server (**Gunicorn** per produzione) |
+ClasseMorta utilizza uno stack leggero e moderno, separando la gestione dei dati dalla presentazione dell'interfaccia.
 
----
+| Livello | Tecnologia | Utilizzo |
+|:--|:--|:--|
+| Backend | Python 3.10+ | Linguaggio principale |
+| Web framework | Flask | Routing e API |
+| Integrazione | Classeviva.py | Comunicazione con ClasseViva |
+| Frontend | HTML | Struttura delle pagine |
+| CSS | Tailwind CSS | Interfaccia grafica |
+| JavaScript | Alpine.js | Interattività |
+| Database | SQLite | Archiviazione locale |
+| ORM | SQLAlchemy 2.0 | Gestione del database |
+| Server | Flask / Gunicorn | Esecuzione dell'applicazione |
 
-## 📁 Struttura del progetto
+## 📂 Struttura del progetto
 
 ```text
 ClasseMorta/
+│
 ├── app/
-│   ├── main.py                  # Entry point Flask e route API
+│   ├── main.py
+│   │
 │   ├── core/
-│   │   ├── config.py            # Settings (pydantic-settings) e percorsi
-│   │   ├── database.py          # Modelli SQLAlchemy e CRUD To-Do
-│   │   ├── classeviva_client.py # Wrapper per Classeviva.py
-│   │   └── exceptions.py        # Eccezioni applicative
-│   ├── modules/                 # Spazio per moduli futuri
-│   ├── static/                  # CSS, favicon, logo, banner
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── classeviva_client.py
+│   │   └── exceptions.py
+│   │
+│   ├── modules/
+│   │
+│   ├── static/
+│   │
 │   └── templates/
-│       ├── base.html            # Layout comune (Tailwind, Alpine.js)
-│       ├── login.html           # Pagina di login
-│       ├── dashboard.html       # Dashboard principale
-│       └── voti.html            # Pagina voti con medie e recupero
-├── data/                        # Database SQLite locale (ignorato da git)
-├── downloads/                   # File scaricati da ClasseViva (ignorato da git)
+│       ├── base.html
+│       ├── login.html
+│       ├── dashboard.html
+│       └── voti.html
+│
+├── data/                 # Database SQLite (ignorato da Git)
+├── downloads/            # File scaricati (ignorato da Git)
 ├── docs/
-│   └── project.md               # Specifica completa del progetto
-├── .env.example                 # Esempio di configurazione
+│   └── project.md        # Specifica del progetto
+│
+├── .env.example
 ├── requirements.txt
 ├── LICENSE
 └── README.md
 ```
 
----
-
-## 🚀 Avvio rapido
+## 🚀 Installazione
 
 ### Requisiti
-- **Python 3.10+**
+
+Prima di iniziare, assicurati di avere installato:
+
+- Python **3.10 o superiore**
 - `pip`
 
-### Installazione
+### 1. Clona il repository
 
 ```bash
-# 1. Clona il repository
 git clone https://github.com/il-mangia/ClasseMorta.git
 cd ClasseMorta
-
-# 2. Crea e attiva un ambiente virtuale
-python -m venv .venv
-
-# Windows (PowerShell)
-.venv\Scripts\Activate.ps1
-# macOS / Linux
-source .venv/bin/activate
-
-# 3. Installa le dipendenze
-pip install -r requirements.txt
-
-# 4. Configura l'ambiente (opzionale in locale)
-copy .env.example .env        # Windows
-# cp .env.example .env        # macOS / Linux
 ```
 
-### Avvio
+### 2. Crea un ambiente virtuale
+
+```bash
+python -m venv .venv
+```
+
+Attivalo in base al tuo sistema operativo:
+
+**Windows (PowerShell)**
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
+source .venv/bin/activate
+```
+
+### 3. Installa le dipendenze
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configura l'ambiente
+
+Crea il file `.env` partendo dal modello fornito:
+
+**Windows**
+
+```powershell
+copy .env.example .env
+```
+
+**Linux / macOS**
+
+```bash
+cp .env.example .env
+```
+
+La configurazione è facoltativa per l'esecuzione locale: in assenza del file `.env` vengono utilizzati i valori predefiniti definiti in `app/core/config.py`.
+
+### 5. Avvia ClasseMorta
 
 ```bash
 python -m app.main
 ```
 
-Il server sarà disponibile su **http://127.0.0.1:5000**.
+<details>
+<summary><strong>⚠️ Nota importante sull'avvio</strong></summary>
 
-> ⚠️ **Importante:** avvia l'app come modulo (`python -m app.main`), **non** con `python app/main.py`.
-> Il secondo comando fallisce con `ModuleNotFoundError: No module named 'app'` perché rompe gli import del package.
+L'applicazione deve essere avviata come modulo Python:
 
-Per fermare il server: `Ctrl+C`.
+```bash
+python -m app.main
+```
 
-### Configurazione (`.env`)
+Non utilizzare:
 
-Tutte le variabili sono opzionali: in assenza di `.env` vengono usati i valori di default in `app/core/config.py`.
+```bash
+python app/main.py
+```
 
-| Variabile | Default | Descrizione |
-|-----------|---------|-------------|
-| `APP_NAME` | `ClasseMorta` | Nome dell'app |
+Il secondo comando può generare `ModuleNotFoundError: No module named 'app'`, a causa della risoluzione degli import del package.
+
+</details>
+
+Una volta avviato il server, apri il browser all'indirizzo:
+
+**http://127.0.0.1:5000**
+
+Per arrestare l'applicazione, premi `Ctrl+C` nel terminale.
+
+## ⚙️ Configurazione
+
+Le impostazioni dell'applicazione possono essere personalizzate tramite il file `.env`.
+
+| Variabile | Valore predefinito | Descrizione |
+|:--|:--|:--|
+| `APP_NAME` | `ClasseMorta` | Nome dell'applicazione |
 | `APP_VERSION` | `0.1.0` | Versione mostrata da `/health` |
 | `DEBUG` | `true` | Modalità debug di Flask |
-| `SECRET_KEY` | `dev-secret-change-in-production` | Chiave segreta Flask (**da cambiare in produzione**) |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Durata sessione (7 giorni) |
-| `DATABASE_URL` | `sqlite+aiosqlite:///./data/classemorta.db` | Database locale |
-| `CLASSEVIVA_TIMEOUT` | `30` | Timeout chiamate a ClasseViva (secondi) |
+| `SECRET_KEY` | `dev-secret-change-in-production` | Chiave segreta Flask |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Durata della sessione (7 giorni) |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./data/classemorta.db` | Percorso del database |
+| `CLASSEVIVA_TIMEOUT` | `30` | Timeout delle richieste (secondi) |
 | `CLASSEVIVA_BASE_URL` | `https://web.spaggiari.eu` | Endpoint base ClasseViva |
 
----
+> [!IMPORTANT]
+> Prima di utilizzare ClasseMorta in un ambiente di produzione, modifica `SECRET_KEY` con una chiave sicura e non utilizzare la modalità debug.
 
 ## 🔌 API
 
+ClasseMorta espone una serie di endpoint REST per gestire l'autenticazione, i dati scolastici e le attività personali.
+
 | Endpoint | Metodo | Descrizione |
-|----------|--------|-------------|
+|:--|:--:|:--|
 | `/` | GET | Redirect a login o dashboard |
-| `/login` | GET | Pagina di login |
-| `/dashboard` | GET | Dashboard principale (richiede login) |
-| `/voti` | GET | Pagina voti completa (richiede login) |
-| `/api/auth/login` | POST | Login con credenziali ClasseViva |
-| `/api/auth/logout` | POST | Logout e pulizia sessione |
-| `/api/todos` | GET | Lista To-Do (`?completed=true/false`) |
-| `/api/todos` | POST | Crea un To-Do |
-| `/api/todos/<id>` | PATCH | Aggiorna un To-Do |
-| `/api/todos/<id>` | DELETE | Elimina un To-Do |
+| `/login` | GET | Pagina di accesso |
+| `/dashboard` | GET | Dashboard principale |
+| `/voti` | GET | Pagina dei voti |
+| `/api/auth/login` | POST | Autenticazione |
+| `/api/auth/logout` | POST | Logout |
+| `/api/todos` | GET | Recupera le attività (`?completed=true/false`) |
+| `/api/todos` | POST | Crea un'attività |
+| `/api/todos/<id>` | PATCH | Aggiorna un'attività |
+| `/api/todos/<id>` | DELETE | Elimina un'attività |
 | `/api/classeviva/profile` | GET | Profilo utente |
 | `/api/classeviva/grades` | GET | Voti (`?anno=YY`, es. `26`) |
 | `/api/classeviva/homework` | GET | Compiti |
-| `/api/classeviva/agenda` | GET | Agenda/eventi |
-| `/api/classeviva/noticeboard` | GET | Circolari/bacheca |
-| `/health` | GET | Health check (`status`, `app`, `version`, `backend`) |
+| `/api/classeviva/agenda` | GET | Agenda ed eventi |
+| `/api/classeviva/noticeboard` | GET | Circolari e bacheca |
+| `/health` | GET | Stato dell'applicazione |
 
-Tutte le route `/api/classeviva/*` e `/api/todos/*` richiedono una sessione attiva (cookie `cv_username`).
+Gli endpoint `/dashboard`, `/voti` e tutte le route `/api/classeviva/*` e `/api/todos/*` richiedono una sessione attiva.
 
----
+L'autenticazione viene identificata attraverso il cookie `cv_username`.
 
-## ⚠️ Note e limitazioni
+## 🔒 Sicurezza e limitazioni
 
-- **Sessione ClasseViva in memoria:** la sessione della libreria `Classeviva.py` vive nel processo Python. Riavviando il server è necessario effettuare di nuovo il login.
-- **Credenziali:** non vengono salvate su disco; sono usate solo per l'autenticazione verso ClasseViva.
-- **Cookie `cv_username`:** non è firmato e serve solo a identificare l'utente nel database locale. Non usarlo in un ambiente pubblico senza adeguata protezione.
-- **Client sola lettura:** ClasseMorta non modifica voti, compiti, assenze o altri dati del registro.
-- **Progetto didattico:** non destinato alla produzione così com'è; per il deploy usa un server WSGI (es. Gunicorn) e cambia `SECRET_KEY`.
+Alcuni aspetti del funzionamento attuale sono importanti da conoscere.
 
----
+| Aspetto | Comportamento |
+|:--|:--|
+| Sessione ClasseViva | Conservata in memoria nel processo Python |
+| Riavvio del server | Richiede un nuovo login |
+| Credenziali | Non vengono salvate su disco |
+| Cookie `cv_username` | Non firmato; utilizzato per identificare l'utente nel database locale |
+| Dati ClasseViva | Accesso in sola lettura |
+| Database locale | SQLite per le funzionalità dell'applicazione |
+
+**Attenzione:** il cookie `cv_username` non è firmato. L'applicazione, nello stato attuale, non deve essere esposta pubblicamente senza un'adeguata revisione delle misure di sicurezza.
+
+Per un eventuale deploy è necessario utilizzare un server WSGI, ad esempio Gunicorn, e configurare correttamente le impostazioni di sicurezza.
 
 ## 🗺 Roadmap
 
-- [x] Dashboard con dati ClasseViva reali
-- [x] Pagina voti con medie, periodi e pannello recupero
-- [x] To-Do List locale
-- [ ] Pagina compiti dedicata con filtri
-- [ ] Pagina agenda/calendario
-- [ ] Circolari con lettura del dettaglio
-- [ ] Assenze, note e materiali didattici
-- [ ] Sync opzionale dei compiti nella To-Do List
+Il progetto è in continua evoluzione. Ecco le funzionalità già implementate e quelle previste.
 
----
+### Implementato
+
+- [x] Dashboard con dati reali di ClasseViva
+- [x] Pagina voti con statistiche e medie
+- [x] Suddivisione delle medie per periodo
+- [x] Pannello recupero
+- [x] To-Do List locale
+- [x] Tema chiaro e scuro
+
+### In sviluppo / Pianificato
+
+- [ ] Pagina compiti dedicata con filtri
+- [ ] Pagina agenda e calendario
+- [ ] Visualizzazione dettagliata delle circolari
+- [ ] Gestione di assenze e note
+- [ ] Accesso ai materiali didattici
+- [ ] Sincronizzazione opzionale dei compiti con la To-Do List
 
 ## 🤝 Contribuire
 
-I contributi sono benvenuti! Per proporre una modifica:
+ClasseMorta è un progetto open source e i contributi sono benvenuti!
 
-1. Fai un **fork** del repository
-2. Crea un branch descrittivo: `git checkout -b feature/nome-feature`
-3. Committa le modifiche: `git commit -m "feat: descrizione"`
-4. Pusha il branch: `git push origin feature/nome-feature`
-5. Apri una **Pull Request**
+Se hai un'idea, hai individuato un bug o vuoi migliorare il progetto, puoi contribuire attraverso una Pull Request.
 
-Per bug o idee apri una **Issue** descrivendo passi per riprodurre il problema e comportamento atteso.
+1. Effettua un fork del repository.
+2. Crea un branch dedicato:
 
----
+   ```bash
+   git checkout -b feature/nome-feature
+   ```
+
+3. Registra le modifiche:
+
+   ```bash
+   git commit -m "feat: descrizione"
+   ```
+
+4. Pubblica il branch:
+
+   ```bash
+   git push origin feature/nome-feature
+   ```
+
+5. Apri una Pull Request.
+
+Per segnalare problemi o proporre nuove funzionalità, puoi aprire una Issue descrivendo il problema, i passaggi per riprodurlo e il comportamento atteso.
 
 ## 📄 Licenza
 
-Distribuito sotto licenza **MIT**. Vedi il file [LICENSE](LICENSE) per i dettagli.
+ClasseMorta è distribuito sotto licenza **MIT**.
+
+Consulta il file [LICENSE](LICENSE) per conoscere i termini di utilizzo e distribuzione.
+
+---
+
+<div align="center">
+
+**💀 ClasseMorta**
+
+*Il registro elettronico, senza il peso del registro elettronico.*
+
+Open source · Made for students
+
+</div>
