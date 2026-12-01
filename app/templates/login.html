@@ -2,9 +2,17 @@
 
 {% block title %}Login - ClasseMorta{% endblock %}
 
+{% block header %}{% endblock %}
+
 {% block content %}
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blush-100 via-blush-50 to-blush-50 dark:from-blush-950 dark:via-blush-950 dark:to-blush-900 px-4">
-    <div class="w-full max-w-md">
+<div class="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
+    <!-- Gradiente rosso a semicerchio dall'angolo in basso a destra -->
+    <div class="absolute -bottom-[40%] -right-[20%] w-[700px] h-[700px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-70 blur-[120px] pointer-events-none"></div>
+    <div class="absolute -bottom-[10%] -right-[10%] w-[400px] h-[400px] rounded-full bg-red-500 opacity-40 blur-[80px] pointer-events-none"></div>
+    <!-- Rete decorativa leggera su sfondo -->
+    <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-10 dark:opacity-20 pointer-events-none"></div>
+
+    <div class="w-full max-w-md relative z-10">
         <!-- Logo/Brand -->
         <div class="text-center mb-10">
             <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-14 w-auto mx-auto mb-4 dark:hidden" />
@@ -13,7 +21,7 @@
         </div>
 
         <!-- Login Form -->
-        <div class="bg-white dark:bg-neutral-900 rounded-2xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-8">
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl border border-neutral-200 dark:border-neutral-800 p-8 backdrop-blur-sm">
             <h2 class="text-2xl font-semibold text-slate-900 dark:text-white mb-2">Accedi a ClasseViva</h2>
             <p class="text-slate-500 dark:text-slate-400 mb-6">Inserisci le tue credenziali per accedere alla dashboard</p>
 
@@ -29,7 +37,7 @@
                         x-model="form.username"
                         required
                         autocomplete="username"
-                        class="w-full px-4 py-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                        class="w-full px-4 py-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all"
                         placeholder="es. RSSMRA00A01H501Z"
                     >
                 </div>
@@ -47,7 +55,7 @@
                             required
                             autocomplete="current-password"
                             :type="showPassword ? 'text' : 'password'"
-                            class="w-full px-4 py-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all pr-12"
+                            class="w-full px-4 py-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all pr-12"
                             placeholder="••••••••"
                         >
                         <button
@@ -71,7 +79,7 @@
 
                 <div class="flex items-center justify-between">
                     <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="remember" class="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500" x-model="form.remember">
+                        <input type="checkbox" name="remember" class="w-4 h-4 rounded border-neutral-300 text-red-600 focus:ring-red-500" x-model="form.remember">
                         <span class="text-sm text-slate-600 dark:text-slate-400">Ricordami</span>
                     </label>
                 </div>
@@ -87,7 +95,7 @@
                     type="submit"
                     @click.prevent="submitLogin"
                     :disabled="loading"
-                    class="w-full py-3 px-4 rounded-xl bg-primary-600 text-white font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                     <span x-show="!loading">Accedi</span>
                     <span x-show="loading" class="flex items-center justify-center gap-2">
@@ -112,7 +120,7 @@
         <!-- Footer links -->
         <div class="text-center mt-6">
             <a href="https://github.com/il-mangia/ClasseMorta" target="_blank" rel="noopener noreferrer"
-               class="text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+               class="text-sm text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                 GitHub Repository
             </a>
         </div>
