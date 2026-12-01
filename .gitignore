@@ -53,6 +53,7 @@ Thumbs.db
 # MCP
 .claude
 .mcp.json
+MEMORY.md
 
 # Logs
 *.log
