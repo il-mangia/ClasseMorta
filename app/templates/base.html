@@ -67,38 +67,32 @@
     <div x-show="open" x-transition.opacity @click="open = false"
          class="fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
 
-    <!-- Sidebar a sinistra (fixed, nascondibile) -->
+    <!-- Sidebar a sinistra (fixed, nascondibile, occupa tutta l'altezza) -->
     <aside class="fixed left-0 top-0 h-full w-64 bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 shadow-lg transition-transform duration-300 ease-out z-50"
            :class="open ? 'translate-x-0' : '-translate-x-full'">
         <div class="p-4 pt-6">
-            <!-- Logo + pulsante chiudi -->
-            <div class="flex items-center justify-between mb-6">
-                <a href="{{ url_for('dashboard_page') }}">
+            <!-- Logo -->
+            <div class="mb-6">
+                <a href="{{ url_for('dashboard_page') }}" class="flex items-center">
                     <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
                     <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
                 </a>
-                <button @click="open = false" class="p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
-                        aria-label="Chiudi menu">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
             </div>
-            <!-- Link di navigazione -->
-            <nav class="space-y-2">
-                <a href="{{ url_for('agenda_page') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+            <!-- Link di navigazione (tutta la larghezza della sidebar) -->
+            <nav class="space-y-1">
+                <a href="{{ url_for('agenda_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                     <i class="fas fa-calendar-alt"></i> Agenda
                 </a>
-                <a href="{{ url_for('voti_page') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                <a href="{{ url_for('voti_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                     <i class="fas fa-star"></i> Valutazioni
                 </a>
-                <a href="{{ url_for('lezioni_page') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                <a href="{{ url_for('lezioni_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                     <i class="fas fa-book"></i> Lezioni
                 </a>
-                <a href="{{ url_for('scrutini_page') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                <a href="{{ url_for('scrutini_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                     <i class="fas fa-clipboard-list"></i> Scrutini
                 </a>
-                <a href="{{ url_for('bacheca_page') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                <a href="{{ url_for('bacheca_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                     <i class="fas fa-comments"></i> Bacheca
                 </a>
             </nav>
@@ -108,25 +102,27 @@
     <!-- Contenitore che si sposta quando la sidebar è aperta (solo desktop) -->
     <div class="transition-[margin] duration-300 ease-out" :class="open ? 'lg:ml-64' : 'lg:ml-0'">
 
-        <!-- Header: hamburger, logo, tema e menu utente -->
+        <!-- Header: pulsante toggle a sinistra, logo, controlli utente a destra -->
         <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30">
             <div class="px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16 gap-3">
-                    <!-- Hamburger + logo -->
-                    <div class="flex items-center gap-3">
-                        <button @click="open = !open" class="p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                                aria-label="Mostra/Nascondi menu">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </button>
+                <div class="flex items-center h-16">
+                    <!-- Pulsante toggle sidebar (sinistra) -->
+                    <button @click="open = !open" class="p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                            aria-label="Mostra/Nascondi menu">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+
+                    <!-- Logo (centro) -->
+                    <div class="flex-1 flex justify-center">
                         <a href="{{ url_for('dashboard_page') }}" class="flex items-center">
                             <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
                             <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
                         </a>
                     </div>
 
-                    <!-- Tema + menu utente -->
+                    <!-- Tema, profilo ed esci (tutta a destra) -->
                     <div class="flex items-center gap-2">
                         <button
                             id="theme-toggle"
