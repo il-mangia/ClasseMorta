@@ -59,6 +59,9 @@
         }
     </style>
     <style>
+        body.login-page {
+            background: transparent;
+        }
         body.login-page .fixed.left-0.top-0,
         body.login-page header,
         body.login-page #theme-toggle {
@@ -67,14 +70,7 @@
     </style>
     {% block head %}{% endblock %}
 </head>
-<body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        if (window.location.pathname.includes('/login')) {
-            document.body.classList.add('login-page');
-        }
-    });
-</script>
+<body class="{% if request.path == '/login' %}login-page{% else %}bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200{% endif %}">
 <div x-data="{ open: window.innerWidth >= 1024 }" x-cloak>
 
 <!-- Overlay mobile: cliccando fuori si chiude la sidebar -->
