@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     <title>{% block title %}ClasseMorta{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com" defer></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -58,99 +58,51 @@
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
     </style>
-    <style>
-        body.login-page {
-            background: transparent;
-        }
-        body.login-page .fixed.left-0.top-0,
-        body.login-page header,
-        body.login-page #theme-toggle {
-            display: none !important;
-        }
-    </style>
     {% block head %}{% endblock %}
 </head>
-<body class="{% if request.path == '/login' %}login-page{% else %}bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200{% endif %}">
-<div x-data="{ open: window.innerWidth >= 1024 }" x-cloak>
-
-<!-- Overlay mobile: cliccando fuori si chiude la sidebar -->
-<div x-show="open" x-transition.opacity @click="open = false"
-     class="fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-
-<!-- Sidebar a sinistra (fixed, nascondibile, occupa tutta l'altezza) -->
-<aside class="fixed left-0 top-0 h-full w-64 bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 shadow-lg transition-transform duration-300 ease-out z-50"
-       :class="open ? 'translate-x-0' : '-translate-x-full'">
-    <div class="p-4 pt-6">
-        <!-- Logo -->
-        <div class="mb-6">
-            <a href="{{ url_for('dashboard_page') }}" class="flex items-center">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
-                <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
-            </a>
-        </div>
-        <!-- Link di navigazione (tutta la larghezza della sidebar) -->
-        <nav class="space-y-1">
-            <a href="{{ url_for('agenda_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-                <i class="fas fa-calendar-alt"></i> Agenda
-            </a>
-            <a href="{{ url_for('voti_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-                <i class="fas fa-star"></i> Valutazioni
-            </a>
-            <a href="{{ url_for('lezioni_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-                <i class="fas fa-book"></i> Lezioni
-            </a>
-            <a href="{{ url_for('scrutini_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-                <i class="fas fa-clipboard-list"></i> Scrutini
-            </a>
-            <a href="{{ url_for('bacheca_page') }}" class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
-                <i class="fas fa-comments"></i> Bacheca
-            </a>
-        </nav>
-    </div>
-</aside>
-
-<!-- Contenitore che si sposta quando la sidebar è aperta (solo desktop) -->
-<div class="transition-[margin] duration-300 ease-out" :class="open ? 'lg:ml-64' : 'lg:ml-0'">
-
-    <!-- Header: pulsante toggle a sinistra, logo, controlli utente a destra -->
-    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30">
-        <div class="px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center h-16">
-                <!-- Pulsante toggle sidebar (sinistra) -->
-                <button @click="open = !open" class="p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                        aria-label="Mostra/Nascondi menu">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+<body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <!-- Global Navbar (sovrascrivibile dalle pagine, es. login) -->
+    {% block header %}
+    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo (links to dashboard) -->
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <a href="{{ url_for('dashboard_page') }}">
+                            <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                            <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                        </a>
+                    </div>
+                </div>
+                <!-- Navigation links with icons -->
+                <nav class="flex items-center gap-4">
+                    <a href="{{ url_for('agenda_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
+                    <a href="{{ url_for('voti_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
+                    <a href="{{ url_for('lezioni_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
+                    <a href="{{ url_for('scrutini_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>
+                    <a href="{{ url_for('bacheca_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
+                </nav>
+                <!-- Theme toggle -->
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    onclick="toggleTheme()"
+                    class="p-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+                    aria-label="Cambia tema"
+                    title="Cambia tema"
+                >
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                    <svg class="hidden w-5 h-5 dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                 </button>
-
-                <!-- Logo (centro) -->
-                <div class="flex-1 flex justify-center">
-                    <a href="{{ url_for('dashboard_page') }}" class="flex items-center">
-                        <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
-                        <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
-                    </a>
-                </div>
-
-                <!-- Tema, profilo ed esci (tutta a destra) -->
-                <div class="flex items-center gap-2">
-                    <button
-                        id="theme-toggle"
-                        type="button"
-                        onclick="toggleTheme()"
-                        class="p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
-                        aria-label="Cambia tema"
-                        title="Cambia tema"
-                    >
-                        <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                        </svg>
-                        <svg class="hidden w-5 h-5 dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    </button>
-                    <div class="relative" x-data="{ userMenu: false }">
-                        <button @click="userMenu = !userMenu" class="flex items-center gap-2 p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                <!-- User menu (unchanged) -->
+                <div class="flex items-center gap-4">
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-sm font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
                             </div>
@@ -159,29 +111,25 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
-                        <div x-show="userMenu" @click.outside="userMenu = false" x-transition
-                             class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700 shadow-lg py-2 z-50">
-                            <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-700">
+                        <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
+                            <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                                 <p class="text-sm font-medium text-slate-900 dark:text-white" x-text="username"></p>
                             </div>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg mx-2 my-1" @click.prevent="loadProfile()">Profilo</a>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg mx-2 my-1" @click.prevent="logout()">Esci</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </header>
+    {% endblock %}
 
-    <!-- Contenuto principale -->
-    <main class="w-full">
-        {% block content %}{% endblock %}
-    </main>
-</div>
+    {% block content %}{% endblock %}
 
-<!-- Alpine.js per interattività leggera -->
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-{% block scripts %}{% endblock %}
+    <!-- Alpine.js per interattività leggera -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>
