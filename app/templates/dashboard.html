@@ -4,7 +4,7 @@
 {% block title %}Dashboard - ClasseMorta{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="dashboard()" x-init="init()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950 overflow-x-hidden" x-data="dashboard()" x-init="init()">
     <!-- Gradiente rosso a semicerchio dall'angolo in basso a destra -->
     <div class="absolute -bottom-[40%] -right-[20%] w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-60 blur-[100px] pointer-events-none"></div>
     <!-- Gradiente stesso gradiente in alto a sinistra -->
