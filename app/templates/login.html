@@ -60,10 +60,10 @@
                         >
                         <button
                             type="button"
-                            @mousedown="showPassword = true"
-                            @window:mouseup="showPassword = false"
-                            @touchstart="showPassword = true"
-                            @window:touchend="showPassword = false"
+                            @mousedown="showPassword = true; console.log('showPassword = true')"
+                            @window:mouseup="showPassword = false; console.log('showPassword = false')"
+                            @touchstart="showPassword = true; console.log('showPassword = true (touch)')"
+                            @window:touchend="showPassword = false; console.log('showPassword = false (touch)')"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                             aria-label="Mostra password tenendo premuto"
                         >
@@ -133,6 +133,7 @@ function loginForm() {
             password: '',
             remember: false
         },
+        showPassword: false,
         loading: false,
         error: '',
 
