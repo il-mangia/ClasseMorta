@@ -107,7 +107,7 @@
             <div class="px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center h-16">
                     <!-- Pulsante toggle sidebar (sinistra) -->
-                    <button @click="open = !open" class="p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                    <button @click="open = !open" class="p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                             aria-label="Mostra/Nascondi menu">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -128,7 +128,7 @@
                             id="theme-toggle"
                             type="button"
                             onclick="toggleTheme()"
-                            class="p-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+                            class="p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
                             aria-label="Cambia tema"
                             title="Cambia tema"
                         >
@@ -140,7 +140,7 @@
                             </svg>
                         </button>
                         <div class="relative" x-data="{ userMenu: false }">
-                            <button @click="userMenu = !userMenu" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                            <button @click="userMenu = !userMenu" class="flex items-center gap-2 p-2 rounded-lg border border-neutral-300 dark:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                                 <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                     <span class="text-sm font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
                                 </div>
@@ -150,13 +150,13 @@
                                 </svg>
                             </button>
                             <div x-show="userMenu" @click.outside="userMenu = false" x-transition
-                                 class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
-                                <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                                 class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700 shadow-lg py-2 z-50">
+                                <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-700">
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                                     <p class="text-sm font-medium text-slate-900 dark:text-white" x-text="username"></p>
                                 </div>
-                                <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
-                                <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg mx-2 my-1" @click.prevent="loadProfile()">Profilo</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg mx-2 my-1" @click.prevent="logout()">Esci</a>
                             </div>
                         </div>
                     </div>
