@@ -5,7 +5,14 @@
 {% block content %}
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Month navigation -->
+    <!-- Bottone torna indietro -->
+    <div class="mb-6 flex items-center gap-2">
+        <button onclick="history.back()" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium flex items-center gap-1 transition-colors">
+            <i class="fas fa-arrow-left mr-1"></i> Torna indietro
+        </button>
+    </div>
+
+    <!-- Month navigation -->
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div class="flex items-center gap-3">
                 <button @click="prevMonth()" :disabled="loading"
