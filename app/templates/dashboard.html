@@ -86,6 +86,27 @@
                     </div>
 
                     <!-- Orologio analogico -->
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex flex-col items-center justify-center">
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">Ora attuale</p>
+                        <div class="relative w-24 h-24 rounded-full border-4 border-neutral-200 dark:border-neutral-700">
+                            <!-- Numeri dell'orologio (1-12) posizionati su cerchio usando coordinate trigonometriche -->
+                            <template x-for="hour in [12,1,2,3,4,5,6,7,8,9,10,11]" :key="hour">
+                                <span
+                                    class="absolute text-xs font-medium text-slate-700 dark:text-slate-300"
+                                    :style="{{
+                                        top: `calc(50% + 10px * cos((${hour} - 9) * (Math.PI / 6)))`,
+                                        left: `calc(50% + 10px * sin((${hour} - 9) * (Math.PI / 6)))`,
+                                    }}">
+                                    {{ hour <= 9 ? hour : hour }}
+                                </span>
+                            </template>
+                            <!-- Lancette dell'orologio -->
+                            <span class="absolute top-1/2 left-1/2 w-0.5 h-5 bg-slate-800 dark:bg-white -mt-5 origin-bottom" style="transform: rotate(0deg)" x-ref="hourHand"></span>
+                            <span class="absolute top-1/2 left-1/2 w-0.5 h-7 bg-slate-600 dark:bg-slate-400 -mt-7 origin-bottom" style="transform: rotate(0deg)" x-ref="minuteHand"></span>
+                            <span class="absolute top-1/2 left-1/2 w-0.5 h-8 bg-red-600 -mt-8 origin-bottom" style="transform: rotate(0deg)" x-ref="secondHand"></span>
+                            <span class="absolute top-1/2 left-1/2 w-2 h-2 bg-slate-800 dark:bg-white rounded-full -mt-1 -ml-1"></span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Voti Recenti -->
