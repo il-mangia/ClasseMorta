@@ -2,6 +2,9 @@
 ClasseMorta - Flask Alternative Backend Implementation.
 """
 import os
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import Any, Dict, List, Optional
 from flask import Flask, render_template, request, redirect, url_for, jsonify, make_response
 from app.core.config import settings
 from app.core.database import init_db, SyncSessionLocal, get_or_create_user, get_todos, create_todo, update_todo, delete_todo, User
@@ -21,6 +24,32 @@ def ping():
 @app.route('/debug_dashboard', methods=['GET'])
 def debug_dashboard():
     return render_template('dashboard.html')
+
+
+@app.route('/debug_cv_raw', methods=['GET'])
+def debug_cv_raw():
+    """TEMP: dump raw dei dati ClasseViva per verificare i nomi dei campi."""
+    if not get_current_username():
+        return jsonify({"detail": "Non autenticato"}), 401
+    from datetime import date as _date, timedelta as _td
+    _first = _date.today().replace(day=1)
+    _last = (_first + _td(days=32)).replace(day=1) - _td(days=1)
+    out = {}
+    for name, fn in (
+        ("compiti", lambda: classeviva_client._client.compiti),
+        ("agenda_range", lambda: classeviva_client._client.agenda_da_a),
+        ("assenze_range", lambda: classeviva_client._client.assenze_da_a),
+    ):
+        try:
+            coro = fn()
+            if name == "compiti":
+                raw = classeviva_client._run_async(coro())
+            else:
+                raw = classeviva_client._run_async(coro(_first.isoformat(), _last.isoformat()))
+            out[name] = (raw or [])[:3]
+        except Exception as e:
+            out[name] = f"ERROR {type(e).__name__}: {e}"
+    return jsonify(out)
 
 with app.app_context():
     init_db()
@@ -281,6 +310,147 @@ def api_cv_agenda():
         return jsonify({"detail": "Sessione scaduta"}), 401
     except Exception as e:
         return jsonify({"detail": str(e)}), 500
+
+
+def _absence_kind(absence: Dict[str, Any]) -> str:
+    """Classifica un evento assenza: 'R' ritardo, 'U' uscita, 'A' assenza, '?' ignoto."""
+    t = str(absence.get("type") or "").upper().strip()
+    if t in ("R", "U", "A"):
+        return t
+    d = str(absence.get("description") or "").lower()
+    if "ritardo" in d:
+        return "R"
+    if "uscita" in d:
+        return "U"
+    if "assenza" in d:
+        return "A"
+    return t or "?"
+
+
+def _attendance_for_day(day_absences: List[Dict[str, Any]], is_past_weekday: bool) -> Optional[str]:
+    """
+    Stato presenza per un giorno:
+    'R' ritardo, 'U' uscita, 'P' presente, None indefinito (nessun badge).
+    """
+    if day_absences:
+        kinds = {_absence_kind(a) for a in day_absences}
+        if "R" in kinds:
+            return "R"
+        if "U" in kinds:
+            return "U"
+        # Assenza completa o tipo sconosciuto -> indefinito (nessun badge)
+        return None
+    # Nessun evento: presente solo se giorno feriale passato
+    return "P" if is_past_weekday else None
+
+
+def _build_calendar_days(
+    year: int,
+    month: int,
+    agenda: List[Dict[str, Any]],
+    homework: List[Dict[str, Any]],
+    absences: List[Dict[str, Any]],
+    today: Optional[date] = None,
+) -> List[Dict[str, Any]]:
+    """Costruisce la lista dei giorni del mese con eventi, compiti e stato presenza."""
+    if today is None:
+        today = date.today()
+
+    first_day = date(year, month, 1)
+    if month == 12:
+        last_day = date(year, 12, 31)
+    else:
+        last_day = date(year, month + 1, 1) - timedelta(days=1)
+
+    events_by_day: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for e in agenda or []:
+        d = e.get("date")
+        if d:
+            events_by_day[d].append(e)
+
+    homework_by_day: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for h in homework or []:
+        d = h.get("due_date") or h.get("date")
+        if d:
+            homework_by_day[d].append(h)
+
+    absences_by_day: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for a in absences or []:
+        d = a.get("date")
+        if d:
+            absences_by_day[d].append(a)
+
+    days: List[Dict[str, Any]] = []
+    current = first_day
+    while current <= last_day:
+        ds = current.isoformat()
+        wd = current.weekday()  # 0=Lun .. 6=Dom
+        is_past_weekday = wd < 5 and current < today
+        days.append({
+            "date": ds,
+            "day": current.day,
+            "weekday": wd,
+            "is_today": current == today,
+            "attendance": _attendance_for_day(absences_by_day.get(ds, []), is_past_weekday),
+            "events": events_by_day.get(ds, []),
+            "homework": homework_by_day.get(ds, []),
+        })
+        current += timedelta(days=1)
+    return days
+
+
+@app.route("/api/classeviva/calendar", methods=["GET"])
+def api_cv_calendar():
+    """Calendario mensile aggregato: eventi agenda + compiti + stato presenza."""
+    username = get_current_username()
+    if not username:
+        return jsonify({"detail": "Non autenticato"}), 401
+
+    # Mese richiesto (YYYY-MM), default: mese corrente
+    today = date.today()
+    year, month = today.year, today.month
+    month_str = request.args.get("month")
+    if month_str:
+        try:
+            y_str, m_str = month_str.split("-")
+            y, m = int(y_str), int(m_str)
+            if 1 <= m <= 12 and 2000 <= y <= 2100:
+                year, month = y, m
+        except (ValueError, AttributeError):
+            pass
+
+    first_day = date(year, month, 1)
+    if month == 12:
+        last_day = date(year, 12, 31)
+    else:
+        last_day = date(year, month + 1, 1) - timedelta(days=1)
+    inizio, fine = first_day.isoformat(), last_day.isoformat()
+
+    # Ogni chiamata è indipendente: mesi fuori anno scolastico -> lista vuota
+    def _safe(fn):
+        try:
+            return fn()
+        except AuthenticationError:
+            # Sessione ClasseViva assente/scaduta: propagata come 401
+            raise
+        except Exception:
+            return []
+
+    try:
+        agenda = _safe(lambda: classeviva_client.get_agenda_range(inizio, fine))
+        absences = _safe(lambda: classeviva_client.get_absences_range(inizio, fine))
+        homework_all = _safe(lambda: classeviva_client.get_homework())
+    except AuthenticationError:
+        return jsonify({"detail": "Sessione scaduta"}), 401
+
+    # I compiti non hanno filtro data lato server: filtriamo per mese
+    homework = [
+        h for h in homework_all
+        if h.get("due_date") and inizio <= h["due_date"] <= fine
+    ]
+
+    days = _build_calendar_days(year, month, agenda, homework, absences, today)
+    return jsonify({"month": f"{year:04d}-{month:02d}", "days": days})
 
 
 @app.route("/api/classeviva/noticeboard", methods=["GET"])

@@ -173,6 +173,7 @@ class ClasseVivaClient:
 
     def get_homework(self) -> List[Dict[str, Any]]:
         """Ottiene la lista dei compiti."""
+        self._ensure_logged_in()
         raw_homework = self._call_api(self._client.compiti)
         if not raw_homework:
             return []
@@ -182,10 +183,12 @@ class ClasseVivaClient:
             formatted_hw.append({
                 "id": h.get("evtId"),
                 "subject": h.get("subjectDesc"),
-                "description": h.get("notes") or h.get("evtDesc"),
-                "date": h.get("evtDate"),
-                "due_date": h.get("evtDate"), # In Classeviva.py compiti often use evtDate as due date
-                "completed": False # Local state not yet implemented
+                "title": h.get("homeworkDesc") or "Compito",
+                "description": h.get("homeworkDesc"),
+                "teacher": h.get("teacherName"),
+                "date": h.get("assignmentDate"),
+                "due_date": h.get("expiryDate") or h.get("assignmentDate"),
+                "completed": bool(h.get("homeworkDone")),
             })
         return formatted_hw
 
@@ -197,6 +200,73 @@ class ClasseVivaClient:
 
         # Simple mapping if needed, but for now we just return raw for stats
         return raw_agenda
+
+    def get_agenda_range(self, inizio: str, fine: str) -> List[Dict[str, Any]]:
+        """
+        Ottiene gli eventi agenda in un rango di date.
+        Le date devono essere nel formato YYYY-MM-DD.
+        """
+        self._ensure_logged_in()
+        raw_agenda = self._call_api(self._client.agenda_da_a, inizio, fine)
+        if not raw_agenda:
+            return []
+        return [self._format_agenda_event(e) for e in raw_agenda]
+
+    def get_absences_range(self, inizio: str, fine: str) -> List[Dict[str, Any]]:
+        """
+        Ottiene assenze, ritardi e uscite in un rango di date.
+        Le date devono essere nel formato YYYY-MM-DD.
+        """
+        self._ensure_logged_in()
+        raw_absences = self._call_api(self._client.assenze_da_a, inizio, fine)
+        if not raw_absences:
+            return []
+        return [self._format_absence(a) for a in raw_absences]
+
+    @staticmethod
+    def _format_agenda_event(event: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Normalizza un evento agenda ClasseViva nel formato dell'app.
+        L'API agendav2 usa evtDatetimeBegin (ISO 8601) e notes, non evtDate/evtDesc.
+        """
+        dt = event.get("evtDatetimeBegin") or ""
+        date = dt[:10] if len(dt) >= 10 else None
+        notes = (event.get("notes") or "").strip()
+        title = notes.splitlines()[0].strip() if notes else None
+        return {
+            "id": event.get("evtId"),
+            "date": date,
+            "title": title or event.get("subjectDesc") or "Evento",
+            "subject": event.get("subjectDesc"),
+            "description": notes or None,
+            "author": event.get("authorName"),
+            "code": event.get("evtCode"),  # AGNT=annotazione, AGHW=compito, AGCR=aula
+            "all_day": bool(event.get("isFullDay", True)),
+        }
+
+    @staticmethod
+    def _format_absence(absence: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Normalizza un evento assenza ClasseViva (A=assenza, R=ritardo, U=uscita).
+        L'API absences/details usa evtCode: ABA0=assenza, ABR0/ABR1=ritardo, ABU0=uscita.
+        """
+        code = str(absence.get("evtCode") or "").upper()
+        if code.startswith("ABR"):
+            kind = "R"
+        elif code.startswith("ABU"):
+            kind = "U"
+        elif code.startswith("ABA"):
+            kind = "A"
+        else:
+            kind = None
+        return {
+            "id": absence.get("evtId"),
+            "date": absence.get("evtDate"),
+            "type": kind,
+            "code": code,
+            "description": absence.get("justifReasonDesc"),
+            "justified": bool(absence.get("isJustified")),
+        }
 
     def get_noticeboard(self) -> List[Dict[str, Any]]:
         """Ottiene le circolari/bacheca."""

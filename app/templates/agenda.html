@@ -1,6 +1,236 @@
 {% extends "base.html" %}
+
 {% block title %}Agenda - ClasseMorta{% endblock %}
+
 {% block content %}
-<h1 class="text-2xl font-bold">Agenda</h1>
-<p>Pagina placeholder per l'agenda.</p>
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
+    <!-- Header/Navbar -->
+    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center gap-3">
+                    <a href="{{ url_for('dashboard_page') }}" class="flex items-center gap-3">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                        <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                    </a>
+                    <span class="text-slate-900 dark:text-white font-semibold"><i class="fas fa-calendar mr-2"></i>Agenda</span>
+                </div>
+
+                <!-- User & Actions -->
+                <div class="flex items-center gap-4">
+                    <a href="{{ url_for('dashboard_page') }}" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm">
+                        <i class="fas fa-arrow-left mr-1"></i>Dashboard
+                    </a>
+                    <a href="#" @click.prevent="logout()" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Month navigation -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <button @click="prevMonth()" :disabled="loading"
+                        class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white min-w-[13rem] text-center" x-text="monthLabel"></h1>
+                <button @click="nextMonth()" :disabled="loading"
+                        class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                <button @click="goToday()" :disabled="loading"
+                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50">
+                    Oggi
+                </button>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-neutral-400">
+                <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
+                <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
+                <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
+            </div>
+        </div>
+
+        <!-- Error -->
+        <div x-show="error" x-cloak class="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm" x-text="error"></div>
+
+        <!-- Loading -->
+        <div x-show="loading && !days.length" class="flex items-center justify-center py-24 text-slate-500 dark:text-neutral-400">
+            <i class="fas fa-circle-notch fa-spin mr-2"></i> Caricamento calendario…
+        </div>
+
+        <!-- Calendar grid: 7 columns (Lun->Dom), one row per week -->
+        <div x-show="days.length" x-cloak class="overflow-x-auto">
+            <div class="min-w-[64rem] bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                <!-- Header row: weekday names -->
+                <div class="grid border-b border-neutral-200 dark:border-neutral-800" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
+                    <template x-for="(wd, wdi) in weekdays" :key="'wh-' + wdi">
+                        <div class="bg-neutral-50 dark:bg-neutral-800/60 border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 py-2 text-center text-xs font-semibold text-slate-500 dark:text-neutral-400"
+                             x-text="wd"></div>
+                    </template>
+                </div>
+
+                <!-- One row per week -->
+                <template x-for="(row, wi) in grid" :key="'row-' + wi">
+                    <div class="grid border-b last:border-b-0 border-neutral-200 dark:border-neutral-800" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
+
+                        <!-- Day cells Mon..Sun -->
+                        <template x-for="(day, ci) in row" :key="'cell-' + wi + '-' + ci">
+                            <div class="border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[7.5rem] p-2 relative"
+                                 :class="day && day.is_today ? 'bg-primary-50 dark:bg-primary-950/30' : (day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
+                                <template x-if="day">
+                                    <div>
+                                        <!-- Day number + attendance badge -->
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <span class="text-sm font-semibold"
+                                                  :class="day.is_today ? 'text-primary-600 dark:text-primary-400' : (day.weekday >= 5 ? 'text-slate-400 dark:text-neutral-500' : 'text-slate-900 dark:text-white')"
+                                                  x-text="day.day"></span>
+                                            <span x-show="day.attendance" x-cloak
+                                                  class="w-5 h-5 rounded text-[11px] font-bold inline-flex items-center justify-center"
+                                                  :class="attendanceClass(day.attendance)"
+                                                  x-text="day.attendance"
+                                                  :title="attendanceLabel(day.attendance)"></span>
+                                        </div>
+
+                                        <!-- Agenda events -->
+                                        <template x-for="ev in (day.events || []).slice(0, 3)" :key="'ev-' + ev.id">
+                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate"
+                                                 :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
+                                                 x-text="ev.title"></div>
+                                        </template>
+                                        <div x-show="(day.events || []).length > 3" class="text-[10px] text-blue-600 dark:text-blue-400"
+                                             x-text="'+' + (day.events.length - 3) + ' eventi'"></div>
+
+                                        <!-- Homework -->
+                                        <template x-for="hw in (day.homework || []).slice(0, 2)" :key="'hw-' + (hw.id || hw.title)">
+                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate"
+                                                 :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
+                                                 x-text="'\u270F ' + hw.title"></div>
+                                        </template>
+                                        <div x-show="(day.homework || []).length > 2" class="text-[10px] text-amber-600 dark:text-amber-400"
+                                             x-text="'+' + (day.homework.length - 2) + ' compiti'"></div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Empty -->
+        <div x-show="!loading && !days.length && !error" class="text-center py-24 text-slate-500 dark:text-neutral-400">
+            Nessun giorno da visualizzare per questo mese.
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+function agendaPage() {
+    return {
+        month: null,          // 'YYYY-MM'
+        monthLabel: '',
+        days: [],             // [{date, day, weekday, is_today, attendance, events, homework}]
+        weekdays: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
+        loading: false,
+        error: null,
+
+        get weekCount() {
+            if (!this.days.length) return 0;
+            return Math.max(...this.days.map(d => this.weekIndex(d))) + 1;
+        },
+
+        // rows = weeks of the month, columns = weekdays (Lun..Dom)
+        get grid() {
+            const rows = [];
+            for (let w = 0; w < this.weekCount; w++) {
+                const row = [];
+                for (let wd = 0; wd < 7; wd++) {
+                    row.push(this.days.find(d => d.weekday === wd && this.weekIndex(d) === w) || null);
+                }
+                rows.push(row);
+            }
+            return rows;
+        },
+
+        weekIndex(day) {
+            // Week column from the day's position relative to the month start (Lun-based)
+            const first = new Date(this.month + '-01T00:00:00');
+            const firstWd = (first.getDay() + 6) % 7; // 0 = Lun
+            const d = new Date(day.date + 'T00:00:00');
+            return Math.floor((firstWd + d.getDate() - 1) / 7);
+        },
+
+        init() {
+            const now = new Date();
+            this.month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            this.load();
+        },
+
+        shiftMonth(delta) {
+            const [y, m] = this.month.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            this.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            this.load();
+        },
+        prevMonth() { this.shiftMonth(-1); },
+        nextMonth() { this.shiftMonth(1); },
+        goToday() {
+            const now = new Date();
+            this.month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            this.load();
+        },
+
+        async load() {
+            this.loading = true;
+            this.error = null;
+            try {
+                const response = await fetch(`/api/classeviva/calendar?month=${this.month}`, { credentials: 'include' });
+                if (!response.ok) {
+                    if (response.status === 401) { window.location.href = '/login'; return; }
+                    throw new Error('Errore nel caricamento del calendario');
+                }
+                const data = await response.json();
+                this.days = data.days || [];
+                const [y, m] = data.month.split('-').map(Number);
+                const names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+                this.monthLabel = `${names[m - 1]} ${y}`;
+            } catch (e) {
+                this.error = e.message || 'Errore nel caricamento del calendario';
+                this.days = [];
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        attendanceClass(a) {
+            if (a === 'P') return 'bg-green-600 text-white';
+            if (a === 'R') return 'bg-yellow-400 text-neutral-900';
+            if (a === 'U') return 'bg-blue-600 text-white';
+            return '';
+        },
+
+        attendanceLabel(a) {
+            if (a === 'P') return 'Presenza';
+            if (a === 'R') return 'Ritardo';
+            if (a === 'U') return 'Uscita';
+            return '';
+        },
+
+        async logout() {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/login';
+        },
+    };
+}
+</script>
 {% endblock %}
