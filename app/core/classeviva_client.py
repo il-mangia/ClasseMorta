@@ -203,25 +203,29 @@ class ClasseVivaClient:
 
     def get_agenda_range(self, inizio: str, fine: str) -> List[Dict[str, Any]]:
         """
-        Ottiene gli eventi agenda in un rango di date.
-        Le date devono essere nel formato YYYY-MM-DD.
+        Ottiene gli eventi agenda nel rango di date (YYYY-MM-DD).
+        Usa l'endpoint annuale e filtra in locale: l'endpoint con rango
+        viene rifiutato da ClasseViva (DataFuoriGamma) per alcuni intervalli.
         """
         self._ensure_logged_in()
-        raw_agenda = self._call_api(self._client.agenda_da_a, inizio, fine)
+        raw_agenda = self._call_api(self._client.agenda)
         if not raw_agenda:
             return []
-        return [self._format_agenda_event(e) for e in raw_agenda]
+        events = [self._format_agenda_event(e) for e in raw_agenda]
+        return [e for e in events if e["date"] and inizio <= e["date"] <= fine]
 
     def get_absences_range(self, inizio: str, fine: str) -> List[Dict[str, Any]]:
         """
-        Ottiene assenze, ritardi e uscite in un rango di date.
-        Le date devono essere nel formato YYYY-MM-DD.
+        Ottiene assenze, ritardi e uscite nel rango di date (YYYY-MM-DD).
+        Usa l'endpoint senza data e filtra in locale: l'endpoint con rango
+        viene rifiutato da ClasseViva (DataFuoriGamma) per alcuni intervalli.
         """
         self._ensure_logged_in()
-        raw_absences = self._call_api(self._client.assenze_da_a, inizio, fine)
+        raw_absences = self._call_api(self._client.assenze)
         if not raw_absences:
             return []
-        return [self._format_absence(a) for a in raw_absences]
+        absences = [self._format_absence(a) for a in raw_absences]
+        return [a for a in absences if a["date"] and inizio <= a["date"] <= fine]
 
     @staticmethod
     def _format_agenda_event(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -276,12 +280,19 @@ class ClasseVivaClient:
 
         formatted_notices = []
         for n in raw_notices:
+            # Data: pubDT è ISO 8601 (es. "2026-12-03T11:38:31+01:00")
+            pub_dt = n.get("pubDT") or n.get("dinsert_allegato") or ""
             formatted_notices.append({
-                "id": n.get("pubId"),
-                "title": n.get("pubDesc"),
-                "date": n.get("pubDt"),
-                "read": n.get("readStatus", False)
+                "id": n.get("pubId") or n.get("id"),
+                "title": n.get("cntTitle") or n.get("pubDesc") or n.get("title"),
+                "date": pub_dt[:10] if len(pub_dt) >= 10 else None,
+                "read": n.get("readStatus", False),
+                "category": n.get("cntCategory"),
+                "number": n.get("cntNum"),
+                "has_attachment": bool(n.get("cntHasAttach")),
+                "attachments": [a.get("fileName") for a in (n.get("attachments") or []) if a.get("fileName")],
             })
+        return formatted_notices
         return formatted_notices
 
     def get_noticeboard_item(self, notice_id: str) -> Dict[str, Any]:

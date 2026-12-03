@@ -2,5 +2,110 @@
 {% block title %}Bacheca - ClasseMorta{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold">Bacheca</h1>
-<p>Pagina placeholder per la bacheca.</p>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Circolari non lette -->
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
+                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="unread_notices"></p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+            </div>
+        </div>
+        <div class="px-6 py-4">
+            <div class="space-y-3">
+                <template x-for="notice in unread_list" :key="notice.id">
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors">
+                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                        <span class="flex-1 truncate text-sm" x-text="notice.title"></span>
+                        <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tutte le circolari -->
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Tutte circolari</p>
+                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="total_notices"></p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
+                <svg class="w-6 h-6 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+            </div>
+        </div>
+        <div class="px-6 py-4">
+            <div class="space-y-3">
+                <template x-for="notice in total_list" :key="notice.id">
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors">
+                        <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
+                        <span class="flex-1 truncate text-sm" x-text="notice.title"></span>
+                        <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function bacheca() {
+    return {
+        username: '',
+        stats: { unread_notices: 0, total_notices: 0 },
+        hourHandAngle: 0,
+        minuteHandAngle: 0,
+        secondHandAngle: 0,
+        unread_notices: 0,
+        total_notices: 0,
+        unread_list: [],
+        total_list: [],
+
+        async init() {
+            // Recupera username dal cookie
+            const cookies = document.cookie.split('; ');
+            const cvCookie = cookies.find(c => c.startsWith('cv_username='));
+            if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
+
+            // Avvia orologio
+            this.updateDateTime();
+            setInterval(() => this.updateDateTime(), 1000);
+
+            // Carica statistiche
+            await this.loadStats();
+        },
+
+        formatDate(dateStr) {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('it-IT');
+        },
+
+        async loadStats() {
+            try {
+                const notices = await fetch('/api/classeviva/noticeboard', { credentials: 'include' }).then(r => r.json()).catch(() => []);
+                this.total_list = notices;
+                this.unread_list = notices.filter(n => !n.read);
+                this.unread_notices = this.unread_list.length;
+                this.total_notices = notices.length;
+            } catch (e) {
+                console.error('Errore caricamento bacheca:', e);
+            }
+        },
+
+        async logout() {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+            document.cookie = 'cv_username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+            window.location.href = '/login';
+        }
+    }
+}
+</script>
 {% endblock %}

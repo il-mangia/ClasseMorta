@@ -26,31 +26,6 @@ def debug_dashboard():
     return render_template('dashboard.html')
 
 
-@app.route('/debug_cv_raw', methods=['GET'])
-def debug_cv_raw():
-    """TEMP: dump raw dei dati ClasseViva per verificare i nomi dei campi."""
-    if not get_current_username():
-        return jsonify({"detail": "Non autenticato"}), 401
-    from datetime import date as _date, timedelta as _td
-    _first = _date.today().replace(day=1)
-    _last = (_first + _td(days=32)).replace(day=1) - _td(days=1)
-    out = {}
-    for name, fn in (
-        ("compiti", lambda: classeviva_client._client.compiti),
-        ("agenda_range", lambda: classeviva_client._client.agenda_da_a),
-        ("assenze_range", lambda: classeviva_client._client.assenze_da_a),
-    ):
-        try:
-            coro = fn()
-            if name == "compiti":
-                raw = classeviva_client._run_async(coro())
-            else:
-                raw = classeviva_client._run_async(coro(_first.isoformat(), _last.isoformat()))
-            out[name] = (raw or [])[:3]
-        except Exception as e:
-            out[name] = f"ERROR {type(e).__name__}: {e}"
-    return jsonify(out)
-
 with app.app_context():
     init_db()
 
