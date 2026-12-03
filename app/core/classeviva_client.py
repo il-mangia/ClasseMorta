@@ -289,15 +289,24 @@ class ClasseVivaClient:
                 "read": n.get("readStatus", False),
                 "category": n.get("cntCategory"),
                 "number": n.get("cntNum"),
+                "evtCode": n.get("evtCode"),
                 "has_attachment": bool(n.get("cntHasAttach")),
                 "attachments": [a.get("fileName") for a in (n.get("attachments") or []) if a.get("fileName")],
             })
         return formatted_notices
-        return formatted_notices
 
-    def get_noticeboard_item(self, notice_id: str) -> Dict[str, Any]:
-        """Ottiene il dettaglio di una circolare."""
-        return self._call_api(self._client.bacheca_leggi, notice_id)
+    def get_noticeboard_attachment(self, notice_id: int, evt_code: str = "CF", allegato: int = 1) -> tuple[bytes, str]:
+        """Scarica l'allegato della circolare.
+
+        Args:
+            notice_id: Il pubId della circolare
+            evt_code: Il codice evento (es. 'CF' per circolari), default 'CF'
+            allegato: Numero allegato (default 1)
+        """
+        # Usa bacheca_allega_ che usa l'endpoint REST corretto:
+        # /rest/w1/students/{uid}/noticeboard/attach/{evtCode}/{pubId}/{allegato}
+        content = self._call_api(self._client.bacheca_allega_, evt_code, int(notice_id), allegato)
+        return content, f"circolare_{notice_id}.pdf"
 
     def get_subjects(self) -> List[Dict[str, Any]]:
         """Ottiene l'elenco delle materie."""

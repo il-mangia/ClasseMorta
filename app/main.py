@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.database import init_db, SyncSessionLocal, get_or_create_user, get_todos, create_todo, update_todo, delete_todo, User
 from app.core.classeviva_client import classeviva_client
 from app.core.exceptions import AuthenticationError, SessionExpiredError
+from functools import wraps
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -32,6 +33,25 @@ with app.app_context():
 
 def get_current_username():
     return request.cookies.get("cv_username")
+
+
+@app.before_request
+def check_session():
+    # Escludi file statici, ping, health e login
+    if request.path.startswith('/static') or request.path in ('/login', '/ping', '/health', '/debug_dashboard') or request.method != 'GET':
+        return
+
+    username = get_current_username()
+    # Se c'è un cookie ma il client ClasseViva in memoria non è loggato (es. server riavviato)
+    if username and not classeviva_client.is_logged_in():
+        # Se è una richiesta AJAX / API, ritorna 401
+        if request.path.startswith('/api/'):
+            return jsonify({"detail": "Sessione scaduta o server riavviato"}), 401
+
+        # Altrimenti pulisci il cookie e reindirizza al login
+        resp = redirect(url_for('login_page'))
+        resp.set_cookie('cv_username', '', expires=0)
+        return resp
 
 
 @app.route("/")
@@ -426,6 +446,24 @@ def api_cv_calendar():
 
     days = _build_calendar_days(year, month, agenda, homework, absences, today)
     return jsonify({"month": f"{year:04d}-{month:02d}", "days": days})
+
+
+@app.route("/api/classeviva/noticeboard/<int:notice_id>/download", methods=["GET"])
+def api_cv_noticeboard_download(notice_id):
+    username = get_current_username()
+    if not username:
+        return jsonify({"detail": "Non autenticato"}), 401
+    try:
+        evt_code = request.args.get("evtCode", "CF")
+        content, filename = classeviva_client.get_noticeboard_attachment(notice_id, evt_code=evt_code)
+        response = make_response(content)
+        response.headers.set('Content-Type', 'application/pdf')
+        response.headers.set('Content-Disposition', f'attachment; filename="{filename}"')
+        return response
+    except SessionExpiredError:
+        return jsonify({"detail": "Sessione scaduta"}), 401
+    except Exception as e:
+        return jsonify({"detail": str(e)}), 500
 
 
 @app.route("/api/classeviva/noticeboard", methods=["GET"])

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Bacheca - ClasseMorta{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold">Bacheca</h1>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="bacheca()" x-init="init()">
+<h1 class="text-2xl font-bold mb-6">Bacheca</h1>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Circolari non lette -->
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
@@ -19,10 +20,11 @@
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in unread_list" :key="notice.id">
-                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors">
+                    <div @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per scaricare la circolare">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
-                        <span class="flex-1 truncate text-sm" x-text="notice.title"></span>
+                        <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
+                        <i class="fas fa-download text-xs text-slate-400"></i>
                     </div>
                 </template>
             </div>
@@ -45,10 +47,11 @@
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in total_list" :key="notice.id">
-                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-700 dark:hover:bg-neutral-600 transition-colors">
+                    <div @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per scaricare la circolare">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
-                        <span class="flex-1 truncate text-sm" x-text="notice.title"></span>
+                        <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
+                        <i class="fas fa-download text-xs text-slate-400"></i>
                     </div>
                 </template>
             </div>
@@ -75,10 +78,6 @@ function bacheca() {
             const cvCookie = cookies.find(c => c.startsWith('cv_username='));
             if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
 
-            // Avvia orologio
-            this.updateDateTime();
-            setInterval(() => this.updateDateTime(), 1000);
-
             // Carica statistiche
             await this.loadStats();
         },
@@ -100,6 +99,10 @@ function bacheca() {
             }
         },
 
+        downloadNotice(id, evtCode = 'CF') {
+            window.location.href = `/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+        },
+
         async logout() {
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
             document.cookie = 'cv_username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
@@ -108,4 +111,5 @@ function bacheca() {
     }
 }
 </script>
+</div>
 {% endblock %}
