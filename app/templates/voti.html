@@ -3,7 +3,7 @@
 {% block title %}Voti - ClasseMorta{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()" x-init="init()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Page Header -->
@@ -254,7 +254,7 @@
     [x-cloak] { display: none !important; }
 </style>
 
-<script>
+<script nonce="{{ script_nonce }}">
 function votiPage() {
     return {
         username: '',
@@ -275,11 +275,6 @@ function votiPage() {
         filterPeriods: [],
 
         async init() {
-            // Recupera username dal cookie
-            const cookies = document.cookie.split('; ');
-            const cvCookie = cookies.find(c => c.startsWith('cv_username='));
-            if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
-
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
@@ -569,7 +564,6 @@ function votiPage() {
 
         async logout() {
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            document.cookie = 'cv_username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
             window.location.href = '/login';
         }
     }

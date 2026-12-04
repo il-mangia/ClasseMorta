@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     # App info
     APP_NAME: str = "ClasseMorta"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = True
+    DEBUG: bool = False
 
     # Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
@@ -24,13 +24,11 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/classemorta.db"
 
     # Sicurezza
-    SECRET_KEY: str = "dev-secret-change-in-production"  # TODO: da .env in produzione
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 1 settimana
+    SESSION_COOKIE_SECURE: bool = True
+    TRUST_PROXY: bool = False
+    PUBLIC_ORIGIN: str | None = None
 
     # Sessione ClasseViva (cookie, timeout, ecc.)
-    CLASSEVIVA_TIMEOUT: int = 30
-    CLASSEVIVA_BASE_URL: str = "https://web.spaggiari.eu"
 
     class Config:
         env_file = ".env"

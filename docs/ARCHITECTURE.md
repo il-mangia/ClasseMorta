@@ -119,7 +119,7 @@ ClasseMorta/
 ### 3.1 Request-Response per pagine HTML
 
 1. Browser richiede una pagina (es. `/dashboard`).
-2. Flask verifica il cookie `cv_username`.
+2. Flask verifica il cookie `cm_session`.
 3. Se assente → redirect a `/login`.
 4. Se presente → recupera dati necessari:
    - To-Do List da database locale (`app/core/database.py`).
@@ -130,7 +130,7 @@ ClasseMorta/
 ### 3.2 Request-Response per API JSON
 
 1. Browser/JS richiede endpoint API (es. `/api/classeviva/grades`).
-2. Flask verifica cookie `cv_username` (o `401`).
+2. Flask verifica cookie `cm_session` (o `401`).
 3. Chiama il wrapper `classeviva_client`.
 4. Il wrapper esegue la chiamata async su event loop interno.
 5. Normalizza i dati grezzi in struttura definita.
@@ -195,9 +195,7 @@ Gerarchia eccezioni:
 ### 5.1 `base.html`
 
 Layout condiviso con:
-- **Tailwind CSS** via CDN (`https://cdn.tailwindcss.com`).
-- **Font Awesome 6.5.0** via CDN.
-- **Alpine.js** via CDN (`https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js`).
+- **Tailwind CSS**, **Font Awesome** e **Alpine.js** sono compilati o copiati localmente con `npm run build`.
 - **Font Inter** da Google Fonts.
 - Config Tailwind inline con palette personalizzata (`primary`, `blush`) e dark mode `media`.
 - Navbar con link a tutte le pagine e menu utente.
@@ -296,11 +294,11 @@ I metodi `get_*()` restituiscono strutture dati uniformi per il frontend:
 }
 ```
 
-### 6.3 Singleton
+### 6.3 Client per sessione
 
-L'istanza globale `classeviva_client = ClasseVivaClient()` è importata in `main.py` e condivisa da tutte le route.
-
----
+Ogni sessione applicativa ha il proprio client ClasseViva. Il wrapper esegue le coroutine
+dell’SDK nella richiesta Flask. Le richieste dello stesso browser
+sono serializzate per evitare che un logout interrompa una richiesta in corso.
 
 ## 7. Dipendenze principali
 

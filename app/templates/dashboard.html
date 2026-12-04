@@ -3,7 +3,7 @@
 
 {% block title %}Dashboard - ClasseMorta{% endblock %}
 {% block content %}
-<div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative overflow-hidden" x-data="dashboard()" x-init="init()">
+<div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative overflow-hidden" x-data="dashboard()">
     <!-- Gradiente rosso a semicerchio in basso a destra (dentro il viewport) -->
     <div class="absolute bottom-0 right-0 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-60 blur-[100px] pointer-events-none"></div>
     <!-- Gradiente stesso in alto a sinistra (dentro il viewport) -->
@@ -299,7 +299,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ script_nonce }}">
 function dashboard() {
     return {
         username: '',
@@ -309,11 +309,6 @@ function dashboard() {
         secondHandAngle: 0,
 
         async init() {
-            // Recupera username dal cookie
-            const cookies = document.cookie.split('; ');
-            const cvCookie = cookies.find(c => c.startsWith('cv_username='));
-            if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
-
             // Avvia orologio
             this.updateDateTime();
             setInterval(() => this.updateDateTime(), 1000);
@@ -401,7 +396,6 @@ function dashboard() {
 
         async logout() {
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            document.cookie = 'cv_username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
             window.location.href = '/login';
         }
     }

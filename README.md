@@ -48,7 +48,7 @@ L'obiettivo è offrire un'interfaccia moderna, veloce e intuitiva, senza rinunci
 - **Controllo:** voti, compiti, agenda e circolari in un unico ambiente.
 - **Personalizzazione:** funzionalità aggiuntive pensate per le esigenze quotidiane degli studenti.
 - **Trasparenza:** codice open source e funzionamento verificabile.
-- **Sola lettura:** nessuna modifica ai dati presenti sul registro ufficiale.
+- **Dati scolastici:** voti, compiti e assenze sono consultati in sola lettura. Aprire una circolare può aggiornarne lo stato di lettura.
 
 ## ✨ Funzionalità
 
@@ -95,7 +95,7 @@ La lista delle attività è indipendente da ClasseViva e viene salvata localment
 
 - Accesso tramite le credenziali ClasseViva.
 - Gestione della sessione lato server attraverso `Classeviva.py`.
-- Cookie `cv_username` per identificare l'utente nelle pagine protette.
+- Cookie di sessione opaco, associato a un client ClasseViva per utente.
 - Logout con pulizia della sessione.
 
 ### 🎨 Interfaccia
@@ -164,112 +164,8 @@ ClasseMorta/
 
 ## 🚀 Installazione
 
-### Requisiti
-
-Prima di iniziare, assicurati di avere installato:
-
-- Python **3.10 o superiore**
-- `pip`
-
-### 1. Clona il repository
-
-```bash
-git clone https://github.com/il-mangia/ClasseMorta.git
-cd ClasseMorta
-```
-
-### 2. Crea un ambiente virtuale
-
-```bash
-python -m venv .venv
-```
-
-Attivalo in base al tuo sistema operativo:
-
-**Windows (PowerShell)**
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-**Linux / macOS**
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Installa le dipendenze
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configura l'ambiente
-
-Crea il file `.env` partendo dal modello fornito:
-
-**Windows**
-
-```powershell
-copy .env.example .env
-```
-
-**Linux / macOS**
-
-```bash
-cp .env.example .env
-```
-
-La configurazione è facoltativa per l'esecuzione locale: in assenza del file `.env` vengono utilizzati i valori predefiniti definiti in `app/core/config.py`.
-
-### 5. Avvia ClasseMorta
-
-```bash
-python -m app.main
-```
-
-<details>
-<summary><strong>⚠️ Nota importante sull'avvio</strong></summary>
-
-L'applicazione deve essere avviata come modulo Python:
-
-```bash
-python -m app.main
-```
-
-Non utilizzare:
-
-```bash
-python app/main.py
-```
-
-Il secondo comando può generare `ModuleNotFoundError: No module named 'app'`, a causa della risoluzione degli import del package.
-
-</details>
-
-Una volta avviato il server, apri il browser all'indirizzo:
-
-**http://127.0.0.1:5000**
-
-Per arrestare l'applicazione, premi `Ctrl+C` nel terminale.
-
-## ⚙️ Configurazione
-
-Le impostazioni dell'applicazione possono essere personalizzate tramite il file `.env`.
-
-| Variabile | Valore predefinito | Descrizione |
-|:--|:--|:--|
-| `APP_NAME` | `ClasseMorta` | Nome dell'applicazione |
-| `APP_VERSION` | `0.1.0` | Versione mostrata da `/health` |
-| `DEBUG` | `true` | Modalità debug di Flask |
-| `SECRET_KEY` | `dev-secret-change-in-production` | Chiave segreta Flask |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Durata della sessione (7 giorni) |
-| `DATABASE_URL` | `sqlite+aiosqlite:///./data/classemorta.db` | Percorso del database |
-| `CLASSEVIVA_TIMEOUT` | `30` | Timeout delle richieste (secondi) |
-| `CLASSEVIVA_BASE_URL` | `https://web.spaggiari.eu` | Endpoint base ClasseViva |
-
-> [!IMPORTANT]
-> Prima di utilizzare ClasseMorta in un ambiente di produzione, modifica `SECRET_KEY` con una chiave sicura e non utilizzare la modalità debug.
+Segui la [guida di installazione](docs/INSTALL.md) per preparare Python,
+compilare gli asset frontend e configurare l'app per sviluppo o produzione.
 
 ## 🔌 API
 
@@ -296,24 +192,12 @@ ClasseMorta espone una serie di endpoint REST per gestire l'autenticazione, i da
 
 Gli endpoint `/dashboard`, `/voti` e tutte le route `/api/classeviva/*` e `/api/todos/*` richiedono una sessione attiva.
 
-L'autenticazione viene identificata attraverso il cookie `cv_username`.
+L'autenticazione usa il cookie di sessione `cm_session`.
 
 ## 🔒 Sicurezza e limitazioni
 
-Alcuni aspetti del funzionamento attuale sono importanti da conoscere.
-
-| Aspetto | Comportamento |
-|:--|:--|
-| Sessione ClasseViva | Conservata in memoria nel processo Python |
-| Riavvio del server | Richiede un nuovo login |
-| Credenziali | Non vengono salvate su disco |
-| Cookie `cv_username` | Non firmato; utilizzato per identificare l'utente nel database locale |
-| Dati ClasseViva | Accesso in sola lettura |
-| Database locale | SQLite per le funzionalità dell'applicazione |
-
-**Attenzione:** il cookie `cv_username` non è firmato. L'applicazione, nello stato attuale, non deve essere esposta pubblicamente senza un'adeguata revisione delle misure di sicurezza.
-
-Per un eventuale deploy è necessario utilizzare un server WSGI, ad esempio Gunicorn, e configurare correttamente le impostazioni di sicurezza.
+Vedi la [guida su sicurezza e privacy](docs/SECURITY.md) per sessioni,
+protezione delle richieste e gestione dei dati.
 
 ## 🗺 Roadmap
 

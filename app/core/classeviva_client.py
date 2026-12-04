@@ -6,16 +6,11 @@ import asyncio
 from typing import Optional, Dict, Any, List
 from classeviva.main import Utente
 from classeviva import PasswordNonValida
-from classeviva.eccezioni.eccezioni import sollevaErroreHTTP
-from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
     SessionExpiredError,
     ClasseVivaAPIError,
-    DataNotAvailableError,
 )
-from app.core.database import SyncSessionLocal, UserPreference
-from classeviva.collegamenti.collegamenti import Collegamenti
 from datetime import datetime
 
 
@@ -32,30 +27,9 @@ class ClasseVivaClient:
         self._logged_in: bool = False
         self._username: Optional[str] = None
 
-    def _get_loop(self) -> asyncio.AbstractEventLoop:
-        """Ottiene o crea un event loop per eseguire chiamate async."""
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # Se il loop è già in esecuzione (es. in un test asyncio.run()),
-                # non possiamo usare run_until_complete. Creiamo un nuovo loop.
-                new_loop = asyncio.new_event_loop()
-                return new_loop
-            return loop
-        except RuntimeError:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            return loop
-
     def _run_async(self, coro):
-        """Esegue una coroutine e restituisce il risultato."""
-        loop = self._get_loop()
-        try:
-            return loop.run_until_complete(coro)
-        finally:
-            # Chiudiamo il loop solo se l'abbiamo creato noi (non è il loop principale)
-            if loop != asyncio.get_event_loop() and not loop.is_running():
-                loop.close()
+        # The pinned SDK uses a synchronous requests.Session inside its coroutines.
+        return asyncio.run(coro)
 
     def login(self, username: str, password: str) -> bool:
         """
@@ -63,9 +37,7 @@ class ClasseVivaClient:
         Ritorna True se successo, altrimenti solleva AuthenticationError.
         """
         try:
-            # La libreria usa Utente(username, password)
             self._client = Utente(username, password)
-            # Esegui il login asincrono (accedi) tramite event loop
             self._run_async(self._client.accedi())
 
             # Verifica se la connessione è valida
@@ -75,22 +47,20 @@ class ClasseVivaClient:
                 return True
             else:
                 raise AuthenticationError("Login fallito: credenziali non valide")
-        except PasswordNonValida as e:
-            raise AuthenticationError(f"Credenziali non valide: {str(e)}")
-        except Exception as e:
-            raise AuthenticationError(f"Errore di connessione a ClasseViva: {str(e)}")
+        except PasswordNonValida as exc:
+            raise AuthenticationError() from exc
+        except Exception as exc:
+            raise AuthenticationError() from exc
 
     def logout(self) -> None:
-        """Chiude la sessione corrente."""
-        if self._client:
-            try:
-                # Non c'è un metodo logout esplicito, basta dereferenziare
-                pass
-            except Exception:
-                pass
-        self._client = None
+        client, self._client = self._client, None
         self._logged_in = False
         self._username = None
+        if client is not None:
+            try:
+                client._sessione.close()
+            except Exception:
+                pass
 
     def is_logged_in(self) -> bool:
         """Verifica se c'è una sessione attiva."""
@@ -119,8 +89,6 @@ class ClasseVivaClient:
         except SessionExpiredError:
             raise
         except Exception as e:
-            # Log l'errore per debugging
-            print(f"[DEBUG] API Error: {type(e).__name__}: {e}")
             error_msg = str(e).lower()
             if "session" in error_msg or "login" in error_msg or "auth" in error_msg or "token" in error_msg:
                 self._logged_in = False
@@ -129,7 +97,7 @@ class ClasseVivaClient:
                 # Return empty list for missing data instead of raising to avoid breaking the UI
                 return []
             else:
-                raise ClasseVivaAPIError(f"Errore API: {str(e)}")
+                raise ClasseVivaAPIError() from e
 
     # --- Metodi per le varie sezioni (mappati ai metodi di Utente) ---
 
@@ -310,21 +278,12 @@ class ClasseVivaClient:
         content = self._call_api(self._client.bacheca_allega_, evt_code, int(notice_id), allegato)
         return content, f"circolare_{notice_id}.pdf"
 
-    async def _bacheca_leggi_async(self, codice: str, id_: int) -> dict[str, dict[str, Any]]:
-        """Marca una circolare come letta nell'interfaccia bacheca/noticeboard."""
-        if not self._client.connesso:
-            await self._client.accedi()
-        response = await self._client._sessione.post(
-            Collegamenti.bacheca_leggi.format(self._client._id, codice, id_)
-        )
-        if response.status_code == 200:
-            return response.json()
-        else:
-            sollevaErroreHTTP(response=response)
-
     def bacheca_leggi(self, codice: str, id_: int) -> dict[str, dict[str, Any]]:
-        """Marca una circolare come letta nell'interfaccia bacheca/noticeboard."""
-        return self._run_async(self._bacheca_leggi_async(codice, id_))
+        """Marca una circolare come letta nell'interfaccia bacheca."""
+        result = self._call_api(self._client.bacheca_leggi, codice, id_)
+        if not isinstance(result, dict):
+            raise ClasseVivaAPIError()
+        return result
 
     def get_subjects(self) -> List[Dict[str, Any]]:
         """Ottiene l'elenco delle materie."""
@@ -357,7 +316,3 @@ class ClasseVivaClient:
     def get_documents(self) -> List[Dict[str, Any]]:
         """Ottiene i documenti (pagelle, ecc.)."""
         return self._call_api(self._client.documenti)
-
-
-# Istanza singleton globale
-classeviva_client = ClasseVivaClient()

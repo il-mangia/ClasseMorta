@@ -1,0 +1,12 @@
+{
+  "name": "classemorta",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-assets.cjs"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "6.7.2",
+    "alpinejs": "3.17.6",
+    "tailwindcss": "3.4.17"
+  }
+}

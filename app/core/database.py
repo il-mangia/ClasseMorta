@@ -2,7 +2,8 @@
 Database locale (SQLite) per To-Do list, preferenze utente e cache.
 Usa SQLAlchemy 2.0 + aiosqlite per supporto async.
 """
-from datetime import datetime
+from datetime import date, datetime
+from sqlalchemy.exc import IntegrityError
 from typing import Optional, List
 from sqlalchemy import (
     Column, Integer, String, Text, Boolean, DateTime, ForeignKey, create_engine, select
@@ -80,14 +81,16 @@ class CacheEntry(Base):
 sync_engine = create_engine(
     settings.DATABASE_URL.replace("sqlite+aiosqlite", "sqlite"),
     connect_args={"check_same_thread": False},
-    echo=settings.DEBUG,
+    echo=False,
+    hide_parameters=True,
 )
 
 # Engine asincrono (per uso runtime)
 async_engine = create_async_engine(
     settings.DATABASE_URL,
     connect_args={"check_same_thread": False},
-    echo=settings.DEBUG,
+    echo=False,
+    hide_parameters=True,
 )
 
 # Session factories
@@ -129,20 +132,54 @@ def get_or_create_user(db: Session, username: str, display_name: str = None) -> 
     if not user:
         user = User(username=username, display_name=display_name or username)
         db.add(user)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return db.query(User).filter(User.username == username).one()
         db.refresh(user)
     return user
 
 
+TODO_FIELDS = {"title", "description", "priority", "due_date", "completed"}
+
+
+def validated_todo(data, creating=False):
+    if not isinstance(data, dict):
+        return None
+    fields = TODO_FIELDS - {"completed"} if creating else TODO_FIELDS
+    if data.keys() - fields or (creating and "title" not in data):
+        return None
+    result = dict(data)
+    if "title" in result:
+        title = result["title"]
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 500:
+            return None
+        result["title"] = title.strip()
+    if "description" in result:
+        description = result["description"]
+        if description is not None and (not isinstance(description, str) or len(description) > 5000):
+            return None
+    if "priority" in result and (type(result["priority"]) is not int or result["priority"] not in (0, 1, 2)):
+        return None
+    if "completed" in result and type(result["completed"]) is not bool:
+        return None
+    if result.get("due_date") is not None:
+        due_date = result["due_date"]
+        if not isinstance(due_date, str) or len(due_date) != 10:
+            return None
+        try:
+            day = date.fromisoformat(due_date)
+        except ValueError:
+            return None
+        if day.isoformat() != due_date:
+            return None
+        result["due_date"] = datetime.combine(day, datetime.min.time())
+    return result
+
+
 def create_todo(db: Session, user_id: int, title: str, **kwargs) -> TodoItem:
-    """Crea un nuovo To-Do item."""
-    if "due_date" in kwargs and kwargs["due_date"]:
-        if isinstance(kwargs["due_date"], str):
-            try:
-                # Prova a parsare data YYYY-MM-DD
-                kwargs["due_date"] = datetime.strptime(kwargs["due_date"].split("T")[0], "%Y-%m-%d")
-            except Exception:
-                kwargs["due_date"] = None
+    """Crea un nuovo To-Do item con campi già validati."""
     todo = TodoItem(user_id=user_id, title=title, **kwargs)
     db.add(todo)
     db.commit()
@@ -163,9 +200,8 @@ def update_todo(db: Session, todo_id: int, user_id: int, **kwargs) -> Optional[T
     todo = db.query(TodoItem).filter(TodoItem.id == todo_id, TodoItem.user_id == user_id).first()
     if not todo:
         return None
-    for key, value in kwargs.items():
-        if hasattr(todo, key):
-            setattr(todo, key, value)
+    for key in TODO_FIELDS.intersection(kwargs):
+        setattr(todo, key, kwargs[key])
     if "completed" in kwargs and kwargs["completed"] and not todo.completed_at:
         todo.completed_at = datetime.utcnow()
     elif "completed" in kwargs and not kwargs["completed"]:

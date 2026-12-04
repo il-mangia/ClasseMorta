@@ -14,7 +14,7 @@
 
 ## 1. Routing web
 
-Le seguenti route sono definite in `app/main.py` (file entry point Flask). Tutte le route HTML richiedono l'autenticazione tramite cookie `cv_username` salvo diversa indicazione.
+Le seguenti route sono definite in `app/main.py` (file entry point Flask). Tutte le route HTML richiedono l'autenticazione tramite cookie `cm_session` salvo diversa indicazione.
 
 | Route | Metodo | Descrizione | Requisito autenticazione |
 |:--|:--|:--|:--|
@@ -35,33 +35,26 @@ Le seguenti route sono definite in `app/main.py` (file entry point Flask). Tutte
 
 ## 2. Autenticazione — `/api/auth/*`
 
-Tutti gli endpoint API auth usano risposte JSON.
+Le richieste di scrittura devono includere un header `Origin` che corrisponde
+all’origine pubblica dell’applicazione. I normali invii form nello stesso sito
+sono accettati anche attraverso i metadati di navigazione del browser.
 
 ### 2.1 `POST /api/auth/login`
 
-Effettua login su ClasseViva con username/password.
+Accetta `username`, `password` e l’opzione `remember` come form data o JSON.
+Per le richieste API restituisce:
 
-**Request:**
-- Body: `username`, `password` (form data o JSON).
-
-**Response successo:**
 ```json
 {"success": true, "redirect": "/dashboard"}
 ```
-- Imposta cookie `cv_username` con `max_age=86400*30` (30 giorni), `samesite="Lax"` nel response header.
 
-**Response errori:**
-- `401 {"detail": "..."}` — credenziali non valide o errore auth (lanciato da `AuthenticationError`).
-- `400 {"detail": "Username e password richiesti"}` — campi mancanti (corpo request vuoto o senza username/password).
+Per l’invio nativo del form del browser restituisce un redirect `303`.
+Imposta il cookie `cm_session` con `HttpOnly`, `SameSite=Lax` e `Secure`
+per impostazione predefinita. Con `remember=true` la durata massima è di
+7 giorni. Altrimenti la sessione scade lato server dopo 8 ore.
 
-**Flusso:**
-1. Estrae `username`, `password` da `request.form` o `request.json`.
-2. Se mancano → restituisce `400 {"detail": "Username e password richiesti"}`.
-3. Chiama `classeviva_client.login(username, password)`.
-4. Se `login()` restituisce `False` → `401 {"detail": "Credenziali non valide"}`.
-5. Se `AuthenticationError` → `401` con detail dall'errore.
-6. Se `Exception` generico → `500 {"detail": f"Errore server: {str(e)}"}`.
-7. Successo → imposta cookie sul response object e restituisce `{"success": true, "redirect": "/dashboard"}`.
+Una richiesta non valida riceve `400`, un accesso non riuscito `401`, un’origine
+non valida `403` e il superamento del limite dei tentativi `429`.
 
 ### 2.2 `POST /api/auth/logout`
 
@@ -73,7 +66,7 @@ Chiude sessione ClasseViva e cancella cookie.
 ```json
 {"success": true}
 ```
-- Cancella cookie `cv_username` impostando `expires=0`.
+- Cancella cookie `cm_session` impostando `expires=0`.
 
 ---
 

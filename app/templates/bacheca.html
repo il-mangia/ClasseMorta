@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Bacheca - ClasseMorta{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="bacheca()" x-init="init()">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="bacheca()">
 <h1 class="text-2xl font-bold mb-6">Bacheca</h1>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Circolari non lette -->
@@ -59,7 +59,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ script_nonce }}">
 function bacheca() {
     return {
         username: '',
@@ -73,11 +73,6 @@ function bacheca() {
         total_list: [],
 
         async init() {
-            // Recupera username dal cookie
-            const cookies = document.cookie.split('; ');
-            const cvCookie = cookies.find(c => c.startsWith('cv_username='));
-            if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
-
             // Carica statistiche
             await this.loadStats();
         },
@@ -103,42 +98,35 @@ function bacheca() {
             window.location.href = `/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
         },
 
-        openNotice(notice) {
+        async openNotice(notice) {
             const evtCode = notice.evtCode || 'CF';
-            this.markAsRead(notice.id, evtCode);
+            await this.markAsRead(notice.id, evtCode);
             if (notice.has_attachment !== false) {
                 this.downloadNotice(notice.id, evtCode);
             }
         },
 
-        markAsRead(id, evtCode = 'CF') {
-            fetch('/api/classeviva/noticeboard/read', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'credentials': 'include'
-                },
-                body: JSON.stringify({ notice_id: id, evt_code: evtCode })
-            })
-            .then(response => response.json())
-            .then(data => {
-                // Update UI state immediately
+        async markAsRead(id, evtCode = 'CF') {
+            try {
+                const response = await fetch('/api/classeviva/noticeboard/read', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notice_id: id, evt_code: evtCode })
+                });
+                if (!response.ok) return;
                 const notice = this.total_list.find(n => n.id === id);
                 if (notice) {
                     notice.read = true;
                     this.unread_list = this.total_list.filter(n => !n.read);
                     this.unread_notices = this.unread_list.length;
-                    this.total_notices = this.total_list.length;
                 }
-            })
-            .catch(error => {
+            } catch (error) {
                 console.error('Errore marcatura come letta:', error);
-            });
+            }
         },
 
         async logout() {
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            document.cookie = 'cv_username=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
             window.location.href = '/login';
         }
     }

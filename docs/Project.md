@@ -76,7 +76,7 @@ Funzionalità:
 
 - Login tramite username e password.
 - Autenticazione attraverso `Classeviva.py`.
-- Gestione della sessione tramite cookie `cv_username`.
+- Gestione della sessione tramite cookie `cm_session`.
 - Protezione delle pagine riservate.
 - Logout e pulizia della sessione.
 - Reindirizzamento automatico tra login e dashboard.
@@ -243,9 +243,9 @@ La comunicazione con ClasseViva è demandata al wrapper `classeviva_client.py`, 
 | Web framework | Flask | Server web, routing e rendering Jinja2 |
 | Integrazione ClasseViva | Classeviva.py (`>=1.3.0`) | Libreria wrapper per le API del registro elettronico |
 | Template engine | Jinja2 | Template HTML lato server |
-| Styling | Tailwind CSS | CSS utility-first (via CDN) |
-| Interattività | Alpine.js | Framework JavaScript reattivo leggero (via CDN) |
-| Icone | Font Awesome 6.5.0 | Set di icone (via CDN) |
+| Styling | Tailwind CSS | CSS utility-first (asset locale) |
+| Interattività | Alpine.js | Framework JavaScript reattivo leggero (asset locale) |
+| Icone | Font Awesome 6.7.2 | Set di icone (asset locale) |
 | Font | Inter | Font tipografica (Google Fonts) |
 | Database | SQLite | Database relazionale file-based locale |
 | ORM | SQLAlchemy 2.0 | Mapping oggetto-relazionale e sessioni sync/async |
@@ -262,7 +262,7 @@ ClasseMorta espone pagine HTML (renderizzate con Jinja2) ed endpoint API JSON.
 |:--|:--|:--|:--|
 | `/` | GET | Reindirizza a `/dashboard` se autenticato, altrimenti a `/login` | No |
 | `/login` | GET | Pagina di login | No |
-| `/dashboard` | GET | Dashboard principale con riepilogo | Sì (cookie `cv_username`) |
+| `/dashboard` | GET | Dashboard principale con riepilogo | Sì (cookie `cm_session`) |
 | `/voti` | GET | Pagina voti con medie e dettagli | Sì |
 | `/agenda` | GET | Calendario mensile con presenze e compiti | Sì |
 | `/bacheca` | GET | Bacheca circolari | Sì |
@@ -282,7 +282,7 @@ Tutte le risposte API sono in JSON.
 **`POST /api/auth/login`**
 Effettua il login su ClasseViva con username e password.
 - Body: `username`, `password` (form data o JSON).
-- Risposta successo: `{"success": true, "redirect": "/dashboard"}`, imposta cookie `cv_username` (durata 30 gg, `SameSite=Lax`).
+- Risposta successo: `{"success": true, "redirect": "/dashboard"}`, imposta cookie `cm_session` (`HttpOnly`, `SameSite=Lax`, scadenza lato server).
 - Errore credenziali: `401 {"detail": "..."}`.
 - Campi mancanti: `400 {"detail": "Username e password richiesti"}`.
 
@@ -325,7 +325,7 @@ I dettagli dei payload restituiti dalla libreria `Classeviva.py` sono normalizza
 
 ### 5.3 Autenticazione delle richieste
 
-L'autenticazione si basa sul cookie `cv_username`, impostato dopo un login riuscito. Ogni pagina riservata e endpoint API verifica la presenza del cookie; in mancanza reindirizza a `/login` o risponde `401`.
+L'autenticazione si basa sul cookie `cm_session`, impostato dopo un login riuscito. Ogni pagina riservata e endpoint API verifica la sessione associata al cookie; in mancanza reindirizza a `/login` o risponde `401`.
 
 ## 6. 🗄 Database e gestione dei dati
 
@@ -362,11 +362,10 @@ Il database si trova in `data/classemorta.db` (gitignored). Le credenziali Class
 ## 7. 🔐 Sicurezza e privacy
 
 - **Sola lettura:** ClasseMorta interagisce con ClasseViva esclusivamente in lettura; non modifica alcun dato sul registro elettronico.
-- **Cookie di sessione:** dopo il login, viene impostato il cookie `cv_username` (`max_age=30 giorni`, `SameSite=Lax`). Il cookie **non è firmato** (`SECRET_KEY` non usato per firmarlo nella versione attuale).
+- **Cookie di sessione:** identificatore casuale associato a una sessione lato server, con `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita.
 - **Sessione in memoria:** l'istanza `Utente` di Classeviva.py risiede in memoria (`classeviva_client._client`); un riavvio del server richiede un nuovo login.
 - **Credenziali:** username e password non vengono mai salvati su disco né in database.
 - **Dati locali:** solo i dati necessari della To-Do List e le preferenze utente sono conservati nel database SQLite locale.
-- **Variabili sensibili:** `SECRET_KEY` ha un valore di default `dev-secret-change-in-production`; va cambiato in produzione.
 - **HTTPS:** in produzione si consiglia di servire l'app tramite HTTPS e di impostare cookie `Secure`.
 - **Progetto indipendente:** ClasseMorta non è affiliata, autorizzata o sostenuta da Spaggiari S.p.A. o ClasseViva.
 
@@ -394,7 +393,6 @@ pip install -r requirements.txt
 
 # 4. Configura le variabili d'ambiente
 cp .env.example .env
-# Modifica .env secondo necessità (SECRET_KEY, DATABASE_URL, DEBUG, ecc.)
 
 # 5. Avvia l'applicazione
 python -m app.main
@@ -410,13 +408,10 @@ L'app sarà disponibile all'indirizzo `http://127.0.0.1:5000`.
 |:--|:--|:--|
 | `APP_NAME` | `ClasseMorta` | Nome applicazione |
 | `APP_VERSION` | `0.1.0` | Versione |
-| `DEBUG` | `True` | Modalità debug |
-| `SECRET_KEY` | `dev-secret-change-in-production` | Chiave segreta (cambiare in produzione) |
+| `DEBUG` | `False` | Modalità debug |
 | `ALGORITHM` | `HS256` | Algoritmo JWT |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Scadenza token (minuti) |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./data/classemorta.db` | URL database |
-| `CLASSEVIVA_TIMEOUT` | `30` | Timeout chiamate ClasseViva (secondi) |
-| `CLASSEVIVA_BASE_URL` | `https://web.spaggiari.eu` | URL base ClasseViva |
 
 ## 9. 📐 Criteri di sviluppo
 
@@ -424,7 +419,7 @@ L'app sarà disponibile all'indirizzo `http://127.0.0.1:5000`.
 - **Modularità:** ogni funzionalità è sviluppata in modo indipendente e riutilizzabile; lo spazio `app/modules/` è predisposto per estensioni future.
 - **Gestione errori centralizzata:** eccezioni personalizzate in `app/core/exceptions.py` e wrapper `_call_api` per le chiamate a ClasseViva.
 - **Tipizzazione:** uso di type hint (`Optional`, `Dict`, `List`, `Any`) nelle firme delle funzioni.
-- **Singleton:** `classeviva_client` è un'istanza globale del wrapper ClasseViva; `settings` è un'istanza singleton della configurazione.
+- **Sessioni:** ogni utente autenticato ha un client ClasseViva associato alla sessione del browser.
 - **Solo lettura:** nessuna scrittura sui dati di ClasseViva.
 - **Privacy by design:** conservazione locale dei soli dati strettamente necessari.
 
@@ -458,7 +453,6 @@ Versione attuale: `0.3 - BTR Graphics` (come da testata del documento).
 - Implementare il dettaglio di una circolare (`get_noticeboard_item`).
 - Collegare compiti e agenda della ClasseViva alla To-Do List locale (creazione automatica attività).
 - Aggiungere filtri e ricerca alla pagina voti.
-- Spostare la configurazione Tailwind da CDN a build locale per produzione.
 - Aggiungere test automatizzati per route e CRUD.
 - Hardening sicurezza: cookie `Secure` e `HttpOnly`, firma del cookie sessione.
 - Completare e revisionare tutta la documentazione in `docs/`.

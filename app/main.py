@@ -1,57 +1,114 @@
 """
 ClasseMorta - Flask Alternative Backend Implementation.
 """
-import os
 from collections import defaultdict
 from datetime import date, timedelta
+from secrets import token_urlsafe
+from urllib.parse import urlsplit
 from typing import Any, Dict, List, Optional
-from flask import Flask, render_template, request, redirect, url_for, jsonify, make_response
+from flask import Flask, g, render_template, request, redirect, url_for, jsonify, make_response
+from werkzeug.middleware.proxy_fix import ProxyFix
 from app.core.config import settings
-from app.core.database import init_db, SyncSessionLocal, get_or_create_user, get_todos, create_todo, update_todo, delete_todo, User
-from app.core.classeviva_client import classeviva_client
+from app.core.database import init_db, SyncSessionLocal, get_or_create_user, get_todos, create_todo, update_todo, delete_todo, validated_todo, User
+from app.core.classeviva_client import ClasseVivaClient
+from app.core.session_security import LoginThrottle, Sessions
 from app.core.exceptions import AuthenticationError, SessionExpiredError
-from functools import wraps
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
-app.config['TEMPLATES_AUTO_RELOAD'] = True
-app.jinja_env.cache = {}
-app.config["SECRET_KEY"] = settings.SECRET_KEY
+app.config.update(
+    TEMPLATES_AUTO_RELOAD=settings.DEBUG,
+    MAX_CONTENT_LENGTH=64 * 1024,
+    TRUSTED_HOSTS=[urlsplit(settings.PUBLIC_ORIGIN).hostname]
+    if settings.PUBLIC_ORIGIN else ["localhost", "127.0.0.1", "::1"],
+)
+if settings.TRUST_PROXY:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_for=1)
 
-
-# Simple health ping
-@app.route('/ping', methods=['GET'])
-def ping():
-    return 'pong'
-@app.route('/debug_dashboard', methods=['GET'])
-def debug_dashboard():
-    return render_template('dashboard.html')
-
+sessions = Sessions()
+login_throttle = LoginThrottle()
+SESSION_COOKIE = "cm_session"
 
 with app.app_context():
     init_db()
 
 
 def get_current_username():
-    return request.cookies.get("cv_username")
+    return g.current_session.username if g.current_session else None
+
+
+def get_client():
+    return g.current_session.client
+
+
+@app.context_processor
+def template_security():
+    return {"script_nonce": g.script_nonce}
 
 
 @app.before_request
 def check_session():
-    # Escludi file statici, ping, health e login
-    if request.path.startswith('/static') or request.path in ('/login', '/ping', '/health', '/debug_dashboard') or request.method != 'GET':
+    g.script_nonce = token_urlsafe(18)
+    g.current_session = None
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        expected_origin = settings.PUBLIC_ORIGIN or request.host_url.rstrip("/")
+        origin = request.headers.get("Origin")
+        same_origin_navigation = (
+            origin in (None, "null")
+            and request.headers.get("Sec-Fetch-Site") == "same-origin"
+            and request.headers.get("Sec-Fetch-Mode") == "navigate"
+        )
+        if origin != expected_origin and not same_origin_navigation:
+            return jsonify({"detail": "Origine della richiesta non valida"}), 403
+
+    if request.endpoint in {"static", "login_page", "api_login", "health_check", "ping", None}:
         return
 
-    username = get_current_username()
-    # Se c'è un cookie ma il client ClasseViva in memoria non è loggato (es. server riavviato)
-    if username and not classeviva_client.is_logged_in():
-        # Se è una richiesta AJAX / API, ritorna 401
-        if request.path.startswith('/api/'):
-            return jsonify({"detail": "Sessione scaduta o server riavviato"}), 401
+    token = request.cookies.get(SESSION_COOKIE)
+    entry = sessions.get(token)
+    if entry:
+        entry.lock.acquire()
+        g.session_lock = entry.lock
+        if sessions.get(token) is entry and entry.client.is_logged_in():
+            g.current_session = entry
+            return
+        sessions.revoke(token)
 
-        # Altrimenti pulisci il cookie e reindirizza al login
-        resp = redirect(url_for('login_page'))
-        resp.set_cookie('cv_username', '', expires=0)
-        return resp
+    if request.path.startswith("/api/"):
+        return jsonify({"detail": "Non autenticato o sessione scaduta"}), 401
+    if request.endpoint != "root":
+        return redirect(url_for("login_page"))
+
+
+@app.teardown_request
+def release_session(_error):
+    lock = g.pop("session_lock", None)
+    if lock is not None:
+        lock.release()
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.is_secure:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    if request.endpoint != "static":
+        response.headers["Cache-Control"] = "no-store"
+    nonce = g.get("script_nonce")
+    if response.mimetype == "text/html" and nonce:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
+            "form-action 'self'; object-src 'none'; img-src 'self' data:; "
+            "style-src 'self' 'unsafe-inline'; "
+            f"script-src 'self' 'nonce-{nonce}' 'unsafe-eval'"
+        )
+    return response
+
+
+@app.get("/ping")
+def ping():
+    return "pong"
 
 
 @app.route("/")
@@ -85,39 +142,72 @@ def voti_page():
 
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
-    data = request.form or request.json or {}
-    username = data.get("username")
-    password = data.get("password")
+    data = request.form or request.get_json(silent=True) or {}
+    username = data.get("username") if hasattr(data, "get") else None
+    password = data.get("password") if hasattr(data, "get") else None
 
-    if not username or not password:
+    if not isinstance(username, str) or not isinstance(password, str):
         return jsonify({"detail": "Username e password richiesti"}), 400
+    username = username.strip()
+    if not username or len(username) > 100 or not password or len(password) > 1024:
+        return jsonify({"detail": "Username o password non validi"}), 400
+    if not login_throttle.allow(request.remote_addr or "", username):
+        response = jsonify({"detail": "Troppi tentativi. Riprova tra qualche minuto."})
+        response.headers["Retry-After"] = "300"
+        return response, 429
 
+    client = ClasseVivaClient()
     try:
-        success = classeviva_client.login(username, password)
-        if not success:
-            return jsonify({"detail": "Credenziali non valide"}), 401
-
-        db = SyncSessionLocal()
-        try:
+        client.login(username, password)
+        with SyncSessionLocal() as db:
             get_or_create_user(db, username)
-        finally:
-            db.close()
+    except AuthenticationError:
+        client.logout()
+        return jsonify({"detail": "Accesso a ClasseViva non riuscito"}), 401
+    except Exception:
+        client.logout()
+        return internal_error()
 
+    previous = sessions.revoke(request.cookies.get(SESSION_COOKIE))
+    if previous:
+        with previous.lock:
+            previous.client.logout()
+    remember = data.get("remember") in (True, "true", "on", "1")
+    lifetime = 7 * 86400 if remember else 8 * 3600
+    token = sessions.create(username, client, lifetime)
+    if token is None:
+        client.logout()
+        return jsonify({"detail": "Troppe sessioni attive. Riprova più tardi."}), 503
+
+    login_throttle.clear_account(username)
+    if request.headers.get("Sec-Fetch-Mode") == "navigate":
+        resp = redirect(url_for("dashboard_page"), code=303)
+    else:
         resp = make_response(jsonify({"success": True, "redirect": "/dashboard"}))
-        resp.set_cookie("cv_username", username, max_age=86400 * 30, samesite="Lax")
-        return resp
-    except AuthenticationError as e:
-        return jsonify({"detail": str(e)}), 401
-    except Exception as e:
-        return jsonify({"detail": f"Errore server: {str(e)}"}), 500
+    resp.set_cookie(
+        SESSION_COOKIE, token, max_age=lifetime if remember else None,
+        httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite="Lax",
+    )
+    resp.delete_cookie("cv_username")
+    return resp
 
 
 @app.route("/api/auth/logout", methods=["POST"])
 def api_logout():
-    classeviva_client.logout()
+    entry = sessions.revoke(request.cookies.get(SESSION_COOKIE))
+    if entry:
+        entry.client.logout()
     resp = make_response(jsonify({"success": True}))
-    resp.set_cookie("cv_username", "", expires=0)
+    resp.delete_cookie(
+        SESSION_COOKIE, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite="Lax"
+    )
+    resp.delete_cookie("cv_username")
     return resp
+
+
+def internal_error():
+    app.logger.warning("Richiesta non riuscita: %s", request.endpoint)
+    return jsonify({"detail": "Impossibile completare la richiesta"}), 500
 
 
 @app.route("/api/todos", methods=["GET"])
@@ -162,10 +252,9 @@ def api_create_todo():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
 
-    data = request.json or {}
-    title = data.get("title", "").strip()
-    if not title:
-        return jsonify({"detail": "Titolo richiesto"}), 400
+    data = validated_todo(request.get_json(silent=True), creating=True)
+    if data is None:
+        return jsonify({"detail": "Dati To-Do non validi"}), 400
 
     db = SyncSessionLocal()
     try:
@@ -176,12 +265,7 @@ def api_create_todo():
         todo = create_todo(
             db,
             user_id=user.id,
-            title=title,
-            description=data.get("description", ""),
-            priority=data.get("priority", 0),
-            due_date=data.get("due_date"),
-            source=data.get("source", "manual"),
-            source_id=data.get("source_id"),
+            **data,
         )
         return jsonify({
             "id": todo.id,
@@ -204,7 +288,9 @@ def api_update_todo(todo_id):
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
 
-    data = request.json or {}
+    data = validated_todo(request.get_json(silent=True))
+    if data is None:
+        return jsonify({"detail": "Dati To-Do non validi"}), 400
     db = SyncSessionLocal()
     try:
         user = db.query(User).filter(User.username == username).first()
@@ -258,11 +344,11 @@ def api_cv_profile():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        return jsonify(classeviva_client.get_profile())
+        return jsonify(get_client().get_profile())
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/api/classeviva/grades", methods=["GET"])
@@ -273,12 +359,14 @@ def api_cv_grades():
     try:
         # Parametro opzionale anno (formato YY, es. '26')
         anno = request.args.get("anno")
-        result = classeviva_client.get_grades(anno)
+        if anno is not None and (len(anno) != 2 or not anno.isascii() or not anno.isdigit()):
+            return jsonify({"detail": "Anno scolastico non valido"}), 400
+        result = get_client().get_grades(anno)
         return jsonify(result)
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/api/classeviva/homework", methods=["GET"])
@@ -287,11 +375,11 @@ def api_cv_homework():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        return jsonify(classeviva_client.get_homework())
+        return jsonify(get_client().get_homework())
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/api/classeviva/agenda", methods=["GET"])
@@ -300,11 +388,11 @@ def api_cv_agenda():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        return jsonify(classev_data := classeviva_client.get_agenda())
+        return jsonify(get_client().get_agenda())
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 def _absence_kind(absence: Dict[str, Any]) -> str:
@@ -432,9 +520,9 @@ def api_cv_calendar():
             return []
 
     try:
-        agenda = _safe(lambda: classeviva_client.get_agenda_range(inizio, fine))
-        absences = _safe(lambda: classeviva_client.get_absences_range(inizio, fine))
-        homework_all = _safe(lambda: classeviva_client.get_homework())
+        agenda = _safe(lambda: get_client().get_agenda_range(inizio, fine))
+        absences = _safe(lambda: get_client().get_absences_range(inizio, fine))
+        homework_all = _safe(lambda: get_client().get_homework())
     except AuthenticationError:
         return jsonify({"detail": "Sessione scaduta"}), 401
 
@@ -448,21 +536,29 @@ def api_cv_calendar():
     return jsonify({"month": f"{year:04d}-{month:02d}", "days": days})
 
 
+def valid_notice_code(value):
+    return isinstance(value, str) and 1 <= len(value) <= 12 and value.isascii() and value.isalnum()
+
+
 @app.route("/api/classeviva/noticeboard/read", methods=["POST"])
 def api_cv_noticeboard_read():
     username = get_current_username()
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"detail": "Dati circolare non validi"}), 400
         notice_id = data.get("notice_id")
-        evt_code = data.get("evt_code") or "CF"
-        if not notice_id:
-            return jsonify({"detail": "notice_id richiesto"}), 400
-        result = classeviva_client.bacheca_leggi(evt_code, int(notice_id))
+        if isinstance(notice_id, str) and notice_id.isascii() and notice_id.isdecimal() and len(notice_id) <= 19:
+            notice_id = int(notice_id)
+        evt_code = data.get("evt_code", "CF")
+        if type(notice_id) is not int or notice_id <= 0 or not valid_notice_code(evt_code):
+            return jsonify({"detail": "Dati circolare non validi"}), 400
+        result = get_client().bacheca_leggi(evt_code, notice_id)
         return jsonify(result)
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/api/classeviva/noticeboard/<int:notice_id>/download", methods=["GET"])
@@ -472,15 +568,19 @@ def api_cv_noticeboard_download(notice_id):
         return jsonify({"detail": "Non autenticato"}), 401
     try:
         evt_code = request.args.get("evtCode", "CF")
-        content, filename = classeviva_client.get_noticeboard_attachment(notice_id, evt_code=evt_code)
+        if notice_id <= 0 or not valid_notice_code(evt_code):
+            return jsonify({"detail": "Dati circolare non validi"}), 400
+        content, filename = get_client().get_noticeboard_attachment(notice_id, evt_code=evt_code)
+        if not isinstance(content, bytes):
+            return jsonify({"detail": "Allegato non disponibile"}), 404
         response = make_response(content)
-        response.headers.set('Content-Type', 'application/pdf')
+        response.headers.set('Content-Type', 'application/octet-stream')
         response.headers.set('Content-Disposition', f'attachment; filename="{filename}"')
         return response
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/api/classeviva/noticeboard", methods=["GET"])
@@ -489,11 +589,11 @@ def api_cv_noticeboard():
     if not username:
         return jsonify({"detail": "Non autenticato"}), 401
     try:
-        return jsonify(classeviva_client.get_noticeboard())
+        return jsonify(get_client().get_noticeboard())
     except SessionExpiredError:
         return jsonify({"detail": "Sessione scaduta"}), 401
-    except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+    except Exception:
+        return internal_error()
 
 
 @app.route("/health", methods=["GET"])

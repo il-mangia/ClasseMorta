@@ -24,7 +24,7 @@
             <h2 class="text-2xl font-semibold text-slate-900 dark:text-white mb-2">Accedi a ClasseViva</h2>
             <p class="text-slate-500 dark:text-slate-400 mb-6">Inserisci le tue credenziali per accedere alla dashboard</p>
 
-            <form id="loginForm" class="space-y-5" x-data="loginForm()">
+            <form id="loginForm" method="post" action="{{ url_for('api_login') }}" @submit.prevent="submitLogin()" class="space-y-5" x-data="loginForm()">
                 <div>
                     <label for="username" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                         Username / Codice fiscale
@@ -87,7 +87,6 @@
 
                 <button
                     type="submit"
-                    @click.prevent="submitLogin"
                     :disabled="loading"
                     class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
@@ -121,7 +120,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ script_nonce }}">
 function loginForm() {
     return {
         form: {
@@ -141,6 +140,7 @@ function loginForm() {
                 const formData = new FormData();
                 formData.append('username', this.form.username);
                 formData.append('password', this.form.password);
+                formData.append('remember', String(this.form.remember));
 
                 const response = await fetch('/api/auth/login', {
                     method: 'POST',

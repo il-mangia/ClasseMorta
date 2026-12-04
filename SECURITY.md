@@ -61,7 +61,7 @@ The following security principles apply:
 - The current authentication and session management mechanisms must be reviewed before public deployment.
 - Production deployments must use HTTPS and appropriate security configurations.
 
-**Important:** The current development version uses a `cv_username` cookie that is not cryptographically signed. The application should not be exposed to untrusted networks without appropriate security improvements.
+See the [security and deployment notes](docs/SECURITY.md) for session handling and operational requirements.
 
 ## Scope
 

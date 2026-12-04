@@ -5,51 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     <title>{% block title %}ClasseMorta{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com" defer></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'media',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        primary: {
-                            50: '#fafafa',
-                            100: '#f5f5f5',
-                            200: '#e5e5e5',
-                            300: '#d4d4d4',
-                            400: '#a3a3a3',
-                            500: '#737373',
-                            600: '#525252',
-                            700: '#404040',
-                            800: '#262626',
-                            900: '#262626',
-                            950: '#171717',
-                        },
-                        blush: {
-                            50: '#fdf2f2',
-                            100: '#fbe7e7',
-                            200: '#f5d0d1',
-                            300: '#e9a9ab',
-                            400: '#d97b7e',
-                            500: '#b94b50',
-                            600: '#9a3439',
-                            700: '#7a262b',
-                            800: '#4a1518',
-                            900: '#3d1215',
-                            950: '#260a0c',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/tailwind.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/icons.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
         :root { color-scheme: light dark; }
@@ -85,7 +43,7 @@
                 </nav>
                 <!-- User menu (unchanged) -->
                 <div class="flex items-center gap-4">
-                    <div class="relative" x-data="{ open: false, username: '{{ username|e }}' }">
+                    <div class="relative" x-data="userMenu()" data-username="{{ username }}">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -99,7 +57,7 @@
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                             </div>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
+
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
@@ -112,7 +70,20 @@
     {% block content %}{% endblock %}
 
     <!-- Alpine.js per interattività leggera -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script nonce="{{ script_nonce }}">
+        function userMenu() {
+            return {
+                open: false,
+                username: '',
+                init() { this.username = this.$el.dataset.username || ''; },
+                async logout() {
+                    const response = await fetch('/api/auth/logout', { method: 'POST' });
+                    if (response.ok || response.status === 401) window.location.assign('/login');
+                }
+            };
+        }
+    </script>
+    <script defer src="{{ url_for('static', filename='vendor/alpine.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
