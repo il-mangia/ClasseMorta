@@ -333,8 +333,8 @@ def _attendance_for_day(day_absences: List[Dict[str, Any]], is_past_weekday: boo
             return "R"
         if "U" in kinds:
             return "U"
-        # Assenza completa o tipo sconosciuto -> indefinito (nessun badge)
-        return None
+        # Assenza completa o tipo sconosciuto -> assenza
+        return "A"
     # Nessun evento: presente solo se giorno feriale passato
     return "P" if is_past_weekday else None
 
