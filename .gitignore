@@ -73,6 +73,7 @@ downloads/*
 # Data folder (database locale, cache)
 data/*
 !data/.gitkeep
+!data/Calendario-Anno-Scolastico.-DG_0014597_2026.pdf
 
 # Type checking
 .mypy_cache/
