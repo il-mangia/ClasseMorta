@@ -448,6 +448,23 @@ def api_cv_calendar():
     return jsonify({"month": f"{year:04d}-{month:02d}", "days": days})
 
 
+@app.route("/api/classeviva/noticeboard/read", methods=["POST"])
+def api_cv_noticeboard_read():
+    username = get_current_username()
+    if not username:
+        return jsonify({"detail": "Non autenticato"}), 401
+    try:
+        data = request.get_json()
+        notice_id = data.get("notice_id")
+        evt_code = data.get("evt_code") or "CF"
+        if not notice_id:
+            return jsonify({"detail": "notice_id richiesto"}), 400
+        result = classeviva_client.bacheca_leggi(evt_code, int(notice_id))
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"detail": str(e)}), 500
+
+
 @app.route("/api/classeviva/noticeboard/<int:notice_id>/download", methods=["GET"])
 def api_cv_noticeboard_download(notice_id):
     username = get_current_username()

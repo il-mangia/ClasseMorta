@@ -6,6 +6,7 @@ import asyncio
 from typing import Optional, Dict, Any, List
 from classeviva.main import Utente
 from classeviva import PasswordNonValida
+from classeviva.eccezioni.eccezioni import sollevaErroreHTTP
 from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
@@ -14,6 +15,7 @@ from app.core.exceptions import (
     DataNotAvailableError,
 )
 from app.core.database import SyncSessionLocal, UserPreference
+from classeviva.collegamenti.collegamenti import Collegamenti
 from datetime import datetime
 
 
@@ -307,6 +309,22 @@ class ClasseVivaClient:
         # /rest/w1/students/{uid}/noticeboard/attach/{evtCode}/{pubId}/{allegato}
         content = self._call_api(self._client.bacheca_allega_, evt_code, int(notice_id), allegato)
         return content, f"circolare_{notice_id}.pdf"
+
+    async def _bacheca_leggi_async(self, codice: str, id_: int) -> dict[str, dict[str, Any]]:
+        """Marca una circolare come letta nell'interfaccia bacheca/noticeboard."""
+        if not self._client.connesso:
+            await self._client.accedi()
+        response = await self._client._sessione.post(
+            Collegamenti.bacheca_leggi.format(self._client._id, codice, id_)
+        )
+        if response.status_code == 200:
+            return response.json()
+        else:
+            sollevaErroreHTTP(response=response)
+
+    def bacheca_leggi(self, codice: str, id_: int) -> dict[str, dict[str, Any]]:
+        """Marca una circolare come letta nell'interfaccia bacheca/noticeboard."""
+        return self._run_async(self._bacheca_leggi_async(codice, id_))
 
     def get_subjects(self) -> List[Dict[str, Any]]:
         """Ottiene l'elenco delle materie."""

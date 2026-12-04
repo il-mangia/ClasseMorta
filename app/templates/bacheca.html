@@ -20,7 +20,7 @@
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in unread_list" :key="notice.id">
-                    <div @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per scaricare la circolare">
+                    <div @click="openNotice(notice)" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per leggere e scaricare la circolare">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
@@ -47,7 +47,7 @@
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in total_list" :key="notice.id">
-                    <div @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per scaricare la circolare">
+                    <div @click="openNotice(notice)" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per leggere e scaricare la circolare">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
@@ -101,6 +101,39 @@ function bacheca() {
 
         downloadNotice(id, evtCode = 'CF') {
             window.location.href = `/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+        },
+
+        openNotice(notice) {
+            const evtCode = notice.evtCode || 'CF';
+            this.markAsRead(notice.id, evtCode);
+            if (notice.has_attachment !== false) {
+                this.downloadNotice(notice.id, evtCode);
+            }
+        },
+
+        markAsRead(id, evtCode = 'CF') {
+            fetch('/api/classeviva/noticeboard/read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'credentials': 'include'
+                },
+                body: JSON.stringify({ notice_id: id, evt_code: evtCode })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Update UI state immediately
+                const notice = this.total_list.find(n => n.id === id);
+                if (notice) {
+                    notice.read = true;
+                    this.unread_list = this.total_list.filter(n => !n.read);
+                    this.unread_notices = this.unread_list.length;
+                    this.total_notices = this.total_list.length;
+                }
+            })
+            .catch(error => {
+                console.error('Errore marcatura come letta:', error);
+            });
         },
 
         async logout() {

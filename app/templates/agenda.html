@@ -2,6 +2,10 @@
 
 {% block title %}Agenda - ClasseMorta{% endblock %}
 
+{% block head %}
+<style>[x-cloak] { display: none !important; }</style>
+{% endblock %}
+
 {% block content %}
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -81,18 +85,20 @@
 
                                         <!-- Agenda events -->
                                         <template x-for="ev in (day.events || []).slice(0, 3)" :key="'ev-' + ev.id">
-                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate"
+                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate cursor-pointer hover:opacity-80"
                                                  :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
-                                                 x-text="ev.title"></div>
+                                                 x-text="ev.title"
+                                                 @click="openModal(ev)"></div>
                                         </template>
                                         <div x-show="(day.events || []).length > 3" class="text-[10px] text-blue-600 dark:text-blue-400"
                                              x-text="'+' + (day.events.length - 3) + ' eventi'"></div>
 
                                         <!-- Homework -->
                                         <template x-for="hw in (day.homework || []).slice(0, 2)" :key="'hw-' + (hw.id || hw.title)">
-                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate"
+                                            <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate cursor-pointer hover:opacity-80"
                                                  :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
-                                                 x-text="'\u270F ' + hw.title"></div>
+                                                 x-text="'\u270F ' + hw.title"
+                                                 @click="openModal(hw)"></div>
                                         </template>
                                         <div x-show="(day.homework || []).length > 2" class="text-[10px] text-amber-600 dark:text-amber-400"
                                              x-text="'+' + (day.homework.length - 2) + ' compiti'"></div>
@@ -109,6 +115,22 @@
         <div x-show="!loading && !days.length && !error" class="text-center py-24 text-slate-500 dark:text-neutral-400">
             Nessun giorno da visualizzare per questo mese.
         </div>
+
+        <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
+        <div x-show="modalOpen" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click="modalOpen = false">
+            <div @click.stop class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md mx-auto shadow-xl relative" style="max-height: 90vh; overflow-y: auto;">
+                <button @click="modalOpen = false" class="absolute top-2 right-2 text-gray-500 hover:text-white text-lg">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <p class="text-gray-600 dark:text-gray-300 mb-2" x-text="modalDescription"></p>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-1" x-text="modalAuthor"></p>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4" x-text="modalDate"></p>
+                <button @click="modalOpen = false" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+                    Chiudi
+                </button>
+            </div>
+        </div>
     </main>
 </div>
 {% endblock %}
@@ -124,6 +146,11 @@ function agendaPage() {
         weekdays: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
         loading: false,
         error: null,
+        modalOpen: false,
+        modalTitle: '',
+        modalDescription: '',
+        modalAuthor: '',
+        modalDate: '',
 
         get weekCount() {
             if (!this.days.length) return 0;
@@ -205,6 +232,16 @@ function agendaPage() {
             if (a === 'R') return 'Ritardo';
             if (a === 'U') return 'Uscita';
             return '';
+        },
+
+        openModal(event) {
+            this.modalTitle = event.title || 'Evento';
+            this.modalDescription = event.description || event.notes || '';
+            // Compiti: title e description arrivano dallo stesso campo, evita il doppione
+            if (this.modalDescription === this.modalTitle) this.modalDescription = '';
+            this.modalAuthor = event.author || event.authorName || event.teacher || event.teacherName || '';
+            this.modalDate = event.due_date || event.date || event.expiryDate || '';
+            this.modalOpen = true;
         },
 
         async logout() {
