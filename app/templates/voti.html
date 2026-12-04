@@ -12,28 +12,12 @@
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
                 <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
             </div>
-            <div class="flex items-center gap-3">
-                <!-- Anno scolastico selector -->
-                <div class="flex items-center gap-2">
-                    <label for="annoSelect" class="text-sm text-slate-700 dark:text-slate-300">Anno scolastico:</label>
-                    <select
-                        id="annoSelect"
-                        x-model="selectedAnno"
-                        @change="loadGrades()"
-                        class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    >
-                        <template x-for="anno in anniDisponibili" :key="anno">
-                            <option :value="anno" x-text="anno"></option>
-                        </template>
-                    </select>
-                </div>
-            </div>
         </div>
 
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            <!-- LEFT: Medie — overall average in a ring, period averages beside it -->
+            <!-- LEFT: Medie + filtri -->
             <div class="lg:col-span-7 space-y-6">
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5" x-show="grades.length > 0">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Medie</h3>
@@ -77,11 +61,75 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Filtri elenco voti (stessa larghezza del div Medie sopra) -->
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5" x-show="grades.length > 0" x-cloak>
+                    <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Filtri</h3>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-slate-500 dark:text-slate-400" x-text="filteredGrades.length + ' / ' + grades.length + ' voti'"></span>
+                            <button @click="resetFilters()"
+                                    class="text-xs px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
+                                Azzera
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <!-- Materia -->
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Materia</span>
+                            <select x-model="filters.subject" @change="applyFilters()"
+                                    class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="">Tutte</option>
+                                <template x-for="s in filterSubjects" :key="s">
+                                    <option :value="s" x-text="s"></option>
+                                </template>
+                            </select>
+                        </label>
+
+                        <!-- Mese -->
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mese</span>
+                            <select x-model="filters.month" @change="applyFilters()"
+                                    class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="">Tutti</option>
+                                <template x-for="m in filterMonths" :key="m">
+                                    <option :value="m" x-text="monthLabel(m)"></option>
+                                </template>
+                            </select>
+                        </label>
+
+                        <!-- Periodo -->
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Periodo</span>
+                            <select x-model="filters.period" @change="applyFilters()"
+                                    class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="">Tutti</option>
+                                <template x-for="p in filterPeriods" :key="p">
+                                    <option :value="p" x-text="p"></option>
+                                </template>
+                            </select>
+                        </label>
+
+                        <!-- Ordinamento -->
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ordina</span>
+                            <select x-model="filters.order" @change="applyFilters()"
+                                    class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="recent">Più recente</option>
+                                <option value="oldest">Più lontano</option>
+                                <option value="high">Voto più alto</option>
+                                <option value="low">Voto più basso</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
             </div>
 
             <!-- RIGHT: Recovery subjects panel -->
-            <div class="lg:col-span-5 space-y-6">
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+            <div class="lg:col-span-5 flex flex-col">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex-1">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                         <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -94,7 +142,7 @@
                             <div class="flex justify-between items-center p-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg">
                                 <span class="font-medium text-slate-900 dark:text-white" x-text="subject.subject"></span>
                                 <div class="text-right">
-                                    <p class="text-sm font-bold text-red-600 dark:text-red-400" x-text="subject.average"></p>
+                                    <p class="text-sm font-bold" :class="recoveryColorClass(subject.average)" x-text="subject.average"></p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Servono: ' + subject.gradeToTake + ' per recuperare'"></p>
                                 </div>
                             </div>
@@ -121,20 +169,21 @@
                 <p class="mt-2 text-slate-500 dark:text-slate-400">Caricamento voti...</p>
             </div>
 
-            <div x-show="!loading && grades.length === 0" class="p-8 text-center text-slate-500 dark:text-slate-400">
+            <div x-show="!loading && filteredGrades.length === 0" class="p-8 text-center text-slate-500 dark:text-slate-400">
                 <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
-                <p>Nessun voto trovato per questo periodo</p>
+                <p x-text="grades.length ? 'Nessun voto corrisponde ai filtri' : 'Nessun voto trovato per questo periodo'"></p>
             </div>
 
-            <div x-show="!loading && grades.length > 0" class="overflow-x-auto">
+            <div x-show="!loading && filteredGrades.length > 0" class="overflow-x-auto">
                 <table class="w-full">
                     <thead class="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800">
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Data</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Materia</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Andamento</th>
                             <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voto</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Descrizione</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Periodo</th>
@@ -147,6 +196,9 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
+                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <i :class="trendClass(grade)" :title="trendLabel(grade)" aria-hidden="true"></i>
+                                </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                     <span
                                         class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
@@ -209,8 +261,6 @@ function votiPage() {
         grades: [],
         filteredGrades: [],
         loading: true,
-        selectedAnno: '',
-        anniDisponibili: [],
         stats: { total: 0, average: '-', max: '-', min: '-' },
         periodStats: {
             overallAverage: 0,
@@ -218,6 +268,11 @@ function votiPage() {
             periodAverages: []
         },
         recoverySubjects: [],
+        trends: {},
+        filters: { subject: '', month: '', period: '', order: 'recent' },
+        filterSubjects: [],
+        filterMonths: [],
+        filterPeriods: [],
 
         async init() {
             // Recupera username dal cookie
@@ -225,30 +280,21 @@ function votiPage() {
             const cvCookie = cookies.find(c => c.startsWith('cv_username='));
             if (cvCookie) this.username = decodeURIComponent(cvCookie.split('=')[1]);
 
-            // Genera lista anni scolastici (ultimi 5 anni)
-            const currentYear = new Date().getFullYear();
-            const currentMonth = new Date().getMonth() + 1; // 1-12
-            const currentSchoolYear = currentMonth >= 9 ? currentYear : currentYear - 1;
-
-            for (let i = 0; i < 5; i++) {
-                const year = currentSchoolYear - i;
-                this.anniDisponibili.push(year.toString().slice(-2));
-            }
-
-            // Carica voti per l'anno corrente
-            this.selectedAnno = this.anniDisponibili[0];
+            // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
 
         async loadGrades() {
             this.loading = true;
             try {
-                const response = await fetch(`/api/classeviva/grades?anno=${this.selectedAnno}`, { credentials: 'include' });
+                const response = await fetch('/api/classeviva/grades', { credentials: 'include' });
                 this.grades = await response.json();
 
                 this.calculateStats();
                 this.calculatePeriodStats();
                 this.calculateRecoverySubjects();
+                this.buildTrends();
+                this.buildFilterOptions();
                 this.applyFilters();
             } catch (e) {
                 console.error('Errore caricamento voti:', e);
@@ -257,8 +303,45 @@ function votiPage() {
             }
         },
 
+        // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)
+        buildFilterOptions() {
+            this.filterSubjects = [...new Set(this.grades.map(g => g.subject).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'it'));
+
+            this.filterMonths = [...new Set(this.grades.map(g => (g.date || '').slice(0, 7)).filter(Boolean))]
+                .sort()
+                .reverse(); // più recente prima
+
+            this.filterPeriods = [...new Set(this.grades.map(g => g.period).filter(Boolean))];
+        },
+
+        monthLabel(month) {
+            const names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                           'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+            const [y, m] = month.split('-');
+            return `${names[parseInt(m, 10) - 1]} ${y}`;
+        },
+
         applyFilters() {
-            this.filteredGrades = [...this.grades];
+            const f = this.filters;
+            let list = this.grades.filter(g =>
+                (!f.subject || g.subject === f.subject) &&
+                (!f.month || (g.date || '').startsWith(f.month)) &&
+                (!f.period || g.period === f.period)
+            );
+
+            const val = g => { const n = parseFloat(g.value); return isNaN(n) ? -Infinity : n; };
+            if (f.order === 'high')       list.sort((a, b) => val(b) - val(a));
+            else if (f.order === 'low')   list.sort((a, b) => val(a) - val(b));
+            else if (f.order === 'oldest') list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            else                          list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            this.filteredGrades = list;
+        },
+
+        resetFilters() {
+            this.filters = { subject: '', month: '', period: '', order: 'recent' };
+            this.applyFilters();
         },
 
         calculateStats() {
@@ -350,8 +433,20 @@ function votiPage() {
         calculateRecoverySubjects() {
             this.recoverySubjects = [];
 
+            if (this.grades.length === 0) return;
+
+            // Periodo attuale = quello del voto più recente:
+            // con un voto del nuovo periodo si mostrano solo quelle del nuovo periodo
+            const dated = this.grades.filter(g => g.period && g.date);
+            const currentPeriod = dated.length
+                ? dated.reduce((a, b) => (a.date >= b.date ? a : b)).period
+                : null;
+            const pool = currentPeriod
+                ? this.grades.filter(g => g.period === currentPeriod)
+                : this.grades;
+
             const subjectGroups = {};
-            this.grades.forEach(grade => {
+            pool.forEach(grade => {
                 if (!subjectGroups[grade.subject]) {
                     subjectGroups[grade.subject] = [];
                 }
@@ -366,20 +461,60 @@ function votiPage() {
 
                 if (numericGrades.length === 0) return;
 
-                const avg = (numericGrades.reduce((a, b) => a + b, 0) / numericGrades.length).toFixed(2);
+                const sum = numericGrades.reduce((a, b) => a + b, 0);
+                const avg = sum / numericGrades.length;
 
-                if (parseFloat(avg) < 6) {
-                    const gradeToTake = 7.0;
+                if (avg < 6) {
+                    // voto da prendere = (media desiderata × (n voti + 1)) − somma voti
+                    // shortcut: se >10 un singolo voto non basta per arrivare a 6, non è gestito
+                    const gradeToTake = 6 * (numericGrades.length + 1) - sum;
                     this.recoverySubjects.push({
                         subject: subject,
-                        average: avg,
-                        gradeToTake: gradeToTake.toFixed(2),
-                        missingPoints: (gradeToTake - parseFloat(avg)).toFixed(2)
+                        average: avg.toFixed(2),
+                        gradeToTake: gradeToTake.toFixed(2)
                     });
                 }
             });
 
             this.recoverySubjects.sort((a, b) => parseFloat(a.average) - parseFloat(b.average));
+        },
+
+        // Andamento per materia: confronto con il voto precedente della stessa materia
+        buildTrends() {
+            this.trends = {};
+            const prevValue = {};
+            // ordina dal più vecchio al più recente, indipendentemente dall'ordine della API
+            const asc = [...this.grades].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            asc.forEach(g => {
+                const v = parseFloat(g.value);
+                if (isNaN(v)) return;
+                const prev = prevValue[g.subject];
+                if (prev === undefined) {
+                    this.trends[g.id] = 'flat';            // primo voto dell'anno
+                } else {
+                    const diff = v - prev;
+                    this.trends[g.id] = diff >= 1 ? 'up'    // almeno +1
+                                    : diff <= -1 ? 'down'   // almeno -1
+                                    : 'flat';                // mezzo voto o invariato
+                }
+                prevValue[g.subject] = v;
+            });
+        },
+
+        trendClass(grade) {
+            const t = this.trends[grade.id] || 'flat';
+            if (t === 'up') return 'fa-solid fa-arrow-up-long text-green-600 dark:text-green-400';
+            if (t === 'down') return 'fa-solid fa-arrow-down-long text-red-600 dark:text-red-400';
+            // bianco nel tema scuro, grigio nel chiaro: bianco su bianco non si vedrebbe
+            return 'fa-solid fa-hyphen text-slate-400 dark:text-white';
+        },
+
+        trendLabel(grade) {
+            const t = this.trends[grade.id] || 'flat';
+            if (t === 'up') return 'In miglioramento: almeno 1 voto in più';
+            if (t === 'down') return 'In calo: almeno 1 voto in meno';
+            return 'Nessun cambiamento significativo';
         },
 
         formatDate(dateStr) {
@@ -397,6 +532,14 @@ function votiPage() {
             if (num >= 6) return 'grade-badge grade-badge-green';
             if (num >= 5) return 'grade-badge grade-badge-orange';
             return 'grade-badge grade-badge-red';
+        },
+
+        // Materie da recuperare (media < 6): <=4 rosso, tutto il resto arancione
+        recoveryColorClass(value) {
+            const num = parseFloat(value);
+            if (isNaN(num)) return 'text-slate-600';
+            if (num <= 4) return 'text-red-600 dark:text-red-400';
+            return 'text-orange-600 dark:text-orange-400';
         },
 
         getGradeValueClass(value) {
