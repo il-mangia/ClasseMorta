@@ -1,6 +1,7 @@
 """
 ClasseMorta - Flask Alternative Backend Implementation.
 """
+from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta
 from secrets import token_urlsafe
@@ -615,12 +616,102 @@ def valutazioni_page():
         return redirect(url_for("login_page"))
     return render_template("valutazioni.html", username=username)
 
+LESSON_SECTIONS = {
+    "lezioni": ("Lezioni", "fa-book-open", "Argomenti svolti"),
+    "note": ("Note", "fa-clipboard", "Annotazioni e disciplinari"),
+    "assenze": ("Assenze", "fa-calendar-xmark", "Ritardi, uscite e giustifiche"),
+}
+SCHOOL_MONTH_NAMES = (
+    "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+    "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre",
+)
+ABSENCE_TYPES = {"A": "Assenza", "R": "Ritardo", "U": "Uscita anticipata"}
+
+
+def lesson_months(today):
+    start_year = today.year if today.month >= 9 else today.year - 1
+    months = {}
+    for year, month in [(start_year, m) for m in range(9, 13)] + [(start_year + 1, m) for m in range(1, 7)]:
+        first_day = date(year, month, 1)
+        if first_day <= today:
+            last_day = date(year, month, monthrange(year, month)[1])
+            months[first_day.isoformat()[:7]] = (first_day, min(last_day, today), f"{SCHOOL_MONTH_NAMES[month - 1]} {year}")
+    return months
+
+
+def school_record_date(value):
+    try:
+        return date.fromisoformat(value).strftime("%d/%m/%Y")
+    except (TypeError, ValueError):
+        return "Data non disponibile"
+
+
 @app.route("/lezioni")
 def lezioni_page():
-    username = get_current_username()
-    if not username:
+    section = request.args.get("sezione", "lezioni")
+    if section not in LESSON_SECTIONS:
+        return redirect(url_for("lezioni_page"))
+
+    today = date.today()
+    months = lesson_months(today) if section == "lezioni" else {}
+    month = request.args.get("mese")
+    if months and month not in months:
+        month = next(reversed(months))
+    filters = {
+        "note": {"annotation": "Annotazioni", "disciplinary": "Note disciplinari e richiami"},
+        "assenze": {"unjustified": "Da giustificare", "pending": "In attesa", "justified": "Giustificate"},
+    }.get(section, {})
+    selected_filter = request.args.get("filtro")
+    if selected_filter not in filters:
+        selected_filter = None
+
+    error = False
+    rows = []
+    try:
+        client = get_client()
+        if section == "lezioni":
+            start, end, _ = months[month]
+            rows = client.get_lessons(start.isoformat(), end.isoformat())
+            rows.sort(key=lambda row: row["hour"] if type(row["hour"]) is int else 99)
+        elif section == "note":
+            rows = client.get_notes()
+            if selected_filter:
+                rows = [row for row in rows if row["kind"] == selected_filter]
+        else:
+            rows = client.get_absences()
+            if selected_filter:
+                rows = [row for row in rows if row["status"] == selected_filter]
+        rows.sort(key=lambda row: row["date"] or "", reverse=True)
+    except AuthenticationError:
         return redirect(url_for("login_page"))
-    return render_template("lezioni.html", username=username)
+    except Exception:
+        app.logger.warning("Errore di caricamento nella sezione lezioni: %s", section)
+        error = True
+        rows = []
+
+    libretto_url = "https://web.spaggiari.eu/"
+    libretto_direct = False
+    if section == "assenze":
+        try:
+            libretto = urlsplit(settings.LIBRETTO_WEB_URL)
+            if libretto.scheme == "https" and libretto.netloc == "web.spaggiari.eu":
+                libretto_url = settings.LIBRETTO_WEB_URL
+                libretto_direct = libretto.path not in ("", "/")
+        except ValueError:
+            pass
+    page_size = 12
+    page_count = max(1, (len(rows) + page_size - 1) // page_size)
+    page = min(page_count, max(1, request.args.get("pagina", 1, type=int)))
+    offset = (page - 1) * page_size
+    return render_template(
+        "lezioni.html", username=get_current_username(), sections=LESSON_SECTIONS,
+        section=section, rows=rows[offset:offset + page_size], total=len(rows), error=error,
+        months=months, month=month, filters=filters, selected_filter=selected_filter,
+        page=page, page_count=page_count, format_record_date=school_record_date,
+        absence_types=ABSENCE_TYPES, libretto_url=libretto_url,
+        libretto_direct=libretto_direct,
+    )
+
 
 @app.route("/scrutini")
 def scrutini_page():

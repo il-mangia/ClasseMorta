@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     TRUST_PROXY: bool = False
     PUBLIC_ORIGIN: str | None = None
 
-    # Sessione ClasseViva (cookie, timeout, ecc.)
+    LIBRETTO_WEB_URL: str = "https://web.spaggiari.eu/"
 
     class Config:
         env_file = ".env"

@@ -190,12 +190,7 @@ class ClasseVivaClient:
         Usa l'endpoint senza data e filtra in locale: l'endpoint con rango
         viene rifiutato da ClasseViva (DataFuoriGamma) per alcuni intervalli.
         """
-        self._ensure_logged_in()
-        raw_absences = self._call_api(self._client.assenze)
-        if not raw_absences:
-            return []
-        absences = [self._format_absence(a) for a in raw_absences]
-        return [a for a in absences if a["date"] and inizio <= a["date"] <= fine]
+        return [event for event in self.get_absences() if event["date"] and inizio <= event["date"] <= fine]
 
     @staticmethod
     def _format_agenda_event(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -233,13 +228,24 @@ class ClasseVivaClient:
             kind = "A"
         else:
             kind = None
+        justified = absence.get("isJustified")
+        if justified is True:
+            status = "justified"
+        elif absence.get("webJustifStatus") in (1, "1"):
+            status = "pending"
+        elif justified is False:
+            status = "unjustified"
+        else:
+            status = "unknown"
         return {
             "id": absence.get("evtId"),
             "date": absence.get("evtDate"),
             "type": kind,
             "code": code,
-            "description": absence.get("justifReasonDesc"),
-            "justified": bool(absence.get("isJustified")),
+            "description": absence.get("justifReasonDesc") or absence.get("evtText") or absence.get("evtDesc"),
+            "hour": absence.get("evtHPos"),
+            "justified": bool(justified),
+            "status": status,
         }
 
     def get_noticeboard(self) -> List[Dict[str, Any]]:
@@ -290,12 +296,24 @@ class ClasseVivaClient:
         return self._call_api(self._client.materie)
 
     def get_absences(self) -> List[Dict[str, Any]]:
-        """Ottiene assenze, ritardi, uscite."""
-        return self._call_api(self._client.assenze)
+        """Ottiene assenze, ritardi e uscite nel formato dell'app."""
+        self._ensure_logged_in()
+        return [self._format_absence(event) for event in self._call_api(self._client.assenze)]
 
-    def get_lessons(self) -> List[Dict[str, Any]]:
-        """Ottiene le lezioni/argomenti svolti."""
-        return self._call_api(self._client.lezioni)
+    def get_lessons(self, start: str, end: str) -> List[Dict[str, Any]]:
+        """Ottiene gli argomenti svolti nell'intervallo richiesto."""
+        self._ensure_logged_in()
+        raw = self._call_api(self._client.lezioni_da_a, start, end)
+        return [
+            {
+                "date": lesson.get("evtDate"),
+                "title": lesson.get("subjectDesc") or lesson.get("lessonType") or "Lezione",
+                "description": lesson.get("lessonArg"),
+                "author": lesson.get("authorName"),
+                "hour": lesson.get("evtHPos"),
+            }
+            for lesson in raw
+        ]
 
     def get_didactics(self) -> List[Dict[str, Any]]:
         """Ottiene i materiali didattici."""
@@ -306,8 +324,26 @@ class ClasseVivaClient:
         return self._call_api(self._client.calendario)
 
     def get_notes(self) -> List[Dict[str, Any]]:
-        """Ottiene le note/disciplinari."""
-        return self._call_api(self._client.note)
+        """Raccoglie annotazioni, note disciplinari, richiami e sanzioni."""
+        self._ensure_logged_in()
+        raw = self._call_api(self._client.note) or {}
+        labels = {
+            "NTTE": "Annotazione",
+            "NTCL": "Nota disciplinare",
+            "NTWN": "Richiamo",
+            "NTST": "Sanzione disciplinare",
+        }
+        return [
+            {
+                "date": note.get("evtDate"),
+                "title": label,
+                "description": note.get("evtText"),
+                "author": note.get("authorName"),
+                "kind": "annotation" if code == "NTTE" else "disciplinary",
+            }
+            for code, label in labels.items()
+            for note in (raw.get(code) or [])
+        ]
 
     def get_books(self) -> List[Dict[str, Any]]:
         """Ottiene i libri di testo."""
