@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
@@ -122,23 +122,14 @@
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
         <div x-show="modalOpen" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-gray-100 dark:bg-gray-700 rounded-lg p-6 max-w-md mx-auto shadow-xl relative border-solid" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
-                <button @click="modalOpen = false" class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center text-red-500 dark:text-red-400 hover:bg-red-900 dark:hover:bg-red-800 rounded-full transition-colors">
-                    <i class="fas fa-times text-xs"></i>
+            <div @click.stop class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md mx-auto shadow-xl relative border-solid" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
+                <button @click="modalOpen = false" class="absolute top-2 right-2 text-white bg-red-600 dark:bg-red-700 rounded-full p-1 hover:bg-red-700 dark:hover:bg-red-800 transition-colors">
+                    <i class="fas fa-times"></i>
                 </button>
                 <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
-                <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
-                <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
-                    <p>Data pubblicazione: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
-                    <p x-show="modalIsTask" x-cloak>Data scadenza: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
-                </div>
-                <div class="mb-2 p-2 rounded border-l-2" :class="modalBannerClass" x-text="modalBannerText"></div>
-                <!-- Punto 3: Note (riquadro con testo) -->
-                <div class="mb-3">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wider">Note:</p>
-                    <div class="p-3 bg-white dark:bg-gray-800 rounded-lg border border-neutral-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line" x-text="modalDescription"></div>
-                </div>
-                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4">Docente: <span x-text="modalAuthor"></span></p>
+                <p class="text-gray-600 dark:text-gray-300 mb-2" x-text="modalDescription"></p>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-1" x-text="modalAuthor"></p>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4" x-text="modalDate"></p>
             </div>
         </div>
     </main>
@@ -147,7 +138,7 @@
 
 {% block scripts %}
 {{ super() }}
-<script nonce="{{ script_nonce }}">
+<script>
 function agendaPage() {
     return {
         month: null,          // 'YYYY-MM'
@@ -247,27 +238,23 @@ function agendaPage() {
         },
 
         openModal(event, eventType) {
-            this.modalTitle = eventType === 'homework' ? 'Dettagli compito' : 'Dettagli annotazione';
+            this.modalTitle = event.title || 'Evento';
             this.modalDescription = event.description || event.notes || '';
             // Compiti: title e description arrivano dallo stesso campo, evita il doppione
             if (this.modalDescription === this.modalTitle) this.modalDescription = '';
             this.modalAuthor = event.author || event.authorName || event.teacher || event.teacherName || '';
-            this.modalPubDate = event.date || event.published_date || 'N.D.';
-            this.modalDueDate = event.due_date || event.expiryDate || event.date || 'N.D.';
-            this.modalIsTask = eventType === 'homework';
+            this.modalDate = event.due_date || event.date || event.expiryDate || '';
 
             // Determina il colore del modal in base al tipo di evento (passato esplicitamente dal template)
             // Eventi docenti/annotazioni: usare BLUE-500 (#3b82f6)
             // Compiti: usare AMBER-500 (#f59e0b) come i bottoni dei compiti
             const isHomework = eventType === 'homework';
             if (isHomework) {
+                this.modalCloseClass = 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-800';
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #f59e0b !important; border-right-color: #f59e0b !important; border-top-color: #f59e0b !important;';
-                this.modalBannerClass = 'bg-amber-50 dark:bg-amber-900/20 border-amber-500 text-amber-900 dark:text-amber-200';
-                this.modalBannerText = 'Compito';
             } else {
+                this.modalCloseClass = 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800';
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important;';
-                this.modalBannerClass = 'bg-blue-50 dark:bg-blue-900/20 border-blue-500 text-blue-900 dark:text-blue-200';
-                this.modalBannerText = 'Annotazione docente';
             }
 
             this.modalOpen = true;
