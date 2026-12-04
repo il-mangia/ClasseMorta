@@ -238,7 +238,7 @@ function agendaPage() {
         },
 
         openModal(event, eventType) {
-            this.modalTitle = event.title || 'Evento';
+            this.modalTitle = eventType === 'homework' ? 'Dettagli compito' : 'Dettagli annotazione';
             this.modalDescription = event.description || event.notes || '';
             // Compiti: title e description arrivano dallo stesso campo, evita il doppione
             if (this.modalDescription === this.modalTitle) this.modalDescription = '';
