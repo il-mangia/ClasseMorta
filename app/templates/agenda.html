@@ -147,7 +147,7 @@
 
 {% block scripts %}
 {{ super() }}
-<script>
+<script nonce="{{ script_nonce }}">
 function agendaPage() {
     return {
         month: null,          // 'YYYY-MM'
