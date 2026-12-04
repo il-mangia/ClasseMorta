@@ -125,10 +125,10 @@
         </div>
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
-        <div x-show="modalOpen" x-cloak class="fixed inset-0 bg-black flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-white dark:bg-gray-800 rounded-lg p-6 w-auto max-w-md shadow-xl relative border-solid" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
-                <button @click="modalOpen = false" class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center text-red-500 dark:text-red-400 hover:bg-red-900 dark:hover:bg-red-800 rounded-full transition-colors">
-                    <i class="fas fa-times text-xs"></i>
+        <div x-show="modalOpen" x-cloak class="fixed inset-0 flex items-center justify-center z-50" @click="modalOpen = false">
+            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 w-auto max-w-md shadow-xl relative border-solid modal-neon backdrop-blur-sm" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
+                <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-500 rounded-full transition-colors hover:bg-red-900 dark:hover:bg-red-800">
+                    <i class="fas fa-times text-sm"></i>
                 </button>
                 <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
@@ -269,7 +269,7 @@ function agendaPage() {
                 this.modalBannerClass = 'bg-gray-100 dark:bg-gray-700 border-gray-500 text-gray-900 dark:text-gray-100';
                 this.modalBannerText = 'Compito';
             } else {
-                this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important;';
+                this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important; box-shadow: 0 0 12px #3b82f6;';
                 this.modalBannerClass = 'bg-blue-100 dark:bg-blue-900/40 border-blue-500 text-blue-900 dark:text-blue-100';
                 this.modalBannerText = 'Annotazione docente';
             }

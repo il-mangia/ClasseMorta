@@ -1,3 +1,4 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities;.modal-neon { box-shadow: 0 0 15px rgba(245, 158, 11, 0.6); transition: box-shadow .2s; }
+@media (prefers-color-scheme: dark) { .modal-neon { box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); } }
