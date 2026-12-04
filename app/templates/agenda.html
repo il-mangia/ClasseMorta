@@ -41,7 +41,7 @@
                     <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
                     <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
                     <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded text-slate-500 dark:text-neutral-400 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
+                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
                 </div>
             </div>
         </div>
@@ -228,7 +228,7 @@ function agendaPage() {
             if (a === 'P') return 'bg-green-600 text-white';
             if (a === 'R') return 'bg-yellow-400 text-neutral-900';
             if (a === 'U') return 'bg-blue-600 text-white';
-            if (a === 'A') return 'text-slate-500 dark:text-neutral-400';
+            if (a === 'A') return 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 text-sm';
             return '';
         },
 
