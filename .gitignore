@@ -70,6 +70,10 @@ htmlcov/
 downloads/*
 !downloads/.gitkeep
 
+# Node.js / npm
+node_modules/
+package-lock.json
+
 # Data folder (database locale, cache)
 data/*
 !data/.gitkeep
