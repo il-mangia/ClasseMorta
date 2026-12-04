@@ -85,5 +85,4 @@ dmypy.json
 
 # Files privati
 flaskCommands.sh
-node_modules/
-app/static/vendor/
+featuresGraficheDaApplicare.txt
