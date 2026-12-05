@@ -20,6 +20,18 @@ $config = [
 
     'base_dir' => __DIR__,
     'data_dir' => __DIR__ . '/data',
+
+    // Database SQL esterno: credenziali lette da config.local.php (non tracciato).
+    // I valori reali non vanno mai scritti qui, perché config.php è tracciato da Git.
+    'db_driver' => 'mysql',
+    'db_host' => null,
+    'db_port' => 3306,
+    'db_name' => null,
+    'db_user' => null,
+    'db_password' => null,
+    'db_charset' => 'utf8mb4',
+
+    // Persistenza locale temporanea, usata finché il SQL non viene collegato.
     'db_path' => __DIR__ . '/data' . DIRECTORY_SEPARATOR . 'classemorta.db',
 
     // Cookie opaco di sessione. In produzione imposta 'session_secure' => true.
