@@ -332,29 +332,40 @@ final class Routes
         if ($username === '' || strlen($username) > 100 || $password === '' || strlen($password) > 1024) {
             json_error('Username o password non validi', 400);
         }
-        if (!login_allow(client_ip(), $username)) {
-            json_error('Troppi tentativi. Riprova tra qualche minuto.', 429, ['Retry-After' => '300']);
-        }
-
-        $client = new ClasseVivaClient($username, $password);
         try {
+            if (!login_allow(client_ip(), $username)) {
+                json_error('Troppi tentativi. Riprova tra qualche minuto.', 429, ['Retry-After' => '300']);
+            }
+
+            $client = new ClasseVivaClient($username, $password);
             $client->login();
             get_or_create_user($username);
-        } catch (AuthException $e) {
-            json_error('Accesso a ClasseViva non riuscito', 401);
-        } catch (Throwable $e) {
-            internal_error();
-        }
 
-        db_session_revoke($_COOKIE[session_cookie_name()] ?? null);
-        $remember = in_array($data['remember'] ?? false, [true, 'true', 'on', '1'], true);
-        $lifetime = $remember ? (int) cm_config('remember_ttl', 604800) : (int) cm_config('session_ttl', 28800);
-        $token = db_session_create($username, $client->sessionData(), $lifetime);
-        if ($token === null) {
-            json_error('Troppe sessioni attive. Riprova più tardi.', 503);
+            $remember = in_array($data['remember'] ?? false, [true, 'true', 'on', '1'], true);
+            $lifetime = $remember ? (int) cm_config('remember_ttl', 604800) : (int) cm_config('session_ttl', 28800);
+            $token = db_session_create($username, $client->sessionData(), $lifetime);
+            if ($token === null) {
+                json_error('Troppe sessioni attive. Riprova più tardi.', 503);
+            }
+            $previousToken = $_COOKIE[session_cookie_name()] ?? null;
+            db_session_revoke(is_string($previousToken) ? $previousToken : null);
+            login_clear_account($username);
+            set_session_cookie($token, $lifetime, $remember);
+        } catch (AuthException) {
+            json_error('Accesso a ClasseViva non riuscito', 401);
+        } catch (DatabaseUnavailable $e) {
+            error_log('[ClasseMorta] Login: ' . $e->getMessage());
+            json_error('Archivio locale temporaneamente non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] Login: errore SQLite, SQLSTATE ' . $e->getCode());
+            json_error('Archivio locale temporaneamente non disponibile', 503);
+        } catch (ApiException $e) {
+            error_log('[ClasseMorta] Login: ' . $e->getMessage());
+            json_error('ClasseViva temporaneamente non raggiungibile', 502);
+        } catch (Throwable $e) {
+            error_log('[ClasseMorta] Login: errore inatteso ' . get_class($e));
+            json_error('Impossibile completare la richiesta', 500);
         }
-        login_clear_account($username);
-        set_session_cookie($token, $lifetime, $remember);
 
         if (($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '') === 'navigate') {
             redirect_to('/dashboard', 303);
@@ -539,7 +550,7 @@ final class Routes
         if (in_array($type, ['R', 'U', 'A'], true)) {
             return $type;
         }
-        $description = mb_strtolower((string) ($absence['description'] ?? ''));
+        $description = cm_lowercase((string) ($absence['description'] ?? ''));
         if (str_contains($description, 'ritardo')) {
             return 'R';
         }

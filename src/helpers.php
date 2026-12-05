@@ -77,6 +77,22 @@ function json_error(string $detail, int $status = 400, array $headers = []): voi
     json_response(['detail' => $detail], $status, $headers);
 }
 
+/** Maiuscole/minuscole senza rendere mbstring obbligatoria sugli hosting condivisi. */
+function cm_lowercase(string $value): string
+{
+    return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+}
+
+/** Conta i caratteri UTF-8 anche quando mbstring non è disponibile. */
+function cm_text_length(string $value): int
+{
+    if (function_exists('mb_strlen')) {
+        return mb_strlen($value, 'UTF-8');
+    }
+    $length = preg_match_all('/./us', $value);
+    return $length === false ? strlen($value) : $length;
+}
+
 function internal_error(): void
 {
     error_log('[ClasseMorta] Richiesta non riuscita: ' . ($_SERVER['REQUEST_URI'] ?? '?'));

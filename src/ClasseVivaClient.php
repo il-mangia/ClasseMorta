@@ -56,8 +56,14 @@ class ClasseVivaClient
     /** Effettua il login: prima ottiene il PHPSESSID, poi autentica e risolve lo uid via whoami. */
     public function login(): void
     {
+        if (!extension_loaded('curl')) {
+            throw new ApiException('Estensione curl non disponibile');
+        }
         // La pagina di accesso imposta il cookie di sessione PHP.
-        $this->request('GET', self::LOGIN);
+        $landing = $this->request('GET', self::LOGIN);
+        if ($landing['status'] !== 200) {
+            throw new ApiException('Pagina di accesso ClasseViva: HTTP ' . $landing['status']);
+        }
         $response = $this->request('POST', self::AUTH, [
             'cid' => '',
             'uid' => $this->identifier,
@@ -66,28 +72,29 @@ class ClasseVivaClient
             'target' => '',
         ]);
 
-        if ($response['status'] === 422) {
+        if (in_array($response['status'], [401, 422], true)) {
             throw new AuthException('Accesso a ClasseViva non riuscito');
         }
-        if ($response['status'] !== 200) {
-            throw new AuthException('Accesso a ClasseViva non riuscito');
+        if ($response['status'] !== 200 || !is_array($response['json'])) {
+            throw new ApiException('Autenticazione ClasseViva: risposta inattesa, HTTP ' . $response['status']);
         }
-        $data = $response['json'];
-        if (!is_array($data)) {
-            throw new AuthException('Accesso a ClasseViva non riuscito');
+        if (!$this->cookie) {
+            throw new ApiException('Autenticazione ClasseViva: cookie di sessione assente');
         }
 
         $whoami = $this->request('GET', self::REST . '/misc/whoami');
-        if ($whoami['status'] === 200 && is_array($whoami['json'])) {
-            $this->uid = (string) ($whoami['json']['id'] ?? $this->identifier);
-            $this->ident = (string) ($whoami['json']['ident'] ?? $this->identifier);
-        } else {
-            $this->uid = (string) ($data['id'] ?? $this->identifier);
-            $this->ident = $this->identifier;
-        }
-        if (!$this->cookie) {
+        if (in_array($whoami['status'], [401, 422], true)) {
             throw new AuthException('Sessione ClasseViva non valida');
         }
+        $id = $whoami['json']['id'] ?? null;
+        if ($whoami['status'] !== 200 || (!is_int($id) && !is_string($id)) || (string) $id === '') {
+            throw new ApiException('Profilo ClasseViva: risposta inattesa, HTTP ' . $whoami['status']);
+        }
+        if (!$this->cookie) {
+            throw new ApiException('Profilo ClasseViva: cookie di sessione assente');
+        }
+        $this->uid = (string) $id;
+        $this->ident = (string) ($whoami['json']['ident'] ?? $this->identifier);
         $this->loggedIn = true;
         $this->password = null; // Non conserviamo la password oltre il login.
     }
@@ -104,9 +111,6 @@ class ClasseVivaClient
             'Origin: https://web.spaggiari.eu',
             'Referer: https://web.spaggiari.eu/home/app/default/login.php?target=&mode=',
         ];
-        if ($this->cookie) {
-            $headers[] = 'Cookie: PHPSESSID=' . $this->cookie;
-        }
         $options = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
@@ -116,12 +120,8 @@ class ClasseVivaClient
             CURLOPT_SSL_VERIFYPEER => (bool) cm_config('verify_ssl', true),
             CURLOPT_SSL_VERIFYHOST => cm_config('verify_ssl', true) ? 2 : 0,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_HEADERFUNCTION => function ($ch, string $header): int {
-                if (preg_match('/^Set-Cookie:\s*PHPSESSID=([^;,\s]+)/i', $header, $matches)) {
-                    $this->cookie = trim($matches[1]);
-                }
-                return strlen($header);
-            },
+            CURLOPT_COOKIEFILE => '',
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
         ];
         if ($method === 'POST') {
             $options[CURLOPT_POST] = true;
@@ -130,14 +130,27 @@ class ClasseVivaClient
             $options[CURLOPT_CUSTOMREQUEST] = $method;
         }
         curl_setopt_array($ch, $options);
+        if ($this->cookie !== null) {
+            curl_setopt($ch, CURLOPT_COOKIELIST, "web.spaggiari.eu\tFALSE\t/\tTRUE\t0\tPHPSESSID\t" . $this->cookie);
+        }
 
         $body = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($ch);
+        $errorCode = curl_errno($ch);
+        $cookies = curl_getinfo($ch, CURLINFO_COOKIELIST);
         curl_close($ch);
 
         if ($body === false) {
-            throw new ApiException('Errore di comunicazione con ClasseViva: ' . ($error ?: 'sconosciuto'));
+            throw new ApiException('Errore di comunicazione con ClasseViva: cURL ' . $errorCode);
+        }
+        $this->cookie = null;
+        foreach ($cookies ?: [] as $cookie) {
+            $parts = explode("\t", $cookie, 7);
+            $domain = ltrim(str_replace('#HttpOnly_', '', $parts[0]), '.');
+            if (count($parts) === 7 && $domain === 'web.spaggiari.eu' && $parts[5] === 'PHPSESSID') {
+                $this->cookie = $parts[6];
+                break;
+            }
         }
         $decoded = null;
         if (!$binary) {

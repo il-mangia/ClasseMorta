@@ -7,25 +7,37 @@
  */
 declare(strict_types=1);
 
+class DatabaseUnavailable extends RuntimeException
+{
+}
+
 function db(): PDO
 {
     static $pdo = null;
     if ($pdo instanceof PDO) {
         return $pdo;
     }
-    $path = cm_config('db_path');
-    $dir = dirname($path);
-    if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+    if (!extension_loaded('pdo_sqlite')) {
+        throw new DatabaseUnavailable('Estensione pdo_sqlite non disponibile');
     }
-    $pdo = new PDO('sqlite:' . $path, null, null, [
+
+    $path = (string) cm_config('db_path');
+    $dir = dirname($path);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        throw new DatabaseUnavailable('Impossibile creare la directory SQLite');
+    }
+    if (!is_writable($dir) || (file_exists($path) && !is_writable($path))) {
+        throw new DatabaseUnavailable('Directory o file SQLite non scrivibile');
+    }
+
+    $connection = new PDO('sqlite:' . $path, null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
     ]);
-    $pdo->exec('PRAGMA foreign_keys = ON');
-    db_init($pdo);
-    return $pdo;
+    $connection->exec('PRAGMA busy_timeout = 5000');
+    $connection->exec('PRAGMA foreign_keys = ON');
+    db_init($connection);
+    return $pdo = $connection;
 }
 
 function db_init(PDO $pdo): void
@@ -159,14 +171,14 @@ function validated_todo(mixed $data, bool $creating = false): ?array
             return null;
         }
         $title = trim($title);
-        if ($title === '' || mb_strlen($title) > 500) {
+        if ($title === '' || cm_text_length($title) > 500) {
             return null;
         }
         $result['title'] = $title;
     }
     if (array_key_exists('description', $result)) {
         $description = $result['description'];
-        if ($description !== null && (!is_string($description) || mb_strlen($description) > 5000)) {
+        if ($description !== null && (!is_string($description) || cm_text_length($description) > 5000)) {
             return null;
         }
     }
@@ -374,7 +386,7 @@ function login_allow(string $address, string $username): bool
 
     $keys = [
         ['source', $address, (int) cm_config('login_max_source', 20)],
-        ['account', mb_strtolower($username), (int) cm_config('login_max_account', 8)],
+        ['account', cm_lowercase($username), (int) cm_config('login_max_account', 8)],
     ];
     foreach ($keys as [$scope, $name, $limit]) {
         $stmt = $pdo->prepare('SELECT count FROM login_attempts WHERE scope = ? AND name = ? LIMIT 1');
@@ -400,5 +412,5 @@ function login_allow(string $address, string $username): bool
 function login_clear_account(string $username): void
 {
     $stmt = db()->prepare('DELETE FROM login_attempts WHERE scope = ? AND name = ?');
-    $stmt->execute(['account', mb_strtolower($username)]);
+    $stmt->execute(['account', cm_lowercase($username)]);
 }
