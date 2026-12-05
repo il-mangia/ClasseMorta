@@ -1,0 +1,641 @@
+<?php
+/**
+ * Front controller: pagine HTML + API JSON.
+ */
+declare(strict_types=1);
+
+final class Routes
+{
+    public const LESSON_SECTIONS = [
+        'lezioni' => ['Lezioni', 'fa-book-open', 'Argomenti svolti'],
+        'note' => ['Note', 'fa-clipboard', 'Annotazioni e disciplinari'],
+        'assenze' => ['Assenze', 'fa-calendar-xmark', 'Ritardi, uscite e giustifiche'],
+    ];
+
+    public const SCHOOL_MONTH_NAMES = [
+        'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+        'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre',
+    ];
+
+    public const ABSENCE_TYPES = ['A' => 'Assenza', 'R' => 'Ritardo', 'U' => 'Uscita anticipata'];
+
+    public static function run(): void
+    {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if ($path !== '/' && str_ends_with($path, '/')) {
+            $path = rtrim($path, '/');
+        }
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+        security_headers(cm_nonce(), false);
+
+        if (str_starts_with($path, '/static/')) {
+            self::serve_static($path);
+        }
+
+        if (!origin_is_valid()) {
+            json_error('Origine della richiesta non valida', 403);
+        }
+
+        // Rotte pubbliche
+        if ($method === 'GET' && $path === '/ping') {
+            echo 'pong';
+            return;
+        }
+        if ($method === 'GET' && $path === '/health') {
+            json_response([
+                'status' => 'ok',
+                'app' => cm_config('app_name', 'ClasseMorta'),
+                'version' => cm_config('app_version', '0.3.0'),
+                'backend' => 'php',
+            ]);
+        }
+        if ($method === 'GET' && $path === '/login') {
+            self::render('login.php', ['username' => '']);
+            return;
+        }
+        if ($method === 'POST' && $path === '/api/auth/login') {
+            self::api_login();
+            return;
+        }
+        if ($method === 'POST' && $path === '/api/auth/logout') {
+            self::api_logout();
+            return;
+        }
+
+        // La root decide in base alla sessione.
+        if ($method === 'GET' && $path === '/') {
+            redirect_to(current_session() ? '/dashboard' : '/login');
+        }
+
+        $isApi = str_starts_with($path, '/api/');
+        require_auth($isApi);
+
+        if ($isApi) {
+            self::api_route($method, $path);
+            return;
+        }
+
+        self::page_route($method, $path);
+        return;
+    }
+
+    /* ---------------- Pagine ---------------- */
+
+    private static function page_route(string $method, string $path): void
+    {
+        if ($method !== 'GET') {
+            json_error('Metodo non consentito', 405);
+        }
+        $pages = [
+            '/dashboard' => 'dashboard.php',
+            '/voti' => 'voti.php',
+            '/agenda' => 'agenda.php',
+            '/bacheca' => 'bacheca.php',
+            '/valutazioni' => 'valutazioni.php',
+            '/scrutini' => 'scrutini.php',
+        ];
+        if (isset($pages[$path])) {
+            self::render($pages[$path], ['username' => current_username() ?? '']);
+            return;
+        }
+        if ($path === '/lezioni') {
+            self::lezioni_page();
+            return;
+        }
+        redirect_to('/dashboard');
+    }
+
+    private static function lezioni_page(): void
+    {
+        $section = (string) (query_param('sezione', 'lezioni') ?? 'lezioni');
+        if (!isset(self::LESSON_SECTIONS[$section])) {
+            redirect_to('/lezioni');
+        }
+        $today = new DateTimeImmutable('now', new DateTimeZone('Europe/Rome'));
+        $months = $section === 'lezioni' ? self::lesson_months($today) : [];
+        $month = query_param('mese');
+        $month = is_string($month) ? $month : null;
+        if ($months && !isset($months[$month])) {
+            $month = array_key_last($months);
+        }
+
+        $filters = match ($section) {
+            'note' => ['annotation' => 'Annotazioni', 'disciplinary' => 'Note disciplinari e richiami'],
+            'assenze' => ['unjustified' => 'Da giustificare', 'pending' => 'In attesa', 'justified' => 'Giustificate'],
+            default => [],
+        };
+        $selectedFilter = query_param('filtro');
+        $selectedFilter = is_string($selectedFilter) && isset($filters[$selectedFilter]) ? $selectedFilter : null;
+
+        $error = false;
+        $rows = [];
+        $groups = [];
+        try {
+            $client = current_client();
+            if ($section === 'lezioni') {
+                $range = $months[$month] ?? null;
+                if ($range !== null) {
+                    $rows = $client->getLessons($range[0], $range[1]);
+                }
+                // Più docenti nella stessa ora = co-docenza della stessa lezione.
+                $bySlot = [];
+                foreach ($rows as $row) {
+                    $key = (string) ($row['date'] ?? '') . '|' . (string) ($row['hour'] ?? '');
+                    if (!isset($bySlot[$key])) {
+                        $bySlot[$key] = [
+                            'date' => $row['date'] ?? null,
+                            'hour' => $row['hour'] ?? null,
+                            'rows' => [],
+                        ];
+                    }
+                    $bySlot[$key]['rows'][] = $row;
+                }
+                $groups = array_values($bySlot);
+                usort($groups, static function (array $a, array $b): int {
+                    $byDate = strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? ''));
+                    if ($byDate !== 0) {
+                        return $byDate;
+                    }
+                    return (int) ($a['hour'] ?? 0) <=> (int) ($b['hour'] ?? 0);
+                });
+            } elseif ($section === 'note') {
+                $rows = $client->getNotes();
+                if ($selectedFilter !== null) {
+                    $rows = array_values(array_filter($rows, static fn(array $r): bool => ($r['kind'] ?? null) === $selectedFilter));
+                }
+                usort($rows, static fn(array $a, array $b): int => strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? '')));
+            } else {
+                $rows = $client->getAbsences();
+                if ($selectedFilter !== null) {
+                    $rows = array_values(array_filter($rows, static fn(array $r): bool => ($r['status'] ?? null) === $selectedFilter));
+                }
+                usort($rows, static fn(array $a, array $b): int => strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? '')));
+            }
+        } catch (AuthException $e) {
+            redirect_to('/login');
+        } catch (Throwable $e) {
+            error_log('[ClasseMorta] Errore lezioni: ' . $e->getMessage());
+            $error = true;
+            $rows = [];
+            $groups = [];
+        }
+
+        $librettoUrl = 'https://web.spaggiari.eu/';
+        $librettoDirect = false;
+        if ($section === 'assenze') {
+            $parts = parse_url((string) cm_config('libretto_web_url', 'https://web.spaggiari.eu/'));
+            if (is_array($parts) && ($parts['scheme'] ?? '') === 'https' && ($parts['host'] ?? '') === 'web.spaggiari.eu') {
+                $librettoUrl = (string) cm_config('libretto_web_url');
+                $librettoDirect = isset($parts['path']) && $parts['path'] !== '' && $parts['path'] !== '/';
+            }
+        }
+
+        $pageSize = 12;
+        $items = $section === 'lezioni' ? $groups : $rows;
+        $pageCount = max(1, (int) ceil(count($items) / $pageSize));
+        $page = (int) (query_param('pagina', 1) ?? 1);
+        $page = min($pageCount, max(1, $page));
+        $offset = ($page - 1) * $pageSize;
+
+        self::render('lezioni.php', [
+            'username' => current_username() ?? '',
+            'sections' => self::LESSON_SECTIONS,
+            'section' => $section,
+            'rows' => $section === 'lezioni' ? [] : array_slice($rows, $offset, $pageSize),
+            'groups' => $section === 'lezioni' ? array_slice($groups, $offset, $pageSize) : [],
+            'total' => count($items),
+            'error' => $error,
+            'months' => $months,
+            'month' => $month,
+            'filters' => $filters,
+            'selected_filter' => $selectedFilter,
+            'page' => $page,
+            'page_count' => $pageCount,
+            'absence_types' => self::ABSENCE_TYPES,
+            'libretto_url' => $librettoUrl,
+            'libretto_direct' => $librettoDirect,
+        ]);
+    }
+
+    private static function lesson_months(DateTimeImmutable $today): array
+    {
+        $year = (int) $today->format('Y');
+        if ((int) $today->format('n') < 9) {
+            $year--;
+        }
+        $months = [];
+        $pairs = [];
+        foreach (range(9, 12) as $m) {
+            $pairs[] = [$year, $m];
+        }
+        foreach (range(1, 6) as $m) {
+            $pairs[] = [$year + 1, $m];
+        }
+        foreach ($pairs as [$y, $m]) {
+            $first = new DateTimeImmutable(sprintf('%04d-%02d-01', $y, $m), new DateTimeZone('Europe/Rome'));
+            if ($first > $today) {
+                continue;
+            }
+            $last = $first->modify('last day of this month');
+            $end = $last < $today ? $last : $today;
+            $months[$first->format('Y-m')] = [
+                $first->format('Y-m-d'),
+                $end->format('Y-m-d'),
+                self::SCHOOL_MONTH_NAMES[$m - 1] . ' ' . $y,
+            ];
+        }
+        return $months;
+    }
+
+    /* ---------------- API ---------------- */
+
+    private static function api_route(string $method, string $path): void
+    {
+        if (preg_match('#^/api/todos/(\d+)$#', $path, $m)) {
+            $id = (int) $m[1];
+            if ($method === 'PATCH') {
+                self::api_update_todo($id);
+            }
+            if ($method === 'DELETE') {
+                self::api_delete_todo($id);
+            }
+            json_error('Metodo non consentito', 405);
+        }
+        if ($path === '/api/todos') {
+            if ($method === 'GET') {
+                self::api_get_todos();
+            }
+            if ($method === 'POST') {
+                self::api_create_todo();
+            }
+            json_error('Metodo non consentito', 405);
+        }
+        if ($method === 'POST' && $path === '/api/classeviva/noticeboard/read') {
+            self::api_notice_read();
+            return;
+        }
+        if ($method !== 'GET') {
+            json_error('Metodo non consentito', 405);
+        }
+        switch ($path) {
+            case '/api/classeviva/profile':
+                self::cv('getProfile');
+                return;
+            case '/api/classeviva/grades':
+                $anno = query_param('anno');
+                if ($anno !== null && (!is_string($anno) || !preg_match('/^[0-9]{2}$/', $anno))) {
+                    json_error('Anno scolastico non valido', 400);
+                }
+                self::cv('getGrades', is_string($anno) ? $anno : null);
+                return;
+            case '/api/classeviva/homework':
+                self::cv('getHomework');
+                return;
+            case '/api/classeviva/agenda':
+                self::cv('getAgenda');
+                return;
+            case '/api/classeviva/noticeboard':
+                self::cv('getNoticeboard');
+                return;
+            case '/api/classeviva/calendar':
+                self::api_calendar();
+                return;
+        }
+        if (preg_match('#^/api/classeviva/noticeboard/(\d+)/download$#', $path, $m)) {
+            self::api_notice_download((int) $m[1]);
+            return;
+        }
+        json_error('Endpoint non trovato', 404);
+    }
+
+    private static function cv(string $method, mixed ...$args): void
+    {
+        try {
+            json_response(current_client()->{$method}(...$args));
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    private static function api_login(): void
+    {
+        $data = request_body();
+        $username = $data['username'] ?? null;
+        $password = $data['password'] ?? null;
+        if (!is_string($username) || !is_string($password)) {
+            json_error('Username e password richiesti', 400);
+        }
+        $username = trim($username);
+        if ($username === '' || strlen($username) > 100 || $password === '' || strlen($password) > 1024) {
+            json_error('Username o password non validi', 400);
+        }
+        if (!login_allow(client_ip(), $username)) {
+            json_error('Troppi tentativi. Riprova tra qualche minuto.', 429, ['Retry-After' => '300']);
+        }
+
+        $client = new ClasseVivaClient($username, $password);
+        try {
+            $client->login();
+            get_or_create_user($username);
+        } catch (AuthException $e) {
+            json_error('Accesso a ClasseViva non riuscito', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+
+        db_session_revoke($_COOKIE[session_cookie_name()] ?? null);
+        $remember = in_array($data['remember'] ?? false, [true, 'true', 'on', '1'], true);
+        $lifetime = $remember ? (int) cm_config('remember_ttl', 604800) : (int) cm_config('session_ttl', 28800);
+        $token = db_session_create($username, $client->sessionData(), $lifetime);
+        if ($token === null) {
+            json_error('Troppe sessioni attive. Riprova più tardi.', 503);
+        }
+        login_clear_account($username);
+        set_session_cookie($token, $lifetime, $remember);
+
+        if (($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '') === 'navigate') {
+            redirect_to('/dashboard', 303);
+        }
+        json_response(['success' => true, 'redirect' => '/dashboard']);
+    }
+
+    private static function api_logout(): void
+    {
+        db_session_revoke($_COOKIE[session_cookie_name()] ?? null);
+        clear_session_cookie();
+        json_response(['success' => true]);
+    }
+
+    private static function api_get_todos(): void
+    {
+        $username = (string) current_username();
+        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+        $stmt->execute([$username]);
+        $userId = $stmt->fetchColumn();
+        if ($userId === false) {
+            json_response([]);
+        }
+        $completedParam = query_param('completed');
+        $completed = $completedParam === null ? null : strtolower((string) $completedParam) === 'true';
+        json_response(get_todos((int) $userId, $completed));
+    }
+
+    private static function api_create_todo(): void
+    {
+        $data = validated_todo(request_body(), true);
+        if ($data === null) {
+            json_error('Dati To-Do non validi', 400);
+        }
+        $user = get_or_create_user((string) current_username());
+        $todo = create_todo((int) $user['id'], $data);
+        unset($todo['completed_at']);
+        json_response($todo);
+    }
+
+    private static function api_update_todo(int $id): void
+    {
+        $data = validated_todo(request_body());
+        if ($data === null) {
+            json_error('Dati To-Do non validi', 400);
+        }
+        $user = get_or_create_user((string) current_username());
+        $todo = update_todo($id, (int) $user['id'], $data);
+        if ($todo === null) {
+            json_error('To-Do non trovato', 404);
+        }
+        json_response($todo);
+    }
+
+    private static function api_delete_todo(int $id): void
+    {
+        $user = get_or_create_user((string) current_username());
+        if (!delete_todo($id, (int) $user['id'])) {
+            json_error('To-Do non trovato', 404);
+        }
+        json_response(['success' => true]);
+    }
+
+    private static function api_calendar(): void
+    {
+        $today = new DateTimeImmutable('now', new DateTimeZone('Europe/Rome'));
+        $year = (int) $today->format('Y');
+        $month = (int) $today->format('n');
+        $requested = query_param('month');
+        if (is_string($requested) && preg_match('/^(\d{4})-(\d{2})$/', $requested, $m)) {
+            $y = (int) $m[1];
+            $mo = (int) $m[2];
+            if ($mo >= 1 && $mo <= 12 && $y >= 2000 && $y <= 2100) {
+                $year = $y;
+                $month = $mo;
+            }
+        }
+        $first = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), new DateTimeZone('Europe/Rome'));
+        $last = $first->modify('last day of this month');
+        $from = $first->format('Y-m-d');
+        $to = $last->format('Y-m-d');
+
+        $client = current_client();
+        $safe = static function (callable $fn): array {
+            try {
+                $result = $fn();
+                return is_array($result) ? $result : [];
+            } catch (AuthException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                return [];
+            }
+        };
+        try {
+            $agenda = $safe(static fn(): array => $client->getAgendaRange($from, $to));
+            $absences = $safe(static fn(): array => $client->getAbsencesRange($from, $to));
+            $homeworkAll = $safe(static fn(): array => $client->getHomework());
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        }
+        $homework = array_values(array_filter(
+            $homeworkAll,
+            static fn(array $h): bool => !empty($h['due_date']) && $h['due_date'] >= $from && $h['due_date'] <= $to
+        ));
+
+        json_response([
+            'month' => sprintf('%04d-%02d', $year, $month),
+            'days' => self::build_calendar_days($year, $month, $agenda, $homework, $absences, $today),
+        ]);
+    }
+
+    private static function build_calendar_days(
+        int $year,
+        int $month,
+        array $agenda,
+        array $homework,
+        array $absences,
+        DateTimeImmutable $today
+    ): array {
+        $eventsByDay = [];
+        foreach ($agenda as $event) {
+            $date = $event['date'] ?? null;
+            if ($date) {
+                $eventsByDay[$date][] = $event;
+            }
+        }
+        $homeworkByDay = [];
+        foreach ($homework as $item) {
+            $date = $item['due_date'] ?? $item['date'] ?? null;
+            if ($date) {
+                $homeworkByDay[$date][] = $item;
+            }
+        }
+        $absencesByDay = [];
+        foreach ($absences as $absence) {
+            $date = $absence['date'] ?? null;
+            if ($date) {
+                $absencesByDay[$date][] = $absence;
+            }
+        }
+
+        $first = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), new DateTimeZone('Europe/Rome'));
+        $last = $first->modify('last day of this month');
+        $todayString = $today->format('Y-m-d');
+        $days = [];
+        for ($current = $first; $current <= $last; $current = $current->modify('+1 day')) {
+            $key = $current->format('Y-m-d');
+            $weekday = (int) $current->format('N') - 1; // 0=Lun ... 6=Dom
+            $isPastWeekday = $weekday < 5 && $current < $today;
+            $dayAbsences = $absencesByDay[$key] ?? [];
+            $days[] = [
+                'date' => $key,
+                'day' => (int) $current->format('j'),
+                'weekday' => $weekday,
+                'is_today' => $key === $todayString,
+                'attendance' => self::attendance_for_day($dayAbsences, $isPastWeekday),
+                'events' => $eventsByDay[$key] ?? [],
+                'homework' => $homeworkByDay[$key] ?? [],
+            ];
+        }
+        return $days;
+    }
+
+    private static function attendance_for_day(array $dayAbsences, bool $isPastWeekday): ?string
+    {
+        if ($dayAbsences) {
+            $kinds = array_map([self::class, 'absence_kind'], $dayAbsences);
+            if (in_array('R', $kinds, true)) {
+                return 'R';
+            }
+            if (in_array('U', $kinds, true)) {
+                return 'U';
+            }
+            return 'A';
+        }
+        return $isPastWeekday ? 'P' : null;
+    }
+
+    private static function absence_kind(array $absence): string
+    {
+        $type = strtoupper(trim((string) ($absence['type'] ?? '')));
+        if (in_array($type, ['R', 'U', 'A'], true)) {
+            return $type;
+        }
+        $description = mb_strtolower((string) ($absence['description'] ?? ''));
+        if (str_contains($description, 'ritardo')) {
+            return 'R';
+        }
+        if (str_contains($description, 'uscita')) {
+            return 'U';
+        }
+        if (str_contains($description, 'assenza')) {
+            return 'A';
+        }
+        return $type ?: '?';
+    }
+
+    private static function valid_notice_code(mixed $value): bool
+    {
+        return is_string($value) && strlen($value) >= 1 && strlen($value) <= 12
+            && preg_match('/^[a-zA-Z0-9]+$/', $value) === 1;
+    }
+
+    private static function api_notice_read(): void
+    {
+        $data = request_body();
+        if (!is_array($data)) {
+            json_error('Dati circolare non validi', 400);
+        }
+        $noticeId = $data['notice_id'] ?? null;
+        if (is_string($noticeId) && preg_match('/^[0-9]{1,19}$/', $noticeId)) {
+            $noticeId = (int) $noticeId;
+        }
+        $evtCode = $data['evt_code'] ?? 'CF';
+        if (!is_int($noticeId) || $noticeId <= 0 || !self::valid_notice_code($evtCode)) {
+            json_error('Dati circolare non validi', 400);
+        }
+        try {
+            json_response(current_client()->markNoticeRead($evtCode, $noticeId));
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    private static function api_notice_download(int $noticeId): void
+    {
+        $evtCode = query_param('evtCode', 'CF');
+        $evtCode = is_string($evtCode) ? $evtCode : 'CF';
+        if ($noticeId <= 0 || !self::valid_notice_code($evtCode)) {
+            json_error('Dati circolare non validi', 400);
+        }
+        try {
+            $content = current_client()->getNoticeAttachment($noticeId, $evtCode);
+            if ($content === null) {
+                json_error('Allegato non disponibile', 404);
+            }
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="circolare_' . $noticeId . '.pdf"');
+            echo $content;
+            exit;
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /* ---------------- Rendering e statici ---------------- */
+
+    private static function render(string $template, array $vars = []): void
+    {
+        extract($vars, EXTR_SKIP);
+        $nonce = cm_nonce();
+        $username = $username ?? '';
+        security_headers($nonce, true);
+        require __DIR__ . '/../templates/' . $template;
+    }
+
+    private static function serve_static(string $path): void
+    {
+        $file = __DIR__ . '/../static/' . substr($path, strlen('/static/'));
+        $real = realpath($file);
+        $staticRoot = realpath(__DIR__ . '/../static');
+        if ($real === false || $staticRoot === false || !str_starts_with($real, $staticRoot) || !is_file($real)) {
+            json_error('Risorsa non trovata', 404);
+        }
+        $types = [
+            'css' => 'text/css; charset=utf-8',
+            'js' => 'application/javascript; charset=utf-8',
+            'png' => 'image/png',
+            'svg' => 'image/svg+xml',
+            'woff2' => 'font/woff2',
+            'ttf' => 'font/ttf',
+            'ico' => 'image/x-icon',
+        ];
+        $ext = strtolower(pathinfo($real, PATHINFO_EXTENSION));
+        header('Content-Type: ' . ($types[$ext] ?? 'application/octet-stream'));
+        header('Cache-Control: public, max-age=3600');
+        readfile($real);
+        exit;
+    }
+}

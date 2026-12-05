@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+<?php
+$title = 'Login - ClasseMorta';
+$showHeader = false;
+ob_start();
+?>
 
-{% block title %}Login - ClasseMorta{% endblock %}
-
-{% block header %}{% endblock %}
-
-{% block content %}
 <div class="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
     <!-- Gradiente rosso a semicerchio dall'angolo in basso a destra -->
     <div class="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-60 blur-[100px] pointer-events-none"></div>
@@ -14,8 +13,8 @@
     <div class="max-w-md mx-auto relative z-10">
         <!-- Logo/Brand -->
         <div class="text-center mb-10">
-            <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-14 w-auto mx-auto mb-4 dark:hidden" />
-            <img src="{{ url_for('static', filename='logo-light.png') }}" alt="ClasseMorta" class="hidden h-14 w-auto mx-auto mb-4 dark:block" />
+            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-14 w-auto mx-auto mb-4 dark:hidden" />
+            <img src="<?= e(asset('logo-light.png')) ?>" alt="ClasseMorta" class="hidden h-14 w-auto mx-auto mb-4 dark:block" />
             <p class="text-slate-500 dark:text-slate-400 mt-1">Client alternativo per ClasseViva</p>
         </div>
 
@@ -24,7 +23,7 @@
             <h2 class="text-2xl font-semibold text-slate-900 dark:text-white mb-2">Accedi a ClasseViva</h2>
             <p class="text-slate-500 dark:text-slate-400 mb-6">Inserisci le tue credenziali per accedere alla dashboard</p>
 
-            <form id="loginForm" method="post" action="{{ url_for('api_login') }}" @submit.prevent="submitLogin()" class="space-y-5" x-data="loginForm()">
+            <form id="loginForm" method="post" action="<?= e(url('/api/auth/login')) ?>" @submit.prevent="submitLogin()" class="space-y-5" x-data="loginForm()">
                 <div>
                     <label for="username" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                         Username / Codice fiscale
@@ -120,7 +119,7 @@
     </div>
 </div>
 
-<script nonce="{{ script_nonce }}">
+<script nonce="<?= $nonce ?>">
 function loginForm() {
     return {
         form: {
@@ -165,4 +164,7 @@ function loginForm() {
     }
 }
 </script>
-{% endblock %}
+
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/base.php';

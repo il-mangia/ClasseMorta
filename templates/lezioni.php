@@ -1,0 +1,173 @@
+<?php
+$title = 'Lezioni - ClasseMorta';
+$showHeader = true;
+ob_start();
+
+$active = $sections[$section] ?? ['Lezioni', 'fa-book-open', 'Argomenti svolti'];
+$page_url = lezioni_url($section, $month, $selected_filter, $page);
+$statuses = [
+    'justified' => ['Giustificata', 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'],
+    'pending' => ['In attesa', 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200'],
+    'unjustified' => ['Da giustificare', 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'],
+    'unknown' => ['Stato non disponibile', 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200'],
+];
+?>
+<main class="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <nav aria-label="Sezioni di Lezioni" class="mt-2 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
+        <?php foreach ($sections as $key => $activeSection): ?>
+        <a href="<?= e(lezioni_url($key)) ?>"
+           <?php if ($key === $section): ?>aria-current="page"<?php endif ?>
+           class="group flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:p-4 sm:text-left
+                   <?php if ($key === $section): ?>border-blush-400 bg-blush-100 text-blush-800 dark:border-blush-600 dark:bg-blush-900 dark:text-blush-100
+                   <?php else: ?>border-neutral-200 bg-white text-slate-700 hover:border-blush-300 hover:bg-blush-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-slate-200 dark:hover:border-blush-700<?php endif ?>">
+            <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-blush-600 shadow-sm dark:bg-neutral-800 dark:text-blush-300">
+                <i class="fa-solid <?= e($activeSection[1]) ?>" aria-hidden="true"></i>
+            </span>
+            <span>
+                <span class="block text-sm font-semibold"><?= e($activeSection[0]) ?></span>
+                <span class="mt-0.5 hidden text-xs opacity-80 sm:block"><?= e($activeSection[2]) ?></span>
+            </span>
+        </a>
+        <?php endforeach ?>
+    </nav>
+
+    <section aria-labelledby="record-heading" class="rounded-3xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 p-5 dark:border-neutral-800 sm:p-6">
+            <div>
+                <h2 id="record-heading" class="text-xl font-semibold tracking-tight"><?= e($active[2]) ?></h2>
+                <?php if (!$error): ?><p class="mt-1 text-sm text-slate-600 dark:text-slate-400"><?= e($total) ?> <?= $total === 1 ? 'voce' : 'voci' ?></p><?php endif ?>
+            </div>
+            <form method="get" action="<?= e(lezioni_url()) ?>" class="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+                <input type="hidden" name="sezione" value="<?= e($section) ?>">
+                <?php if ($section === 'lezioni'): ?>
+                <label class="min-w-0 flex-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Mese
+                    <select name="mese" class="mt-1 block w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                        <?php foreach (array_reverse($months, true) as $value => $monthInfo): ?>
+                        <option value="<?= e($value) ?>"<?php if ($value === $month): ?> selected<?php endif ?>><?= e($monthInfo[2]) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </label>
+                <?php else: ?>
+                <label class="min-w-0 flex-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <?= $section === 'note' ? 'Tipo di nota' : 'Stato della giustifica' ?>
+                    <select name="filtro" class="mt-1 block w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                        <option value="">Tutte</option>
+                        <?php foreach ($filters as $value => $label): ?>
+                        <option value="<?= e($value) ?>"<?php if ($value === $selected_filter): ?> selected<?php endif ?>><?= e($label) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </label>
+                <?php endif ?>
+                <button type="submit" class="rounded-xl bg-blush-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blush-700">Applica</button>
+            </form>
+        </div>
+
+        <?php if ($section === 'assenze'): ?>
+        <aside class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blush-50 p-4 text-sm dark:bg-blush-950 sm:mx-6">
+            <div>
+                <p class="font-semibold text-blush-800 dark:text-blush-200">Libretto Web</p>
+                <p class="mt-0.5 text-slate-700 dark:text-slate-300">
+                    <?php if ($libretto_direct): ?>Accedi con l’utenza abilitata per giustificare.<?php else: ?>Su ClasseViva, apri Assenze e poi Libretto Web con l’utenza abilitata.<?php endif ?>
+                </p>
+            </div>
+            <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-blush-300 bg-white px-4 py-2 font-semibold text-blush-800 hover:bg-blush-100 dark:border-blush-700 dark:bg-neutral-900 dark:text-blush-200">
+                <?= $libretto_direct ? 'Apri Libretto Web' : 'Apri ClasseViva' ?>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+            </a>
+        </aside>
+        <?php endif ?>
+
+        <?php if ($error): ?>
+        <div role="alert" class="p-8 text-center">
+            <p class="font-semibold">Dati non disponibili al momento</p>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Non siamo riusciti a caricare questa sezione da ClasseViva.</p>
+            <a href="<?= e($page_url) ?>" class="mt-3 inline-block font-semibold text-blush-700 underline dark:text-blush-300">Riprova</a>
+        </div>
+        <?php elseif ($section === 'lezioni' ? !$groups : !$rows): ?>
+        <div class="px-6 py-12 text-center">
+            <i class="fa-solid <?= e($active[1]) ?> mb-3 text-2xl text-blush-500" aria-hidden="true"></i>
+            <p class="font-semibold">
+                <?php if ($section === 'lezioni'): ?>Nessuna lezione registrata per questo mese
+                <?php elseif ($section === 'note'): ?>Nessuna nota da mostrare
+                <?php else: ?>Nessun evento da mostrare<?php endif ?>
+            </p>
+        </div>
+        <?php else: ?>
+        <ul class="space-y-3 p-4 sm:p-6">
+            <?php if ($section === 'lezioni'): ?>
+            <?php foreach ($groups as $group): ?>
+            <?php
+                $subjects = array_values(array_filter(array_unique(array_map(
+                    static fn(array $r): string => trim((string) ($r['title'] ?? '')),
+                    $group['rows']
+                ))));
+            ?>
+            <li class="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950 sm:p-5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+                            <span><i class="fa-regular fa-calendar mr-1" aria-hidden="true"></i><?php if ($group['date'] ?? null): ?><time datetime="<?= e($group['date']) ?>"><?= e(format_record_date($group['date'])) ?></time><?php else: ?>Data non disponibile<?php endif ?></span>
+                            <?php if ($group['hour'] ?? null): ?><span><?= e($group['hour']) ?>ª ora</span><?php endif ?>
+                        </p>
+                        <h3 class="break-words font-semibold"><?= e($subjects ? implode(' / ', $subjects) : 'Lezione') ?></h3>
+                    </div>
+                    <?php if (count($group['rows']) > 1): ?>
+                    <span class="rounded-full bg-blush-100 px-2.5 py-1 text-xs font-semibold text-blush-800 dark:bg-blush-900 dark:text-blush-200">Co-docenza · <?= count($group['rows']) ?> docenti</span>
+                    <?php endif ?>
+                </div>
+                <div class="mt-3 grid gap-3<?= count($group['rows']) > 1 ? ' sm:grid-cols-2' : '' ?>">
+                    <?php foreach ($group['rows'] as $row): ?>
+                    <div class="rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-900">
+                        <?php if ($row['author'] ?? null): ?>
+                        <p class="mb-1 flex items-center gap-1.5 text-xs font-semibold text-blush-700 dark:text-blush-200">
+                            <i class="fa-solid fa-user" aria-hidden="true"></i><?= e($row['author']) ?>
+                        </p>
+                        <?php endif ?>
+                        <p class="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300"><?= e(($row['description'] ?? null) ?: 'Nessun argomento indicato') ?></p>
+                    </div>
+                    <?php endforeach ?>
+                </div>
+            </li>
+            <?php endforeach ?>
+            <?php else: ?>
+            <?php foreach ($rows as $row): ?>
+            <li class="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950 sm:p-5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+                            <span><i class="fa-regular fa-calendar mr-1" aria-hidden="true"></i><?php if ($row['date'] ?? null): ?><time datetime="<?= e($row['date']) ?>"><?= e(format_record_date($row['date'])) ?></time><?php else: ?>Data non disponibile<?php endif ?></span>
+                            <?php if ($row['hour'] ?? null): ?><span><?= e($row['hour']) ?>ª ora</span><?php endif ?>
+                        </p>
+                        <h3 class="break-words font-semibold"><?= e($section === 'assenze' ? ($absence_types[$row['type']] ?? 'Evento di presenza') : ($row['title'] ?? null)) ?></h3>
+                    </div>
+                    <?php if ($section === 'assenze'): ?>
+                    <?php $status = $statuses[$row['status']] ?? $statuses['unknown']; ?>
+                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold <?= e($status[1]) ?>"><?= e($status[0]) ?></span>
+                    <?php elseif ($section === 'note' && ($row['kind'] ?? null) === 'disciplinary'): ?>
+                    <span class="rounded-full bg-blush-100 px-2.5 py-1 text-xs font-semibold text-blush-800 dark:bg-blush-900 dark:text-blush-200">Disciplinare</span>
+                    <?php endif ?>
+                </div>
+                <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300"><?= e(($row['description'] ?? null) ?: ($section === 'assenze' ? 'Nessuna motivazione indicata' : 'Nessuna descrizione inserita')) ?></p>
+                <?php if ($row['author'] ?? null): ?><p class="mt-2 break-words text-xs font-medium text-slate-600 dark:text-slate-400"><?= e($row['author']) ?></p><?php endif ?>
+                <?php if ($section === 'assenze' && ($row['status'] ?? null) === 'unjustified'): ?>
+                <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blush-700 underline decoration-blush-300 underline-offset-4 hover:text-blush-900 dark:text-blush-300">
+                    Giustifica su ClasseViva <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+                </a>
+                <?php endif ?>
+            </li>
+            <?php endforeach ?>
+            <?php endif ?>
+        </ul>
+        <?php endif ?>
+
+        <?php if ($page_count > 1): ?>
+        <nav aria-label="Pagine del registro" class="flex items-center justify-between gap-3 border-t border-neutral-200 p-4 text-sm dark:border-neutral-800 sm:px-6">
+            <?php if ($page > 1): ?><a class="font-semibold text-blush-700 underline dark:text-blush-300" href="<?= e(lezioni_url($section, $month, $selected_filter, $page - 1)) ?>">Precedente</a><?php else: ?><span></span><?php endif ?>
+            <span class="text-slate-600 dark:text-slate-400">Pagina <?= e($page) ?> di <?= e($page_count) ?></span>
+            <?php if ($page < $page_count): ?><a class="font-semibold text-blush-700 underline dark:text-blush-300" href="<?= e(lezioni_url($section, $month, $selected_filter, $page + 1)) ?>">Successiva</a><?php else: ?><span></span><?php endif ?>
+        </nav>
+        <?php endif ?>
+    </section>
+</main>
+<?php $content = ob_get_clean(); require __DIR__ . '/base.php';

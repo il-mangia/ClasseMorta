@@ -1,8 +1,9 @@
-{% extends "base.html" %}
+<?php
+$title = 'Voti - ClasseMorta';
+$showHeader = true;
+ob_start();
+?>
 
-{% block title %}Voti - ClasseMorta{% endblock %}
-
-{% block content %}
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -254,7 +255,7 @@
     [x-cloak] { display: none !important; }
 </style>
 
-<script nonce="{{ script_nonce }}">
+<script nonce="<?= $nonce ?>">
 function votiPage() {
     return {
         username: '',
@@ -569,4 +570,7 @@ function votiPage() {
     }
 }
 </script>
-{% endblock %}
+
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/base.php';

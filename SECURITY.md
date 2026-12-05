@@ -10,7 +10,8 @@ Security updates are provided for the versions listed below.
 
 | Version | Supported |
 |:--|:--:|
-| `0.1.x` | <code>✅</code> |
+| `0.3.x` (PHP) | <code>✅</code> |
+| `0.1.x` (Python, non più mantenuta) | <code>❌</code> |
 | `0.0.x` | <code>❌</code> |
 
 > **Note:** ClasseMorta is currently under active development. Security support may change as the project evolves.
@@ -54,7 +55,7 @@ ClasseMorta is an independent, non-official client for ClasseViva and is current
 
 The following security principles apply:
 
-- ClasseViva credentials must not be committed to the repository.
+- ClasseViva credentials and SQL database credentials must not be committed to the repository; use the gitignored `config.local.php` for local overrides. No `.env` files are used.
 - Passwords and sensitive authentication data must not be exposed in application logs.
 - Local databases and downloaded files must be protected.
 - The application must not bypass ClasseViva permissions or access restrictions.
@@ -72,7 +73,7 @@ This policy covers security vulnerabilities directly affecting:
 - Local database handling.
 - API endpoints.
 - Handling of sensitive information.
-- Integration with the ClasseViva client library.
+- Integration with the PHP REST client for ClasseViva.
 
 Vulnerabilities in third-party dependencies should also be reported when they have a demonstrable impact on ClasseMorta.
 

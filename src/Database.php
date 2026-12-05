@@ -1,0 +1,404 @@
+<?php
+/**
+ * Database locale SQLite (PDO) per To-Do, preferenze, sessioni e throttling.
+ * Lo schema conserva le tabelle del vecchio backend, con l'aggiunta di quelle
+ * necessarie a mantenere le sessioni su disco:
+ * su un hosting PHP condiviso non esiste uno stato in memoria condiviso tra richieste.
+ */
+declare(strict_types=1);
+
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+    $path = cm_config('db_path');
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $pdo = new PDO('sqlite:' . $path, null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    db_init($pdo);
+    return $pdo;
+}
+
+function db_init(PDO $pdo): void
+{
+    $pdo->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS todo_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    completed INTEGER NOT NULL DEFAULT 0,
+    priority INTEGER NOT NULL DEFAULT 0,
+    due_date TEXT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    source_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_todo_user ON todo_items(user_id);
+CREATE TABLE IF NOT EXISTS user_preferences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    value TEXT,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cache_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL UNIQUE,
+    value TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS app_sessions (
+    token TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    cv_uid TEXT,
+    cv_ident TEXT,
+    cv_cookie TEXT,
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON app_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS login_attempts (
+    scope TEXT NOT NULL,
+    name TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (scope, name)
+);
+SQL);
+}
+
+function cm_datetime(): string
+{
+    return gmdate('Y-m-d\TH:i:s');
+}
+
+function get_or_create_user(string $username): array
+{
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
+    $stmt->execute([$username]);
+    $user = $stmt->fetch();
+    if ($user) {
+        return $user;
+    }
+    $now = cm_datetime();
+    try {
+        $stmt = $pdo->prepare('INSERT INTO users (username, display_name, created_at, updated_at) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$username, $username, $now, $now]);
+        $id = (int) $pdo->lastInsertId();
+    } catch (PDOException $e) {
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
+        $stmt->execute([$username]);
+        $user = $stmt->fetch();
+        if ($user) {
+            return $user;
+        }
+        throw $e;
+    }
+    return get_user_by_id($id);
+}
+
+function get_user_by_id(int $id): array
+{
+    $stmt = db()->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        throw new RuntimeException('Utente non trovato');
+    }
+    return $row;
+}
+
+/**
+ * Validazione dei campi To-Do. Ritorna null se i dati non sono validi.
+ * I campi ammessi sono gli stessi di database.py: title, description,
+ * priority, due_date, completed (completed vietato in creazione).
+ */
+function validated_todo(mixed $data, bool $creating = false): ?array
+{
+    if (!is_array($data)) {
+        return null;
+    }
+    $allowed = ['title', 'description', 'priority', 'due_date', 'completed'];
+    if ($creating) {
+        $allowed = array_values(array_diff($allowed, ['completed']));
+    }
+    foreach (array_keys($data) as $key) {
+        if (!in_array($key, $allowed, true)) {
+            return null;
+        }
+    }
+    if ($creating && !array_key_exists('title', $data)) {
+        return null;
+    }
+
+    $result = $data;
+    if (array_key_exists('title', $result)) {
+        $title = $result['title'];
+        if (!is_string($title)) {
+            return null;
+        }
+        $title = trim($title);
+        if ($title === '' || mb_strlen($title) > 500) {
+            return null;
+        }
+        $result['title'] = $title;
+    }
+    if (array_key_exists('description', $result)) {
+        $description = $result['description'];
+        if ($description !== null && (!is_string($description) || mb_strlen($description) > 5000)) {
+            return null;
+        }
+    }
+    if (array_key_exists('priority', $result)) {
+        $priority = $result['priority'];
+        if (is_string($priority) && ctype_digit($priority)) {
+            $priority = (int) $priority;
+        }
+        if (!is_int($priority) || !in_array($priority, [0, 1, 2], true)) {
+            return null;
+        }
+        $result['priority'] = $priority;
+    }
+    if (array_key_exists('completed', $result)) {
+        $completed = $result['completed'];
+        if (is_string($completed)) {
+            $completed = filter_var($completed, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        }
+        if (!is_bool($completed)) {
+            return null;
+        }
+        $result['completed'] = $completed;
+    }
+    if (($result['due_date'] ?? null) !== null) {
+        $due = $result['due_date'];
+        if (!is_string($due) || strlen($due) !== 10) {
+            return null;
+        }
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $due, new DateTimeZone('UTC'));
+        $errors = DateTimeImmutable::getLastErrors();
+        if ($parsed === false || ($errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) || $parsed->format('Y-m-d') !== $due) {
+            return null;
+        }
+        $result['due_date'] = $due . 'T00:00:00';
+    }
+    return $result;
+}
+
+function todo_to_array(array $row): array
+{
+    return [
+        'id' => (int) $row['id'],
+        'title' => $row['title'],
+        'description' => $row['description'],
+        'completed' => (bool) $row['completed'],
+        'priority' => (int) $row['priority'],
+        'due_date' => $row['due_date'],
+        'source' => $row['source'],
+        'source_id' => $row['source_id'],
+        'created_at' => $row['created_at'],
+        'completed_at' => $row['completed_at'],
+    ];
+}
+
+function get_todos(int $userId, ?bool $completed = null): array
+{
+    $sql = 'SELECT * FROM todo_items WHERE user_id = ?';
+    $params = [$userId];
+    if ($completed !== null) {
+        $sql .= ' AND completed = ?';
+        $params[] = $completed ? 1 : 0;
+    }
+    // nullslast: le scadenze nulle vengono dopo le date esistenti.
+    $sql .= ' ORDER BY priority DESC, due_date IS NULL ASC, due_date ASC, created_at DESC';
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return array_map('todo_to_array', $stmt->fetchAll());
+}
+
+function create_todo(int $userId, array $data): array
+{
+    $now = cm_datetime();
+    $stmt = db()->prepare(
+        'INSERT INTO todo_items
+         (user_id, title, description, completed, priority, due_date, source, source_id, created_at, updated_at, completed_at)
+         VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, NULL)'
+    );
+    $stmt->execute([
+        $userId,
+        $data['title'],
+        $data['description'] ?? null,
+        $data['priority'] ?? 0,
+        $data['due_date'] ?? null,
+        $data['source'] ?? 'manual',
+        $data['source_id'] ?? null,
+        $now,
+        $now,
+    ]);
+    $id = (int) db()->lastInsertId();
+    $stmt = db()->prepare('SELECT * FROM todo_items WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    return todo_to_array($stmt->fetch());
+}
+
+function update_todo(int $id, int $userId, array $data): ?array
+{
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT * FROM todo_items WHERE id = ? AND user_id = ? LIMIT 1');
+    $stmt->execute([$id, $userId]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return null;
+    }
+    $fields = [];
+    $params = [];
+    foreach (['title', 'description', 'priority', 'due_date'] as $field) {
+        if (array_key_exists($field, $data)) {
+            $fields[] = $field . ' = ?';
+            $params[] = $data[$field];
+        }
+    }
+    if (array_key_exists('completed', $data)) {
+        $fields[] = 'completed = ?';
+        $params[] = $data['completed'] ? 1 : 0;
+        $fields[] = 'completed_at = ?';
+        $params[] = $data['completed'] ? ($row['completed_at'] ?? cm_datetime()) : null;
+    }
+    $fields[] = 'updated_at = ?';
+    $params[] = cm_datetime();
+    $params[] = $id;
+    $params[] = $userId;
+    $stmt = $pdo->prepare('UPDATE todo_items SET ' . implode(', ', $fields) . ' WHERE id = ? AND user_id = ?');
+    $stmt->execute($params);
+    $stmt = $pdo->prepare('SELECT * FROM todo_items WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    return todo_to_array($stmt->fetch());
+}
+
+function delete_todo(int $id, int $userId): bool
+{
+    $stmt = db()->prepare('DELETE FROM todo_items WHERE id = ? AND user_id = ?');
+    $stmt->execute([$id, $userId]);
+    return $stmt->rowCount() > 0;
+}
+
+/* --- Sessioni lato server --- */
+
+function db_sessions_cleanup(): void
+{
+    $stmt = db()->prepare('DELETE FROM app_sessions WHERE expires_at <= ?');
+    $stmt->execute([time()]);
+}
+
+function db_session_get(?string $token): ?array
+{
+    if (!$token) {
+        return null;
+    }
+    $pdo = db();
+    db_sessions_cleanup();
+    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token = ? AND expires_at > ? LIMIT 1');
+    $stmt->execute([$token, time()]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function db_session_create(string $username, array $clientData, int $lifetime): ?string
+{
+    $pdo = db();
+    db_sessions_cleanup();
+    $count = (int) $pdo->query('SELECT COUNT(*) FROM app_sessions')->fetchColumn();
+    if ($count >= 1024) {
+        return null;
+    }
+    $token = random_token(32);
+    $stmt = $pdo->prepare(
+        'INSERT INTO app_sessions (token, username, cv_uid, cv_ident, cv_cookie, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([
+        $token,
+        $username,
+        $clientData['uid'] ?? null,
+        $clientData['ident'] ?? null,
+        $clientData['cookie'] ?? null,
+        time() + $lifetime,
+        time(),
+    ]);
+    return $token;
+}
+
+function db_session_revoke(?string $token): ?array
+{
+    if (!$token) {
+        return null;
+    }
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token = ? LIMIT 1');
+    $stmt->execute([$token]);
+    $row = $stmt->fetch();
+    $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE token = ?');
+    $stmt->execute([$token]);
+    return $row ?: null;
+}
+
+/* --- Throttling login --- */
+
+function login_allow(string $address, string $username): bool
+{
+    $pdo = db();
+    $now = time();
+    $window = (int) cm_config('login_window', 300);
+    $stmt = $pdo->prepare('DELETE FROM login_attempts WHERE expires_at <= ?');
+    $stmt->execute([$now]);
+
+    $keys = [
+        ['source', $address, (int) cm_config('login_max_source', 20)],
+        ['account', mb_strtolower($username), (int) cm_config('login_max_account', 8)],
+    ];
+    foreach ($keys as [$scope, $name, $limit]) {
+        $stmt = $pdo->prepare('SELECT count FROM login_attempts WHERE scope = ? AND name = ? LIMIT 1');
+        $stmt->execute([$scope, $name]);
+        if ((int) $stmt->fetchColumn() >= $limit) {
+            return false;
+        }
+    }
+    $count = (int) $pdo->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn();
+    if ($count + count($keys) > 4096) {
+        return false;
+    }
+    foreach ($keys as [$scope, $name]) {
+        $stmt = $pdo->prepare(
+            'INSERT INTO login_attempts (scope, name, expires_at, count) VALUES (?, ?, ?, 1)
+             ON CONFLICT(scope, name) DO UPDATE SET count = count + 1'
+        );
+        $stmt->execute([$scope, $name, $now + $window]);
+    }
+    return true;
+}
+
+function login_clear_account(string $username): void
+{
+    $stmt = db()->prepare('DELETE FROM login_attempts WHERE scope = ? AND name = ?');
+    $stmt->execute(['account', mb_strtolower($username)]);
+}

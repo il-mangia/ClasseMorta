@@ -1,458 +1,124 @@
-# ClasseMorta — Project Documentation
-
-> **Documentazione tecnica e specifiche del progetto**
+# ClasseMorta — Specifiche del progetto
 
 | Proprietà | Valore |
 |:--|:--|
 | Progetto | ClasseMorta |
-| Versione | `0.3 - BTR Graphics` |
-| Tipologia | Client Web non ufficiale per ClasseViva |
-| Backend | Flask · Python 3.10+ |
-| Frontend | Jinja2 · Tailwind CSS · Alpine.js |
-| Database | SQLite · SQLAlchemy 2.0 |
-| Stato | MVP implementato · Sviluppo attivo |
+| Versione | `0.3 - PHP` |
+| Tipologia | Client web non ufficiale per ClasseViva |
+| Backend | PHP 8.2+ (front controller, senza framework) |
+| Frontend | Template PHP · Tailwind CSS · Alpine.js |
+| Persistenza | SQLite locale temporanea → SQL esterno (in configurazione) |
+| Stato | Porting PHP completo, sviluppo attivo |
 
 ---
 
-## Indice
+## 1. Visione e obiettivi
 
-1. [Visione e obiettivi](#1--visione-e-obiettivi)
-2. [Funzionalità](#2--funzionalità)
-3. [Architettura del progetto](#3--architettura-del-progetto)
-4. [Stack tecnologico](#4--stack-tecnologico)
-5. [API e routing](#5--api-e-routing)
-6. [Database e gestione dei dati](#6--database-e-gestione-dei-dati)
-7. [Sicurezza e privacy](#7--sicurezza-e-privacy)
-8. [Installazione e avvio](#8--installazione-e-avvio)
-9. [Criteri di sviluppo](#9--criteri-di-sviluppo)
-10. [Roadmap](#10--roadmap)
-11. [Stato dello sviluppo](#11--stato-dello-sviluppo)
-12. [Prossimi interventi](#12--prossimi-interventi)
+Offrire un registro elettronico alternativo, moderno e piacevole da usare, mantenendo
+le informazioni già disponibili su ClasseViva. I principi sono semplicità
+dell'interfaccia, controllo dei propri dati, personalizzazione, trasparenza del codice
+e accesso in sola lettura al registro (fatta eccezione per il segna-come-letto delle
+circolari).
 
----
+ClasseMorta è un progetto indipendente, amatoriale e didattico: non è affiliato né
+autorizzato da Spaggiari S.p.A. o ClasseViva.
 
-## 1. 🎯 Visione e obiettivi
-
-ClasseMorta nasce con l'obiettivo di sviluppare un client alternativo per consultare le informazioni disponibili nel registro elettronico ClasseViva.
-
-Il progetto punta a offrire un'esperienza d'uso più moderna, intuitiva e personalizzabile, mantenendo un'architettura modulare che consenta di aggiungere progressivamente nuove funzionalità.
-
-### 1.1 Filosofia del progetto
-
-Lo sviluppo si basa su alcuni principi fondamentali:
-
-- **Esperienza utente:** interfaccia pulita, moderna e responsive.
-- **Modularità:** ogni funzionalità deve essere sviluppata in modo indipendente e riutilizzabile.
-- **Separazione delle responsabilità:** distinzione tra backend, frontend, accesso ai dati e logica applicativa.
-- **Affidabilità:** gestione degli errori, validazione dei dati e comportamento prevedibile.
-- **Privacy:** conservazione locale dei soli dati necessari.
-- **Sola lettura:** nessuna modifica ai dati presenti su ClasseViva.
-
-### 1.2 Ambito del progetto
-
-La prima versione, denominata **MVP (Minimum Viable Product)**, è una web dashboard sviluppata con Flask.
-
-Comprende:
-
-- Autenticazione tramite credenziali ClasseViva.
-- Dashboard principale.
-- Integrazione con le API della libreria `Classeviva.py`.
-- To-Do List locale con persistenza SQLite.
-- Struttura predisposta per l'espansione dei moduli scolastici.
-
-> **Nota:** ClasseMorta è un progetto indipendente, amatoriale e a scopo didattico. Non è affiliato, autorizzato o sostenuto da Spaggiari S.p.A. o ClasseViva. L'interazione con il registro avviene in sola lettura.
-
----
-
-## 2. ✨ Funzionalità
-
-Questa sezione descrive le funzionalità previste e implementate nell'MVP.
+## 2. Funzionalità
 
 ### 2.1 Autenticazione
-
-Il sistema di autenticazione consente di accedere all'applicazione utilizzando le credenziali di ClasseViva.
-
-Funzionalità:
-
-- Login tramite username e password.
-- Autenticazione attraverso `Classeviva.py`.
-- Gestione della sessione tramite cookie `cm_session`.
-- Protezione delle pagine riservate.
-- Logout e pulizia della sessione.
-- Reindirizzamento automatico tra login e dashboard.
+Login con credenziali ClasseViva, cookie opaco `cm_session`, sessione lato server,
+logout, limitazione dei tentativi per IP e account, durata 8 ore o 7 giorni con
+«Ricordami».
 
 ### 2.2 Dashboard
+Statistiche (voti, compiti, eventi, circolari non lette), ultimi 5 voti in striscia
+colorata, compiti con scadenza da oggi in poi in striscia scorribile, orologio analogico
+e To-Do List.
 
-La dashboard rappresenta il punto di accesso principale alle funzionalità dell'applicazione.
+### 2.3 Voti
+Elenco completo ordinato per data, media complessiva e per periodo, pannello recupero
+per le materie sotto 6, colori in base al voto (<5 rosso, 5–5,5 arancione, ≥6 verde),
+filtri e ordinamenti.
 
-Componenti previsti:
+### 2.4 Lezioni, note e assenze
+Lezioni del mese con argomenti svolti; più docenti nella stessa data/ora vengono
+raggruppati come co-docenza della stessa lezione e mostrati affiancati. Note
+disciplinari e annotazioni filtrabili; assenze con stato di giustifica e link al
+Libretto Web.
 
-- Riepilogo delle informazioni scolastiche.
-- Statistiche relative ai voti.
-- Compiti in scadenza.
-- Informazioni sulle assenze.
-- Nuove circolari.
-- Voti recenti.
-- To-Do List locale.
+### 2.5 Agenda e bacheca
+Calendario mensile con eventi, compiti e stato di presenza; circolari con stato di
+lettura e download degli allegati.
 
-Le informazioni scolastiche devono essere recuperate direttamente da ClasseViva, evitando dati statici o duplicazioni non necessarie.
+### 2.6 To-Do List
+Attività personali indipendenti da ClasseViva: titolo, descrizione, priorità, scadenza,
+completamento e filtri. La persistenza è temporaneamente locale, in attesa del database
+SQL esterno.
 
-### 2.3 To-Do List locale
-
-La To-Do List è una funzionalità indipendente dal registro elettronico, pensata per aiutare gli studenti nella gestione delle attività.
-
-**Funzionalità implementate:**
-
-| Operazione | Descrizione |
-|:--|:--|
-| Create | Creazione di un'attività |
-| Read | Visualizzazione delle attività |
-| Update | Modifica e completamento |
-| Delete | Eliminazione di un'attività |
-
-Ogni attività prevede:
-
-- Titolo.
-- Descrizione.
-- Priorità: bassa, media o alta.
-- Data di scadenza.
-- Stato di completamento.
-- Data di creazione.
-
-**Filtri disponibili:**
-
-- Tutti.
-- In corso.
-- Completati.
-
-**Ordinamento delle attività:**
-
-1. Priorità decrescente.
-2. Scadenza crescente.
-3. Data di creazione decrescente.
-
-**Persistenza:** database SQLite locale gestito tramite SQLAlchemy 2.0.
-
----
-
-## 3. 🏗 Architettura del progetto
-
-ClasseMorta utilizza un'architettura basata su Flask, con separazione tra configurazione, logica applicativa, accesso ai dati e presentazione.
-
-### 3.1 Struttura delle directory
+## 3. Architettura
 
 ```text
-ClasseMorta/
-│
-├── app/
-│   │
-│   ├── main.py                  # Entry point Flask e routing
-│   │
-│   ├── core/
-│   │   ├── config.py            # Configurazione applicazione
-│   │   ├── database.py          # Modelli SQLAlchemy e operazioni CRUD
-│   │   ├── classeviva_client.py # Wrapper della libreria Classeviva.py
-│   │   └── exceptions.py        # Eccezioni personalizzate
-│   │
-│   ├── modules/                 # Spazio per moduli futuri
-│   │
-│   ├── templates/
-│   │   ├── base.html            # Layout condiviso
-│   │   ├── login.html           # Pagina di autenticazione
-│   │   └── dashboard.html       # Dashboard e To-Do List
-│   │
-│   └── static/
-│       └── styles.css           # Stili CSS personalizzati
-│
-├── docs/
-│   └── project.md               # Documentazione tecnica
-│
-├── data/
-│   └── classemorta.db           # Database SQLite (gitignored)
-│
-├── downloads/                   # Directory per allegati
-│
-├── requirements.txt             # Dipendenze Python
-├── .env.example                 # Configurazione di esempio
-├── .gitignore
-├── LICENSE
-├── SECURITY.md
-└── README.md
+index.php / router.php / .htaccess   -> ingresso e rewriting
+config.php + src/bootstrap.php       -> configurazione e moduli
+src/Routes.php                       -> pagine, API, calendario, lezioni
+src/ClasseVivaClient.php             -> REST verso web.spaggiari.eu
+src/Session.php + Database.php       -> sessione e persistenza
+src/helpers.php                      -> HTTP, escaping, sicurezza
+templates/*.php                      -> UI (layout condiviso in base.php)
+static/                              -> asset compilati
 ```
 
-### 3.2 Responsabilità dei componenti
+Il flusso: browser → front controller → verifica sessione/origine → template o API →
+client ClasseViva → risposta JSON/HTML.
 
-| Componente | Responsabilità |
+## 4. Stack tecnologico
+
+| Componente | Tecnologia |
 |:--|:--|
-| `main.py` | Inizializzazione Flask, pagine e API |
-| `config.py` | Impostazioni e configurazione dell'ambiente |
-| `database.py` | Modelli, connessione SQLite e operazioni CRUD |
-| `classeviva_client.py` | Comunicazione con ClasseViva |
-| `exceptions.py` | Gestione delle eccezioni applicative |
-| `templates/` | Interfaccia HTML tramite Jinja2 |
-| `static/` | Risorse statiche e CSS |
-| `modules/` | Estensioni e funzionalità future |
+| Linguaggio | PHP 8.2+ |
+| Web server | Built-in PHP (sviluppo) o Apache con `.htaccess` |
+| HTTP client | cURL |
+| Template | PHP |
+| Stile | Tailwind CSS (precompilato) |
+| Interattività | Alpine.js (precompilato) |
+| Icone | Font Awesome (asset locali) |
+| Database | SQLite (temporaneo), SQL esterno in arrivo |
 
-### 3.3 Flusso di comunicazione
+## 5. API e routing
 
-Il flusso generale dell'applicazione è il seguente:
+Vedi [API.md](API.md) per l'elenco completo. Le pagine riservate e tutte le route
+`/api/classeviva/*` e `/api/todos/*` richiedono il cookie `cm_session`.
 
-```text
-           UTENTE
-              │
-              ▼
-       Browser Web
-              │
-              ▼
-       Flask Application
-              │
-       ┌──────┴──────┐
-       │             │
-       ▼             ▼
-  Templates       API Routes
-       │             │
-       │       ┌─────┴─────┐
-       │       │           │
-       │       ▼           ▼
-       │   Database    ClasseViva
-       │   SQLite      Client
-       │                   │
-       │                   ▼
-       │             ClasseViva API
-       │
-       └──────┬──────┘
-              │
-              ▼
-        Risposta HTTP
-              │
-              ▼
-         Browser Web
-```
+## 6. Dati e sicurezza
 
-Il backend gestisce le richieste, recupera i dati necessari e restituisce le risposte al frontend.
+Le credenziali ClasseViva non vengono salvate: vengono usate per il login e poi la
+sessione remota è rappresentata dal cookie PHPSESSID conservato lato server. I segreti
+di configurazione, comprese le future credenziali SQL, risiedono in `config.local.php`
+(gitignored); il progetto non usa file `.env`.
 
-La comunicazione con ClasseViva è demandata al wrapper `classeviva_client.py`, evitando di distribuire la logica di integrazione tra le diverse pagine dell'applicazione.
+Le risposte dinamiche usano `Cache-Control: no-store`; le pagine HTML applicano una CSP
+con nonce. Vedi [SECURITY.md](SECURITY.md).
 
----
+## 7. Installazione
 
-## 4. 🛠 Stack tecnologico
+Vedi [INSTALL.md](INSTALL.md). In sintesi:
+`php -S 127.0.0.1:5000 -t . router.php`. Per gli override crea `config.local.php`.
 
-| Componente | Tecnologia | Ruolo |
-|:--|:--|:--|
-| Linguaggio e runtime | Python 3.10+ | Linguaggio di programmazione e interprete |
-| Web framework | Flask | Server web, routing e rendering Jinja2 |
-| Integrazione ClasseViva | Classeviva.py (`>=1.3.0`) | Libreria wrapper per le API del registro elettronico |
-| Template engine | Jinja2 | Template HTML lato server |
-| Styling | Tailwind CSS | CSS utility-first (asset locale) |
-| Interattività | Alpine.js | Framework JavaScript reattivo leggero (asset locale) |
-| Icone | Font Awesome 6.7.2 | Set di icone (asset locale) |
-| Font | Inter | Font tipografica (Google Fonts) |
-| Database | SQLite | Database relazionale file-based locale |
-| ORM | SQLAlchemy 2.0 | Mapping oggetto-relazionale e sessioni sync/async |
-| Server di sviluppo | Flask built-in | Avvio locale con `python -m app.main` |
-| Server di produzione | Gunicorn | WSGI server per il deploy |
-
-## 5. 🔗 API e routing
-
-ClasseMorta espone pagine HTML (renderizzate con Jinja2) ed endpoint API JSON.
-
-### 5.1 Pagine (routing web)
-
-| Route | Metodo | Descrizione | Autenticazione |
-|:--|:--|:--|:--|
-| `/` | GET | Reindirizza a `/dashboard` se autenticato, altrimenti a `/login` | No |
-| `/login` | GET | Pagina di login | No |
-| `/dashboard` | GET | Dashboard principale con riepilogo | Sì (cookie `cm_session`) |
-| `/voti` | GET | Pagina voti con medie e dettagli | Sì |
-| `/agenda` | GET | Calendario mensile con presenze e compiti | Sì |
-| `/bacheca` | GET | Bacheca circolari | Sì |
-| `/valutazioni` | GET | Placeholder (da implementare) | Sì |
-| `/lezioni` | GET | Placeholder (da implementare) | Sì |
-| `/scrutini` | GET | Placeholder (da implementare) | Sì |
-| `/ping` | GET | Restituisce `pong` (health check semplice) | No |
-| `/health` | GET | Restituisce stato app, versione e backend | No |
-| `/debug_dashboard` | GET | Renderizza `dashboard.html` (debug temporaneo) | No |
-
-### 5.2 Endpoint API
-
-Tutte le risposte API sono in JSON.
-
-#### Autenticazione — `/api/auth/*`
-
-**`POST /api/auth/login`**
-Effettua il login su ClasseViva con username e password.
-- Body: `username`, `password` (form data o JSON).
-- Risposta successo: `{"success": true, "redirect": "/dashboard"}`, imposta cookie `cm_session` (`HttpOnly`, `SameSite=Lax`, scadenza lato server).
-- Errore credenziali: `401 {"detail": "..."}`.
-- Campi mancanti: `400 {"detail": "Username e password richiesti"}`.
-
-**`POST /api/auth/logout`**
-Chiude la sessione ClasseViva e cancella il cookie.
-- Risposta: `{"success": true}`.
-
-#### To-Do List locale — `/api/todos*`
-
-**`GET /api/todos`**
-Restituisce la lista delle attività dell'utente.
-- Query: `?completed=true|false` (filtro opzionale).
-- Risposta: array di oggetti `{id, title, description, completed, priority, due_date, source, source_id, created_at, completed_at}`.
-
-**`POST /api/todos`**
-Crea una nuova attività.
-- Body JSON: `title` (obbligatorio), `description`, `priority` (0=bassa, 1=media, 2=alta), `due_date` (`YYYY-MM-DD`).
-- Errore titolo mancante: `400 {"detail": "Titolo richiesto"}`.
-
-**`PATCH /api/todos/<int:todo_id>`**
-Aggiorna un'attività esistente (solo i campi presenti nel body).
-- Body JSON: campi da aggiornare.
-
-**`DELETE /api/todos/<int:todo_id>`**
-Elimina un'attività.
-- Risposta: `{"success": true}` oppure `404` se non trovata.
-
-#### Dati ClasseViva — `/api/classeviva/*`
-
-| Endpoint | Metodo | Descrizione | Parametri |
-|:--|:--|:--|:--|
-| `/api/classeviva/profile` | GET | Profilo utente loggato | — |
-| `/api/classeviva/grades` | GET | Voti (anno scolastico) | `?anno=YY` (opzionale, default anno corrente) |
-| `/api/classeviva/homework` | GET | Compiti assegnati | — |
-| `/api/classeviva/agenda` | GET | Eventi agenda/calendario | — |
-| `/api/classeviva/calendar` | GET | Calendario mensile presenze/compiti | `?month=YYYY-MM` (default mese corrente) |
-| `/api/classeviva/noticeboard` | GET | Circolari bacheca | — |
-
-I dettagli dei payload restituiti dalla libreria `Classeviva.py` sono normalizzati dal wrapper `app/core/classeviva_client.py` (vedi sezione Architettura).
-
-### 5.3 Autenticazione delle richieste
-
-L'autenticazione si basa sul cookie `cm_session`, impostato dopo un login riuscito. Ogni pagina riservata e endpoint API verifica la sessione associata al cookie; in mancanza reindirizza a `/login` o risponde `401`.
-
-## 6. 🗄 Database e gestione dei dati
-
-ClasseMorta usa **SQLite** come database locale con **SQLAlchemy 2.0** come ORM. Sono disponibili sia un engine sincrono che uno asincrono.
-
-### 6.1 Engine e sessioni
-
-- `sync_engine`: engine sincrono SQLite (`check_same_thread=False`), usato per le operazioni CRUD della To-Do List.
-- `async_engine`: engine asincrono SQLite (`sqlite+aiosqlite`), predisposto per operazioni async.
-- `init_db()` / `async_init_db()`: creano tutte le tabelle.
-- `get_sync_db()` / `get_async_db()`: generatori di sessione usati come dependency nelle route.
-
-### 6.2 Modelli dati
-
-| Modello | Campi principali | Descrizione |
-|:--|:--|:--|
-| `User` | `id`, `username` (unique), `display_name`, `created_at`, `updated_at` | Utente dell'applicazione (creato al primo login) |
-| `TodoItem` | `id`, `user_id` (FK), `title`, `description`, `completed`, `priority` (0/1/2), `due_date`, `source`, `source_id`, `created_at`, `updated_at`, `completed_at` | Attività della To-Do List |
-| `UserPreference` | `user_id` (unique), `key`, `value`, `updated_at` | Preferenze utente (chiave/valore) |
-| `CacheEntry` | `key` (unique), `value` (JSON), `expires_at` | Entries di cache con scadenza |
-
-### 6.3 Operazioni CRUD (To-Do List)
-
-- `get_or_create_user(db, username, display_name=None)` — recupera o crea l'utente.
-- `create_todo(db, user_id, title, **kwargs)` — crea un'attività (accetta `description`, `priority`, `due_date`, `source`, `source_id`).
-- `get_todos(db, user_id, completed=None)` — restituisce le attività ordinate per priorità decrescente, scadenza crescente, creazione decrescente; filtro opzionale per stato completato.
-- `update_todo(db, todo_id, user_id, **kwargs)` — aggiorna solo i campi presenti; il toggle `completed` imposta/azzera `completed_at`.
-- `delete_todo(db, todo_id, user_id) -> bool` — elimina un'attività, restituisce `True` se eseguita.
-
-### 6.4 Persistenza
-
-Il database si trova in `data/classemorta.db` (gitignored). Le credenziali ClasseViva **non** vengono mai salvate su disco né in database: la sessione `Utente` vive solo in memoria nel wrapper `ClasseVivaClient`.
-
-## 7. 🔐 Sicurezza e privacy
-
-- **Sola lettura:** ClasseMorta interagisce con ClasseViva esclusivamente in lettura; non modifica alcun dato sul registro elettronico.
-- **Cookie di sessione:** identificatore casuale associato a una sessione lato server, con `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita.
-- **Sessione in memoria:** l'istanza `Utente` di Classeviva.py risiede in memoria (`classeviva_client._client`); un riavvio del server richiede un nuovo login.
-- **Credenziali:** username e password non vengono mai salvati su disco né in database.
-- **Dati locali:** solo i dati necessari della To-Do List e le preferenze utente sono conservati nel database SQLite locale.
-- **HTTPS:** in produzione si consiglia di servire l'app tramite HTTPS e di impostare cookie `Secure`.
-- **Progetto indipendente:** ClasseMorta non è affiliata, autorizzata o sostenuta da Spaggiari S.p.A. o ClasseViva.
-
-## 8. 🚀 Installazione e avvio
-
-### Requisiti
-
-- Python 3.10+
-- `pip` e `venv`
-
-### Procedura
-
-```bash
-# 1. Clona il repository
-git clone https://github.com/il-mangia/ClasseMorta.git
-cd ClasseMorta
-
-# 2. Crea e attiva l'ambiente virtuale
-python -m venv venv
-source venv/bin/activate      # Linux/macOS
-# venv\Scripts\activate       # Windows
-
-# 3. Installa le dipendenze
-pip install -r requirements.txt
-
-# 4. Configura le variabili d'ambiente
-cp .env.example .env
-
-# 5. Avvia l'applicazione
-python -m app.main
-```
-
-L'app sarà disponibile all'indirizzo `http://127.0.0.1:5000`.
-
-> Nota: avviare con `python -m app.main` (non `python app/main.py`), come indicato nel README.
-
-### Variabili d'ambiente (`.env`)
-
-| Variabile | Default | Descrizione |
-|:--|:--|:--|
-| `APP_NAME` | `ClasseMorta` | Nome applicazione |
-| `APP_VERSION` | `0.1.0` | Versione |
-| `DEBUG` | `False` | Modalità debug |
-| `ALGORITHM` | `HS256` | Algoritmo JWT |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Scadenza token (minuti) |
-| `DATABASE_URL` | `sqlite+aiosqlite:///./data/classemorta.db` | URL database |
-
-## 9. 📐 Criteri di sviluppo
-
-- **Separazione delle responsabilità:** distinzione chiara tra backend (`app/main.py`), configurazione (`config.py`), accesso ai dati (`database.py`), integrazione ClasseViva (`classeviva_client.py`) e presentazione (`templates/`).
-- **Modularità:** ogni funzionalità è sviluppata in modo indipendente e riutilizzabile; lo spazio `app/modules/` è predisposto per estensioni future.
-- **Gestione errori centralizzata:** eccezioni personalizzate in `app/core/exceptions.py` e wrapper `_call_api` per le chiamate a ClasseViva.
-- **Tipizzazione:** uso di type hint (`Optional`, `Dict`, `List`, `Any`) nelle firme delle funzioni.
-- **Sessioni:** ogni utente autenticato ha un client ClasseViva associato alla sessione del browser.
-- **Solo lettura:** nessuna scrittura sui dati di ClasseViva.
-- **Privacy by design:** conservazione locale dei soli dati strettamente necessari.
-
-## 10. 🗺 Roadmap
-
-- **MVP (versione attuale):** autenticazione, dashboard, voti, compiti, agenda, bacheca, To-Do List locale.
-- **Prossime release:** completamento delle pagine placeholder (valutazioni, lezioni, scrutini), sincronizzazione compiti/agenda dalla ClasseViva alla To-Do List, dettaglio circolari, export dati.
-- **Roadmap di lungo termine:** notifiche, tema scuro chiaro/esplicito, multi-account, API pubblica documentata.
-
-## 11. 📊 Stato dello sviluppo
+## 8. Stato dello sviluppo
 
 | Componente | Stato |
 |:--|:--|
-| Autenticazione | Implementato |
-| Dashboard | Implementato |
-| Voti | Implementato |
-| Compiti | Implementato |
-| Agenda | Implementato |
-| Bacheca | Implementato (lista; dettaglio da completare) |
-| To-Do List locale | Implementato (CRUD completo) |
-| Valutazioni | Placeholder |
-| Lezioni | Placeholder |
-| Scrutini | Placeholder |
-| Documentazione | In corso (questo file) |
+| Porting PHP (backend, API, template) | Completato |
+| Dashboard, voti, agenda, bacheca | Completati |
+| Lezioni con co-docenza | Completato |
+| Sessioni e login | Completati |
+| To-Do List | Presente, persistenza da migrare a SQL |
+| Valutazioni, scrutini | Placeholder |
+| Test automatici | Non ancora riportati in PHP |
 
-Versione attuale: `0.3 - BTR Graphics` (come da testata del documento).
+## 9. Prossimi interventi
 
-## 12. 🛠 Prossimi interventi
-
-- Completare le pagine placeholder: `/valutazioni`, `/lezioni`, `/scrutini`.
-- Implementare il dettaglio di una circolare (`get_noticeboard_item`).
-- Collegare compiti e agenda della ClasseViva alla To-Do List locale (creazione automatica attività).
-- Aggiungere filtri e ricerca alla pagina voti.
-- Aggiungere test automatizzati per route e CRUD.
-- Hardening sicurezza: cookie `Secure` e `HttpOnly`, firma del cookie sessione.
-- Completare e revisionare tutta la documentazione in `docs/`.
+- Configurare il database SQL esterno e spostare sessioni/todo fuori da SQLite.
+- Completare le pagine placeholder.
+- Dettaglio circolari e materiali didattici.
+- Portare i test automatici in PHP.

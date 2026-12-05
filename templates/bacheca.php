@@ -1,6 +1,9 @@
-{% extends "base.html" %}
-{% block title %}Bacheca - ClasseMorta{% endblock %}
-{% block content %}
+<?php
+$title = 'Bacheca - ClasseMorta';
+$showHeader = true;
+ob_start();
+?>
+
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="bacheca()">
 <h1 class="text-2xl font-bold mb-6">Bacheca</h1>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -59,7 +62,7 @@
     </div>
 </div>
 
-<script nonce="{{ script_nonce }}">
+<script nonce="<?= $nonce ?>">
 function bacheca() {
     return {
         username: '',
@@ -133,4 +136,7 @@ function bacheca() {
 }
 </script>
 </div>
-{% endblock %}
+
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/base.php';

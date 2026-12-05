@@ -1,52 +1,78 @@
 # Installazione e avvio
 
-Esegui i comandi dalla radice del repository. Servono Python 3.10+ e Node.js 20+.
+## Requisiti
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-npm install
-npm run build
-cp .env.example .env
+- PHP **8.2 o superiore**
+- Estensioni: `curl`, `json`, `openssl`, `pdo_sqlite` (finché la persistenza è locale)
+- Per il database SQL esterno sarà necessario il driver PDO corrispondente (per esempio `pdo_mysql`)
+
+Non servono Python, Node.js o passi di build: CSS, JavaScript e font sono già compilati
+in `static/`.
+
+## Configurazione
+
+Il progetto **non usa file `.env`**. I valori predefiniti in `config.php` bastano per
+il test locale in HTTP. Per modificare un valore, crea `config.local.php` nella radice:
+
+```php
+<?php
+return [
+    'session_secure' => true,
+    'public_origin' => 'https://registro.example.org',
+    // 'db_host' => '...', 'db_user' => '...', 'db_password' => '...',
+];
 ```
 
-Su Windows PowerShell, usa `.venv\Scripts\Activate.ps1` per attivare l'ambiente e
-`Copy-Item .env.example .env` per copiare la configurazione.
-
-Gli asset generati finiscono in `app/static/vendor/`. Esegui `npm run build`
-dopo ogni modifica ai template o alle dipendenze frontend. Includi questa
-cartella quando distribuisci l'applicazione.
+`config.local.php` è ignorato da Git: è qui che andranno anche le credenziali SQL,
+senza mai committarle. Le chiavi disponibili sono quelle dell'array in `config.php`.
 
 ## Sviluppo locale
 
-Per provare l'app in HTTP su `127.0.0.1`, imposta `SESSION_COOKIE_SECURE=false`
-nel file `.env` locale. Avvia `python -m app.main` e apri
-`http://127.0.0.1:5000/login`.
-
-## Produzione
-
-Esegui l'app con un solo processo WSGI. Le sessioni ClasseViva risiedono nella
-memoria del processo e vengono perse al riavvio. I thread servono richieste
-contemporanee di sessioni diverse.
+Dalla radice del progetto:
 
 ```bash
-gunicorn --workers 1 --threads 8 --bind 127.0.0.1:8000 app.main:app
+php -S 127.0.0.1:5000 -t . router.php
 ```
 
-Configura un proxy HTTPS e imposta `PUBLIC_ORIGIN` sull'origine esatta,
-ad esempio `https://registro.example.org`, senza percorso né barra finale.
-Conserva l'header `Host` originale. Imposta `TRUST_PROXY=true` solo se il
-backend è raggiungibile esclusivamente da un proxy fidato che sovrascrive gli
-header `X-Forwarded-For` e `X-Forwarded-Proto`. Mantieni
-`SESSION_COOKIE_SECURE=true` e `DEBUG=false`.
+Apri `http://127.0.0.1:5000/login`. `router.php` serve direttamente i file statici e
+invia tutto il resto a `index.php`.
 
-Conserva la directory `data/` su un volume persistente protetto. Se usi un
-percorso diverso, `DATABASE_URL` accetta una URL SQLite con driver
-`sqlite+aiosqlite`.
+Su Windows PowerShell il comando è lo stesso; in alternativa:
 
-I test locali usano un database temporaneo e un client ClasseViva simulato.
+```powershell
+php -S 127.0.0.1:5000 -t . router.php
+```
+
+## Produzione (Apache / hosting PHP)
+
+Carica il contenuto di questa cartella nella **root pubblica** del dominio. Il file
+`.htaccess` già presente:
+
+- indirizza a `index.php` tutte le richieste che non corrispondono a file reali;
+- nega l'accesso diretto a `src/` e `data/`;
+- disabilita l'elenco delle cartelle.
+
+La cartella `data/` deve essere scrivibile dall'utente del server web. Se l'app viene
+messa in una sottocartella anziché nella root, adatta `RewriteBase` in `.htaccess` e gli
+URL assoluti nei template.
+
+## HTTPS e proxy
+
+- Usa sempre HTTPS in produzione e imposta `'session_secure' => true` in `config.local.php`.
+- `public_origin` deve essere l'origine esatta, senza barra finale; se non è impostata,
+  viene derivata da `Host` e dallo schema della richiesta.
+- Imposta `'trust_proxy' => true` solo se il backend è raggiungibile esclusivamente da
+  un proxy fidato che riscrive `X-Forwarded-For` e `X-Forwarded-Proto`.
+
+## Verifica rapida
 
 ```bash
-python -m unittest discover -s tests
+curl http://127.0.0.1:5000/health
+# {"status":"ok","app":"ClasseMorta","version":"0.3.0","backend":"php"}
+```
+
+Per controllare la sintassi di tutti i file PHP:
+
+```powershell
+Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
 ```

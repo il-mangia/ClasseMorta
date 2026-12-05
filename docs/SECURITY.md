@@ -2,31 +2,40 @@
 
 ## Sessioni
 
-Il cookie `cm_session` contiene un identificatore opaco generato dal server.
-È `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita. Il
-server associa l'identificatore a un utente locale e a un client ClasseViva
-dedicato. La durata massima è di 8 ore, oppure 7 giorni con «Ricordami».
-Il logout revoca la sessione del browser. Un riavvio richiede un nuovo login.
+Il cookie `cm_session` contiene un identificatore opaco generato dal server. È impostato
+con `HttpOnly` e `SameSite=Lax`; `Secure` viene aggiunto in produzione
+(`SESSION_COOKIE_SECURE=true`). Durata: 8 ore, oppure 7 giorni con «Ricordami».
 
-Tutti i metodi di scrittura verificano l'origine. Un client API che effettua
-richieste manuali deve inviare `Origin` con l'origine configurata
-dell'applicazione. I tentativi di login sono limitati per indirizzo e account.
+L'identificatore è associato a un record in `app_sessions` che contiene lo username e lo
+stato della sessione ClasseViva (uid e cookie remoto). Il logout revoca il record e
+cancella il cookie. Il numero di sessioni è limitato.
+
+## Protezione delle richieste
+
+Le richieste con metodi che modificano lo stato (`POST`, `PATCH`, `DELETE`) devono avere
+un header `Origin` uguale all'origine attesa, oppure essere navigazioni same-origin con
+gli header `Sec-Fetch-*` coerenti. Le richieste da altre origini ricevono `403`.
+
+I tentativi di login sono limitati per indirizzo IP (20) e per account (8) in una
+finestra di 5 minuti; oltre il limite restituisce `429` con `Retry-After: 300`.
+
+## Header e CSP
+
+Ogni risposta imposta `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+`X-Frame-Options: DENY` e `Cache-Control: no-store`. Su HTTPS viene aggiunto HSTS.
+Le pagine HTML usano una Content Security Policy con nonce per gli script inline;
+`unsafe-eval` è necessario al motore di espressioni di Alpine.js.
 
 ## Dati
 
-SQLite conserva gli identificativi locali e le attività personali. Le
-credenziali vengono passate al client ClasseViva e rimangono in memoria per
-la sessione. Le risposte dinamiche usano `Cache-Control: no-store`. Voti,
-compiti e assenze vengono letti da ClasseViva. L'apertura di una circolare può
-aggiornare il suo stato di lettura sul registro.
+Le credenziali ClasseViva vengono usate solo per il login e non sono salvate su disco.
+Voti, compiti, assenze e circolari sono letti dal registro; l'apertura di una circolare
+può aggiornarne lo stato di lettura. I dati personali conservati localmente sono quelli
+strettamente necessari (utente, attività, sessione).
 
-## Interfaccia e deploy
+## Configurazione e segreti
 
-Gli script e i fogli di stile sono serviti dall'applicazione. La policy CSP
-richiede un nonce per gli script inline e consente `unsafe-eval` per
-l'interprete di espressioni di Alpine. Le versioni delle dipendenze dirette
-sono fissate nei manifest; le dipendenze transitive dipendono dalla
-risoluzione dei gestori di pacchetti.
-
-Per HTTPS, configurazione del proxy e vincoli del singolo processo WSGI,
-vedi [Installazione](INSTALL.md).
+Tutti i valori sensibili (in particolare le credenziali del database SQL esterno) vanno
+in `config.local.php`, che è ignorato da Git. Il progetto non usa file `.env`. Nessuna
+password o token deve essere committato: se accade, va rimosso dalla history prima del
+push.

@@ -1,13 +1,27 @@
+<?php
+/**
+ * Layout condiviso di tutte le pagine.
+ * Le pagine impostano $title, $showHeader, $head, $content e $scripts
+ * prima di richiedere questo file.
+ */
+$title = $title ?? 'ClasseMorta';
+$showHeader = $showHeader ?? true;
+$head = $head ?? '';
+$content = $content ?? '';
+$scripts = $scripts ?? '';
+$nonce = $nonce ?? '';
+$username = $username ?? '';
+?>
 <!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
-    <title>{% block title %}ClasseMorta{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/tailwind.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/icons.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" type="image/png" href="<?= e(asset('favicon.png')) ?>">
+    <title><?= e($title) ?></title>
+    <link rel="stylesheet" href="<?= e(asset('vendor/tailwind.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('vendor/css/icons.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('styles.css')) ?>">
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
         :root { color-scheme: light dark; }
@@ -16,34 +30,31 @@
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
     </style>
-    {% block head %}{% endblock %}
+    <?= $head ?>
 </head>
 <body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
-    <!-- Global Navbar (sovrascrivibile dalle pagine, es. login) -->
-    {% block header %}
+    <?php if ($showHeader): ?>
+    <!-- Global Navbar -->
     <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
-                <!-- Logo (links to dashboard) -->
                 <div class="flex items-center gap-3">
                     <div class="relative">
-                        <a href="{{ url_for('dashboard_page') }}">
-                            <img src="{{ url_for('static', filename='logo.png') }}" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
-                            <img src="{{ url_for('static', filename='logo-light.png') }}" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                        <a href="<?= e(url('/dashboard')) ?>">
+                            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
+                            <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
                         </a>
                     </div>
                 </div>
-                <!-- Navigation links with icons -->
                 <nav class="flex items-center gap-4">
-                    <a href="{{ url_for('agenda_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
-                    <a href="{{ url_for('voti_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
-                    <a href="{{ url_for('lezioni_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
-                    <a href="{{ url_for('scrutini_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>
-                    <a href="{{ url_for('bacheca_page') }}" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
+                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
+                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
+                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
+                    <a href="<?= e(url('/scrutini')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
                 </nav>
-                <!-- User menu (unchanged) -->
                 <div class="flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="{{ username }}">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -57,7 +68,6 @@
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
                             </div>
-
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
@@ -65,12 +75,12 @@
             </div>
         </div>
     </header>
-    {% endblock %}
+    <?php endif; ?>
 
-    {% block content %}{% endblock %}
+    <?= $content ?>
 
     <!-- Alpine.js per interattività leggera -->
-    <script nonce="{{ script_nonce }}">
+    <script nonce="<?= e($nonce) ?>">
         function userMenu() {
             return {
                 open: false,
@@ -83,7 +93,7 @@
             };
         }
     </script>
-    <script defer src="{{ url_for('static', filename='vendor/alpine.js') }}"></script>
-    {% block scripts %}{% endblock %}
+    <script defer src="<?= e(asset('vendor/alpine.js')) ?>"></script>
+    <?= $scripts ?>
 </body>
 </html>

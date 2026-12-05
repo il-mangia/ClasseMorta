@@ -1,0 +1,15 @@
+# ClasseMorta PHP — da mettere nella root pubblica del dominio.
+DirectoryIndex index.php
+Options -Indexes
+
+RewriteEngine On
+RewriteBase /
+
+# Impedisce l'accesso diretto a codice e dati
+RewriteRule ^(src|data)/ - [F,L]
+RewriteRule ^(composer\.json|\.env.*|README\.md)$ - [F,L]
+
+# Tutto ciò che non è un file reale passa dal front controller
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

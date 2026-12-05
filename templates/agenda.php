@@ -1,16 +1,20 @@
-{% extends "base.html" %}
+<?php
+$title = 'Agenda - ClasseMorta';
+$showHeader = true;
+ob_start();
+?>
 
-{% block title %}Agenda - ClasseMorta{% endblock %}
-
-{% block head %}
 <style>
 [x-cloak] { display: none !important; }
 .note-box { background-color: #e5e7eb; }
 @media (prefers-color-scheme: dark) { .note-box { background-color: #111827; } }
 </style>
-{% endblock %}
 
-{% block content %}
+<?php
+$head = ob_get_clean();
+ob_start();
+?>
+
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Bottone torna indietro -->
@@ -147,11 +151,14 @@
         </div>
     </main>
 </div>
-{% endblock %}
 
-{% block scripts %}
-{{ super() }}
-<script nonce="{{ script_nonce }}">
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
+
+
+<script nonce="<?= $nonce ?>">
 function agendaPage() {
     return {
         month: null,          // 'YYYY-MM'
@@ -284,4 +291,7 @@ function agendaPage() {
     };
 }
 </script>
-{% endblock %}
+
+<?php
+$scripts = ob_get_clean();
+require __DIR__ . '/base.php';

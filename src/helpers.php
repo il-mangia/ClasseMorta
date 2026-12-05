@@ -1,0 +1,222 @@
+<?php
+/**
+ * Helper HTTP e di formattazione condivisi tra router e template.
+ */
+declare(strict_types=1);
+
+/** Escaping HTML per ogni valore stampato nei template. */
+function e(mixed $value): string
+{
+    if ($value === null) {
+        return '';
+    }
+    if (is_bool($value)) {
+        return $value ? 'true' : 'false';
+    }
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Percorso asset all'interno della cartella pubblica. */
+function asset(string $filename): string
+{
+    return '/static/' . ltrim($filename, '/');
+}
+
+/** URL assoluto (interno all'app). */
+function url(string $path = '/'): string
+{
+    return '/' . ltrim($path, '/');
+}
+
+/** Costruisce l'URL della pagina Lezioni con i filtri specificati. */
+function lezioni_url(
+    ?string $section = null,
+    ?string $month = null,
+    ?string $filter = null,
+    ?int $page = null
+): string {
+    $params = [];
+    if ($section !== null && $section !== '') {
+        $params['sezione'] = $section;
+    }
+    if ($month !== null && $month !== '') {
+        $params['mese'] = $month;
+    }
+    if ($filter !== null && $filter !== '') {
+        $params['filtro'] = $filter;
+    }
+    if ($page !== null && $page > 0) {
+        $params['pagina'] = $page;
+    }
+    return url('/lezioni') . ($params ? '?' . http_build_query($params) : '');
+}
+
+/** Converte una data ISO (o simile) in formato italiano per i record scolastici. */
+function format_record_date(mixed $value): string
+{
+    if (!is_string($value) || $value === '') {
+        return 'Data non disponibile';
+    }
+    $timestamp = strtotime($value);
+    return $timestamp === false ? 'Data non disponibile' : date('d/m/Y', $timestamp);
+}
+
+function json_response(mixed $data, int $status = 200, array $headers = []): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    foreach ($headers as $name => $value) {
+        header($name . ': ' . $value);
+    }
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+function json_error(string $detail, int $status = 400, array $headers = []): void
+{
+    json_response(['detail' => $detail], $status, $headers);
+}
+
+function internal_error(): void
+{
+    error_log('[ClasseMorta] Richiesta non riuscita: ' . ($_SERVER['REQUEST_URI'] ?? '?'));
+    json_error('Impossibile completare la richiesta', 500);
+}
+
+function redirect_to(string $path, int $status = 302): void
+{
+    http_response_code($status);
+    header('Location: ' . url($path));
+    exit;
+}
+
+/** Indirizzo IP del client, con supporto ai proxy attendibili. */
+function client_ip(): string
+{
+    $forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
+    if ($forwarded !== '' && cm_config('trust_proxy', false)) {
+        $parts = explode(',', $forwarded);
+        return trim($parts[0]);
+    }
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+}
+
+function is_https_request(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' && cm_config('trust_proxy', false)) {
+        return true;
+    }
+    return ($_SERVER['SERVER_PORT'] ?? '') === '443';
+}
+
+/** Origine attesa per la protezione CSRF di base. */
+function expected_origin(): string
+{
+    $configured = cm_config('public_origin');
+    if ($configured) {
+        return rtrim($configured, '/');
+    }
+    $scheme = is_https_request() ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return $scheme . '://' . $host;
+}
+
+/**
+ * Controllo Origin per le richieste che modificano lo stato.
+ * Accetta l'origine configurata
+ * oppure una navigazione same-origin senza header Origin esplicito.
+ */
+function origin_is_valid(): bool
+{
+    $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+        return true;
+    }
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
+    $fetchSite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    $fetchMode = $_SERVER['HTTP_SEC_FETCH_MODE'] ?? '';
+
+    $sameOriginNavigation = ($origin === null || $origin === 'null')
+        && $fetchSite === 'same-origin'
+        && $fetchMode === 'navigate';
+
+    return $origin === expected_origin() || $sameOriginNavigation;
+}
+
+/** Legge il body della richiesta (JSON o form, incluso PATCH form-encoded). */
+function request_body(): array
+{
+    $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
+    $raw = file_get_contents('php://input');
+    if ($raw === false) {
+        $raw = '';
+    }
+    if (str_contains($contentType, 'application/json')) {
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+    if ($raw !== '' && !str_contains($contentType, 'application/x-www-form-urlencoded')) {
+        parse_str($raw, $parsed);
+        return is_array($parsed) ? $parsed : [];
+    }
+    if (!empty($_POST)) {
+        return $_POST;
+    }
+    if ($raw !== '') {
+        parse_str($raw, $parsed);
+        return is_array($parsed) ? $parsed : [];
+    }
+    return [];
+}
+
+function query_param(string $key, mixed $default = null): mixed
+{
+    return array_key_exists($key, $_GET) ? $_GET[$key] : $default;
+}
+
+function random_token(int $bytes = 32): string
+{
+    return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '=');
+}
+
+/** Headers di sicurezza; per HTML applica anche la CSP con nonce. */
+function security_headers(?string $nonce = null, bool $isHtml = false): void
+{
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: no-referrer');
+    header('X-Frame-Options: DENY');
+    header('Cache-Control: no-store');
+    if (is_https_request()) {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+    if ($isHtml && $nonce !== null && $nonce !== '') {
+        header(
+            "Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
+            . "form-action 'self'; object-src 'none'; img-src 'self' data:; "
+            . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'"
+        );
+    }
+}
+
+/** Restituisce il valore di configurazione condiviso. */
+function cm_config(string $key, mixed $default = null): mixed
+{
+    global $cmConfig;
+    return $cmConfig[$key] ?? $default;
+}
+
+/** Imposta/legge il nonce della richiesta corrente. */
+function cm_nonce(?string $nonce = null): string
+{
+    static $current = null;
+    if ($nonce !== null) {
+        $current = $nonce;
+    }
+    if ($current === null) {
+        $current = random_token(18);
+    }
+    return $current;
+}

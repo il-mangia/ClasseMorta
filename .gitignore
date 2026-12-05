@@ -1,92 +1,31 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+# Configurazione locale con segreti (credenziali SQL incluse)
+config.local.php
 
-# Virtual Environment
-.venv/
-venv/
-env/
-ENV/
-
-# Environment variables
-.env
-.env.local
-.env.*.local
-
-# Database
+# Database locali temporanei
 *.db
 *.sqlite
 *.sqlite3
-data/*.db
-data/*.sqlite
-data/*.sqlite3
+data/*
+!data/.gitkeep
+!data/Calendario-Anno-Scolastico.-DG_0014597_2026.pdf
 
-# IDE
+# File scaricati
+downloads/*
+!downloads/.gitkeep
+
+# Log
+*.log
+logs/
+
+# Editor e sistema operativo
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 Thumbs.db
 
-# MCP
-.claude
-.mcp.json
-MEMORY.md
-CLAUDE.md
-
-# Logs
-*.log
-logs/
-
-# Testing
-.coverage
-htmlcov/
-.pytest_cache/
-.tox/
-
-# Downloads folder (per file scaricati da ClasseViva)
-downloads/*
-!downloads/.gitkeep
-
-# Node.js / npm
+# Dipendenze frontend (gli asset compilati sono già in static/)
 node_modules/
 package-lock.json
-
-# Data folder (database locale, cache)
-data/*
-!data/.gitkeep
-!data/Calendario-Anno-Scolastico.-DG_0014597_2026.pdf
-
-# Type checking
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# Files privati
-flaskCommands.sh
-featuresGraficheDaApplicare.txt
