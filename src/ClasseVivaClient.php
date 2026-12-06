@@ -147,7 +147,7 @@ class ClasseVivaClient
         foreach ($cookies ?: [] as $cookie) {
             $parts = explode("\t", $cookie, 7);
             $domain = ltrim(str_replace('#HttpOnly_', '', $parts[0]), '.');
-            if (count($parts) === 7 && $domain === 'web.spaggiari.eu' && $parts[5] === 'PHPSESSID') {
+            if (count($parts) === 7 && in_array($domain, ['web.spaggiari.eu', 'spaggiari.eu'], true) && $parts[5] === 'PHPSESSID') {
                 $this->cookie = $parts[6];
                 break;
             }
