@@ -51,9 +51,9 @@ ob_start();
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-right"></i>
                 </button>
-                <button @click="goToday()" :disabled="loading"
-                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50">
-                    Oggi
+                <button @click="goToday()" :disabled="loading || isCurrentMonth"
+                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-redo-alt mr-1"></i> Oggi
                 </button>
             </div>
 
@@ -213,6 +213,12 @@ function agendaPage() {
             const firstWd = (first.getDay() + 6) % 7; // 0 = Lun
             const d = new Date(day.date + 'T00:00:00');
             return Math.floor((firstWd + d.getDate() - 1) / 7);
+        },
+
+        get isCurrentMonth() {
+            const now = new Date();
+            const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            return this.month === currentMonth;
         },
 
         init() {
