@@ -41,7 +41,8 @@ ob_start();
 
     <!-- Month navigation -->
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <div class="flex items-center gap-3">
+            <!-- Riquadro -->
+            <div class="p-4 flex items-center gap-3">
                 <button @click="prevMonth()" :disabled="loading"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-left"></i>
