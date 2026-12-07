@@ -49,6 +49,7 @@ $username = $username ?? '';
                 </div>
                 <nav class="flex items-center gap-4">
                     <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
+                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock mr-1"></i>Orario</a>
                     <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
                     <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
                     <a href="<?= e(url('/scrutini')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>

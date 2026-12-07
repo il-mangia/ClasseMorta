@@ -96,6 +96,23 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (scope, name)
 );
+CREATE TABLE IF NOT EXISTS timetables (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    school_code TEXT,
+    class_name TEXT,
+    source_type TEXT NOT NULL DEFAULT 'upload',
+    source_url TEXT,
+    source_hash TEXT,
+    timetable_json TEXT NOT NULL,
+    model_used TEXT,
+    last_scanned_at TEXT NOT NULL,
+    next_scan_after TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_timetables_user ON timetables(user_id);
+CREATE INDEX IF NOT EXISTS idx_timetables_school_class ON timetables(school_code, class_name);
+CREATE INDEX IF NOT EXISTS idx_timetables_source_hash ON timetables(source_hash);
 SQL);
 }
 
