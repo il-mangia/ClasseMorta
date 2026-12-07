@@ -94,9 +94,9 @@ Formati normalizzati dal client PHP:
 Una sessione ClasseViva scaduta restituisce `401 {"detail": "Sessione scaduta"}`;
 errori di comunicazione restituiscono `500`.
 
-## 5. Orario Scolastico (OCR Gemini)
+## 5. Orario Scolastico (OCR Vision: FreeLLMAPI / Gemini)
 
-Dettagli completi di configurazione, sicurezza SSRF e cache settimanale in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
+Dettagli completi di configurazione (FreeLLMAPI OpenAI-style o Gemini nativo), sicurezza SSRF e cache settimanale in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
 
 ### `GET /api/timetable`
 Restituisce l'orario salvato su SQLite per l'utente corrente. Se `source_url` è impostato e la cache settimanale (rinnovo ogni lunedì alle 06:00 `Europe/Rome`) è scaduta, verifica automaticamente l'URL e aggiorna via Gemini solo se l'hash SHA-256 è cambiato.

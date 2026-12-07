@@ -68,7 +68,7 @@ ob_start();
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Orario Scolastico</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Estrazione automatica da foto o PDF tramite Gemini Vision API, salvato su database con rinnovo settimanale.
+                    Estrazione automatica da foto o PDF tramite Vision AI (FreeLLMAPI / Gemini), salvato su database con rinnovo settimanale.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2" x-show="!loading">

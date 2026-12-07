@@ -1,50 +1,94 @@
-# OCR Orario Scolastico (PHP + Gemini Vision API)
+# OCR Orario Scolastico (PHP + FreeLLMAPI / Gemini Vision)
 
 Modulo PHP puro (zero dipendenze esterne, solo estensioni `curl`, `json`, `pdo_sqlite`, `openssl`) per estrarre l'orario settimanale da immagini (`PNG`, `JPEG`, `WebP`) o `PDF` (incluse circolari/fascicoli multi-classe) e mantenerlo in cache settimanale su SQLite.
 
+Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
+1. **FreeLLMAPI / OpenAI-compatible** (`/v1/chat/completions` con host e chiave Bearer unificata)
+2. **Google Gemini Vision API nativa** (`generateContent` con JSON Schema nativo)
+
+---
+
 ## 1. Configurazione in `config.php`
 
-Aggiungi o verifica queste chiavi in `config.php` sul server (fuori dal repository Git):
+Aggiungi le chiavi nel `config.php` sul server (fuori dal repository Git).
+
+### Opzione A — FreeLLMAPI / Proxy OpenAI-style (consigliata con host e chiave unificata)
+
+Con `ocr_provider => 'auto'` (default), basta impostare `ocr_api_base_url` perché il modulo usi automaticamente FreeLLMAPI:
 
 ```php
-// --- OCR Orario (Gemini Vision API) ---
-'gemini_api_key' => 'LA_TUA_CHIAVE_GEMINI', // oppure variabile d'ambiente GEMINI_API_KEY
-'gemini_main_model' => 'gemini-3.8-flash',
-'gemini_fallback_models' => [
-    'gemini-3.5-flash-lite',
-    'gemini-3.6-flash',
-    'gemini-2.5-flash',
+// --- OCR Orario (FreeLLMAPI / OpenAI-compatible) ---
+'ocr_provider' => 'auto', // 'auto', 'openai' (freellmapi) oppure 'gemini'
+'ocr_api_base_url' => 'https://tuo-host-freellmapi/v1',
+'ocr_api_key' => 'LA_TUA_CHIAVE_UNIFICATA_FREELMAPI',
+'ocr_main_model' => 'auto', // es. nome del profilo vision chain su FreeLLMAPI oppure ID modello specifico
+'ocr_fallback_models' => [
+    'qwen/qwen3-vl-235b-a22b-instruct:free',
+    'meta-llama/llama-4-scout-17b-16e-instruct',
 ],
 'timetable_cache_ttl_days' => 7, // 7 = scadenza automatica al lunedì alle 06:00 Europe/Rome
 ```
 
-> Non committare mai `config.php` o la chiave `gemini_api_key` nel repository.
+> Sono supportate anche le variabili d'ambiente equivalenti: `OCR_PROVIDER`, `OCR_API_BASE_URL` / `FREELLM_BASE_URL`, `OCR_API_KEY` / `FREELLM_API_KEY`, `OCR_MAIN_MODEL`.
 
-## 2. Architettura e Cache Settimanale
+### Opzione B — Gemini Vision API diretta
+
+Se `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'gemini'`), usa l'endpoint diretto di Google:
+
+```php
+// --- OCR Orario (Gemini Vision API nativa) ---
+'ocr_provider' => 'gemini',
+'gemini_api_key' => 'LA_TUA_CHIAVE_GEMINI', // oppure variabile d'ambiente GEMINI_API_KEY
+'gemini_main_model' => 'gemini-3.8-flash',
+'gemini_fallback_models' => [
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+    'gemini-3.6-flash',
+],
+'timetable_cache_ttl_days' => 7,
+```
+
+> Non committare mai `config.php` o le chiavi API nel repository.
+
+---
+
+## 2. Modelli Vision consigliati (2026)
+
+Per estrarre griglie orarie scolastiche (celle unite, colori, sigle aule) servono modelli **multimodali Vision** (non solo testo):
+
+- **Gemini 3.8 Flash / Gemini 3.5 Flash-Lite** *(Google AI Studio / FreeLLMAPI)*: affidabilità più alta su tabelle dense e supporto nativo anche per **PDF multi-pagina**.
+- **Qwen3-VL** *(OpenRouter / Ollama / provider open-weight)*: punto di riferimento open-weight per OCR strutturato e griglie multi-colonna.
+- **Llama 4 Scout** *(Groq / OpenRouter / NVIDIA NIM)*: architettura multimodale nativa veloce per immagini PNG/JPG.
+- **PaddleOCR-VL-1.6 / MinerU2.5-Pro / OCRia-1**: modelli compatti specializzati esclusivamente su parsing documentale e tabelle, ottimi se self-hostati in locale.
+
+> Nota sui **PDF** con proxy OpenAI-style: se un modello open-weight dietro FreeLLMAPI non accetta PDF diretti (HTTP 400), conviene caricare uno screenshot `PNG`/`JPG` dell'orario oppure instradare la vision chain su Gemini.
+
+---
+
+## 3. Architettura e Cache Settimanale
 
 1. **Tabella SQLite `timetables`** (`src/Database.php`):
    - Salva l'orario normalizzato (`timetable_json`) associato a ciascun `user_id`, insieme a `school_code`, `class_name`, `source_type` (`upload` o `url`), `source_url`, `source_hash` (SHA-256), `model_used`, `last_scanned_at`, `next_scan_after`.
 2. **Rinnovo settimanale al lunedì mattina**:
    - Con `timetable_cache_ttl_days = 7`, `next_scan_after` viene impostato al prossimo **lunedì alle 06:00 (`Europe/Rome`)**.
    - Se l'utente ha configurato un `source_url` e la cache settimanale è scaduta, `GET /api/timetable` scarica il file dall'URL e ne confronta l'hash SHA-256:
-     - **Hash identico**: rinnova `next_scan_after` alla settimana successiva **senza chiamare Gemini**.
-     - **Hash diverso** (o `?refresh=1`): esegue la nuova estrazione Gemini e aggiorna la riga.
+     - **Hash identico**: rinnova `next_scan_after` alla settimana successiva **senza chiamare il modello Vision**.
+     - **Hash diverso** (o `?refresh=1`): esegue la nuova estrazione e aggiorna la riga.
 3. **Deduplicazione condivisa per classe (`source_hash`)**:
    - Se più studenti della stessa classe scansionano lo stesso PDF/immagine (stesso SHA-256 e stessa `class_name`) nella stessa settimana, il sistema riusa il JSON già estratto in cache senza ripetere la chiamata API.
 
-## 3. Normalizzazione dei dati (`src/TimetableOcr.php`)
+---
 
-- Canonizza i giorni italiani (`lun`, `lunedi`, ecc. → `Lunedì`..`Sabato`).
-- Filtra eventuali caselle di `Ricreazione`, `Intervallo` o `Pausa pranzo`.
-- Ricostruisce le fasce orarie reali della scuola dall'orario estratto (con fallback per fasce mancanti).
-- Splitta automaticamente le **celle unite verticalmente / ore doppie o triple** (`durata > 65 min`) in singole ore consecutive con stessi docenti, materia e aula.
+## 4. Normalizzazione e Sicurezza (`src/TimetableOcr.php`)
+
+- Canonizza i giorni italiani (`lun`, `lunedi`, ecc. → `Lunedì`..`Sabato`) e filtra `Ricreazione` / `Intervallo` / `Pausa pranzo`.
+- Ricostruisce le fasce orarie reali della scuola dall'orario estratto e splitta le **celle unite verticalmente / ore doppie o triple** (`durata > 65 min`).
 - Pulisce i codici aula e normalizza `docenti` e flag `is_lab`.
-
-## 4. Sicurezza
-
 - **Validazione MIME tramite magic bytes**: accetta solo `PNG`, `JPEG`, `WebP` e `PDF`, fino a **10 MB**.
 - **Protezione SSRF per `source_url`**: consente solo `http://` / `https://`, risolve gli IP dell'host e blocca IP privati, loopback (`127.0.0.1`, `localhost`), link-local (`169.254.169.254`) e intervalli riservati, inclusi gli hop di redirect (massimo 3).
 - **CSP e autenticazione**: `/orario` e `/api/timetable*` richiedono sessione valida (`require_auth()`); tutti gli script inline usano il `nonce` CSP.
+
+---
 
 ## 5. Esempi `curl`
 
