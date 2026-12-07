@@ -9,19 +9,15 @@ ob_start();
 .note-box { background-color: #e5e7eb; }
 @media (prefers-color-scheme: dark) { .note-box { background-color: #111827; } }
 
-.glow-blue {
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+hr.divider-homework {
+  background: #f59e0b !important;
+  box-shadow: 0 0 10px #f59e0b !important;
+  height: 2px !important;
 }
-.glow-amber {
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
-}
-.modal-divider-blue {
-  background: linear-gradient(90deg, #3b82f6 0%, #3b82f6 100%);
-  height: 2px;
-}
-.modal-divider-amber {
-  background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 100%);
-  height: 2px;
+hr.divider-note {
+  background: #3b82f6 !important;
+  box-shadow: 0 0 10px #3b82f6 !important;
+  height: 2px !important;
 }
 </style>
 
@@ -290,12 +286,12 @@ function agendaPage() {
             if (isHomework) {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #f59e0b !important; border-right-color: #f59e0b !important; border-top-color: #f59e0b !important;';
                 this.modalBannerClass = 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-800 dark:text-amber-200';
-                this.modalDividerClass = 'modal-divider-amber glow-amber';
+                this.modalDividerClass = 'divider-homework';
                 this.modalBannerText = 'Compito';
             } else {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important; box-shadow: 0 0 12px #3b82f6;';
                 this.modalBannerClass = 'bg-blue-100 dark:bg-blue-900/40 border-blue-500 text-blue-900 dark:text-blue-100';
-                this.modalDividerClass = 'modal-divider-blue glow-blue';
+                this.modalDividerClass = 'divider-note';
                 this.modalBannerText = 'Annotazione docente';
             }
 
