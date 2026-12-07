@@ -117,8 +117,20 @@ ob_start();
                                                  x-text="ev.title"
                                                  @click="openModal(ev, 'event')"></div>
                                         </template>
-                                        <div x-show="(day.events || []).length > 3" class="text-[10px] text-blue-600 dark:text-blue-400"
-                                             x-text="'+' + (day.events.length - 3) + ' eventi'"></div>
+                                        <!-- Bottone per espandere gli eventi nascosti -->
+                                        <div x-show="day.events && day.events.length > 3" class="mb-1">
+                                            <button @click="day.showAllEvents = !day.showAllEvents"
+                                                    class="text-[10px] text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 cursor-pointer transition-colors">
+                                                <span x-text="'+' + (day.events.length - 3) + ' eventi'"></span>
+                                            </button>
+                                            <template x-for="ev in day.events.slice(3)" :key="'ev-hidden-' + ev.id">
+                                                <div x-show="day.showAllEvents" x-cloak
+                                                     class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate cursor-pointer hover:opacity-80"
+                                                     :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
+                                                     x-text="ev.title"
+                                                     @click="day.showAllEvents = false; openModal(ev, 'event')"></div>
+                                            </template>
+                                        </div>
 
                                         <!-- Homework -->
                                         <template x-for="hw in (day.homework || []).slice(0, 2)" :key="'hw-' + (hw.id || hw.title)">
