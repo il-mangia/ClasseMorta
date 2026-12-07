@@ -130,7 +130,7 @@ ob_start();
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
         <div x-show="modalOpen" x-cloak class="fixed inset-0 flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 w-auto max-w-md shadow-xl relative border-solid modal-neon backdrop-blur-sm" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
+            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 min-w-[300px] w-auto max-w-2xl shadow-xl relative border-solid modal-neon backdrop-blur-sm" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
                 <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-500 rounded-full transition-colors hover:bg-red-900 dark:hover:bg-red-800">
                     <i class="fas fa-times text-sm"></i>
                 </button>
