@@ -436,6 +436,302 @@ PROMPT;
         return $origin . ($dir !== '' ? $dir : '') . '/' . $location;
     }
 
+    /* ---------------- Routing Provider Vision (Gemini / OpenAI-compatible FreeLLMAPI) ---------------- */
+
+    /**
+     * Determina il provider OCR attivo: 'openai' (FreeLLMAPI / OpenAI-compatible) oppure 'gemini'.
+     */
+    public static function resolveProvider(): string
+    {
+        $configured = cm_lowercase(trim((string) (cm_config('ocr_provider', '') ?: (getenv('OCR_PROVIDER') ?: 'auto'))));
+        if (in_array($configured, ['openai', 'openai-compatible', 'freellmapi', 'freellm'], true)) {
+            return 'openai';
+        }
+        if ($configured === 'gemini') {
+            return 'gemini';
+        }
+
+        $baseUrl = trim((string) (
+            cm_config('ocr_api_base_url', '')
+            ?: (getenv('OCR_API_BASE_URL') ?: (getenv('FREELMM_BASE_URL') ?: (getenv('FREELLM_BASE_URL') ?: '')))
+        ));
+        return $baseUrl !== '' ? 'openai' : 'gemini';
+    }
+
+    /** Normalizza l'endpoint OpenAI Chat Completions a partire dal base URL. */
+    public static function buildOpenAiEndpoint(string $baseUrl): string
+    {
+        $trimmed = rtrim(trim($baseUrl), '/');
+        if ($trimmed === '') {
+            throw new TimetableOcrException(
+                'URL API OpenAI/FreeLLMAPI non configurato (impostare ocr_api_base_url in config.php).',
+                503
+            );
+        }
+        $parts = parse_url($trimmed);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if (!is_array($parts) || !in_array($scheme, ['http', 'https'], true) || empty($parts['host'])) {
+            throw new TimetableOcrException('URL provider OpenAI/FreeLLMAPI non valido.', 500);
+        }
+        if (preg_match('#/chat/completions$#i', $trimmed) === 1) {
+            return $trimmed;
+        }
+        return $trimmed . '/chat/completions';
+    }
+
+    /**
+     * Inoltra la richiesta OCR al provider configurato (FreeLLMAPI OpenAI-style o Gemini nativo).
+     *
+     * @return array{data: array, model: string}
+     */
+    public static function callVisionModel(
+        string $base64Data,
+        string $mimeType,
+        string $prompt,
+        array $schema,
+        ?string $apiKeyOverride = null,
+        ?float $deadlineTs = null
+    ): array {
+        if (self::resolveProvider() === 'openai') {
+            return self::callOpenAiCompatible($base64Data, $mimeType, $prompt, $schema, $apiKeyOverride, $deadlineTs);
+        }
+        return self::callGemini($base64Data, $mimeType, $prompt, $schema, $apiKeyOverride, $deadlineTs);
+    }
+
+    /**
+     * Chiama un endpoint OpenAI-compatible (/v1/chat/completions), es. FreeLLMAPI
+     * con host e chiave unificata Bearer + fallback automatico tra modelli vision.
+     *
+     * @return array{data: array, model: string}
+     */
+    public static function callOpenAiCompatible(
+        string $base64Data,
+        string $mimeType,
+        string $prompt,
+        array $schema,
+        ?string $apiKeyOverride = null,
+        ?float $deadlineTs = null
+    ): array {
+        if (!extension_loaded('curl')) {
+            throw new TimetableOcrException('Estensione curl non disponibile sul server.', 503);
+        }
+
+        $baseUrl = (string) (
+            cm_config('ocr_api_base_url', '')
+            ?: (getenv('OCR_API_BASE_URL') ?: (getenv('FREELMM_BASE_URL') ?: (getenv('FREELLM_BASE_URL') ?: '')))
+        );
+        $endpoint = self::buildOpenAiEndpoint($baseUrl);
+
+        $apiKey = trim((string) (
+            $apiKeyOverride
+            ?: cm_config('ocr_api_key', '')
+            ?: (getenv('OCR_API_KEY') ?: (getenv('FREELLM_API_KEY') ?: ''))
+        ));
+
+        $deadline = $deadlineTs ?? (microtime(true) + 55.0);
+        $mainModel = (string) (cm_config('ocr_main_model', '') ?: (getenv('OCR_MAIN_MODEL') ?: 'auto'));
+        $fallbacks = cm_config('ocr_fallback_models', []);
+        if (!is_array($fallbacks)) {
+            $fallbacks = [];
+        }
+        $modelsToTry = array_values(array_unique(array_filter(array_map(
+            static fn($m): string => trim((string) $m),
+            array_merge([$mainModel], $fallbacks)
+        ))));
+        if ($modelsToTry === []) {
+            $modelsToTry = ['auto'];
+        }
+
+        $schemaJson = json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $fullPrompt = $prompt . "\n\nRISPONDI ESCLUSIVAMENTE CON UN OGGETTO JSON VALIDO CONFORME A QUESTO SCHEMA:\n" . $schemaJson;
+
+        $verifySsl = (bool) cm_config('verify_ssl', true);
+        $isPdf = $mimeType === 'application/pdf';
+        $lastError = 'Nessun modello vision disponibile';
+        $totalModels = count($modelsToTry);
+
+        foreach ($modelsToTry as $modelIdx => $model) {
+            if (($deadline - microtime(true)) <= 1.5) {
+                break;
+            }
+            if (preg_match('/^[a-zA-Z0-9._:\/-]+$/', $model) !== 1) {
+                continue;
+            }
+
+            $hasMoreModels = $modelIdx < ($totalModels - 1);
+            $useResponseFormat = true;
+            $pdfPartMode = $isPdf ? 'file' : 'image_url';
+            $attemptedNoRf = false;
+            $attemptedPdfImgFallback = false;
+
+            for ($attempt = 1; $attempt <= 3; $attempt++) {
+                $remaining = $deadline - microtime(true);
+                if ($remaining <= 1.0) {
+                    break;
+                }
+                $timeout = max(3, min(25, (int) floor($remaining)));
+
+                $mediaPart = $pdfPartMode === 'file'
+                    ? [
+                        'type' => 'file',
+                        'file' => [
+                            'filename' => 'orario.pdf',
+                            'file_data' => 'data:application/pdf;base64,' . $base64Data,
+                        ],
+                    ]
+                    : [
+                        'type' => 'image_url',
+                        'image_url' => [
+                            'url' => 'data:' . $mimeType . ';base64,' . $base64Data,
+                        ],
+                    ];
+
+                $payload = [
+                    'model' => $model,
+                    'messages' => [
+                        [
+                            'role' => 'user',
+                            'content' => [
+                                ['type' => 'text', 'text' => $fullPrompt],
+                                $mediaPart,
+                            ],
+                        ],
+                    ],
+                ];
+                if ($useResponseFormat) {
+                    $payload['response_format'] = ['type' => 'json_object'];
+                }
+
+                $jsonPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+                $headers = ['Content-Type: application/json'];
+                if ($apiKey !== '') {
+                    $headers[] = 'Authorization: Bearer ' . $apiKey;
+                }
+
+                $routedVia = '';
+                $ch = curl_init($endpoint);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => $jsonPayload,
+                    CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
+                    CURLOPT_TIMEOUT => $timeout,
+                    CURLOPT_SSL_VERIFYPEER => $verifySsl,
+                    CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
+                    CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+                    CURLOPT_HTTPHEADER => $headers,
+                    CURLOPT_HEADERFUNCTION => static function ($ch, string $header) use (&$routedVia): int {
+                        $trimmed = trim($header);
+                        $colon = strpos($trimmed, ':');
+                        if ($colon !== false) {
+                            $name = strtolower(trim(substr($trimmed, 0, $colon)));
+                            if ($name === 'x-routed-via') {
+                                $routedVia = trim(substr($trimmed, $colon + 1));
+                            }
+                        }
+                        return strlen($header);
+                    },
+                ]);
+
+                $body = curl_exec($ch);
+                $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                $errno = curl_errno($ch);
+                $error = curl_error($ch);
+                curl_close($ch);
+
+                if ($body === false) {
+                    $lastError = "Modello {$model}: cURL {$errno} ({$error})";
+                    error_log('[ClasseMorta][TimetableOcr][OpenAI] ' . $lastError);
+                    if ($errno === CURLE_OPERATION_TIMEDOUT || $hasMoreModels || $attempt >= 2) {
+                        break;
+                    }
+                    usleep(400_000);
+                    continue;
+                }
+
+                if ($status === 200) {
+                    $decoded = json_decode($body, true);
+                    $content = $decoded['choices'][0]['message']['content'] ?? null;
+                    $candidateText = self::extractOpenAiMessageText($content);
+                    if ($candidateText !== '') {
+                        $parsed = self::decodeModelJson($candidateText);
+                        if (is_array($parsed)) {
+                            $usedModel = $routedVia !== ''
+                                ? $routedVia
+                                : (trim((string) ($decoded['model'] ?? '')) ?: $model);
+                            return ['data' => $parsed, 'model' => $usedModel];
+                        }
+                        $lastError = "Modello {$model}: JSON restituito non valido";
+                    } else {
+                        $lastError = "Modello {$model}: risposta vuota";
+                    }
+                    break;
+                }
+
+                $errPreview = substr(preg_replace('/\s+/', ' ', $body) ?? '', 0, 240);
+                $lastError = "Modello {$model}: HTTP {$status} ({$errPreview})";
+                error_log('[ClasseMorta][TimetableOcr][OpenAI] ' . $lastError);
+
+                // Se il modello/proxy rifiuta response_format=json_object, ritenta senza
+                if (in_array($status, [400, 422], true) && $useResponseFormat && !$attemptedNoRf
+                    && preg_match('/response_format|json_object/i', $body) === 1
+                ) {
+                    $useResponseFormat = false;
+                    $attemptedNoRf = true;
+                    continue;
+                }
+
+                // Se il PDF inviato come type=file viene rifiutato (400/422), ritenta come data URL in image_url
+                if (in_array($status, [400, 422], true) && $isPdf && $pdfPartMode === 'file' && !$attemptedPdfImgFallback) {
+                    $pdfPartMode = 'image_url';
+                    $attemptedPdfImgFallback = true;
+                    continue;
+                }
+
+                if (in_array($status, [429, 503], true) && $hasMoreModels) {
+                    break;
+                }
+
+                if (in_array($status, self::TRANSIENT_HTTP_STATUS, true) && $attempt < 2) {
+                    $sleepMs = min(400 * $attempt, (int) max(0, ($deadline - microtime(true) - 1.0) * 1000));
+                    if ($sleepMs > 0) {
+                        usleep($sleepMs * 1000);
+                    }
+                    continue;
+                }
+                break;
+            }
+        }
+
+        if ($isPdf && str_contains($lastError, 'HTTP 400')) {
+            throw new TimetableOcrException(
+                'Il modello/provider configurato non supporta i PDF diretti: carica uno screenshot PNG/JPG dell\'orario oppure usa un modello con supporto PDF. Dettagli: ' . $lastError,
+                400
+            );
+        }
+
+        throw new TimetableOcrException('Errore durante la chiamata al provider Vision (OpenAI/FreeLLMAPI): ' . $lastError, 502);
+    }
+
+    private static function extractOpenAiMessageText(mixed $content): string
+    {
+        if (is_string($content)) {
+            return trim($content);
+        }
+        if (!is_array($content)) {
+            return '';
+        }
+        $parts = [];
+        foreach ($content as $item) {
+            if (is_string($item)) {
+                $parts[] = $item;
+            } elseif (is_array($item) && isset($item['text']) && is_string($item['text'])) {
+                $parts[] = $item['text'];
+            }
+        }
+        return trim(implode("\n", $parts));
+    }
+
     /* ---------------- Gemini Vision API ---------------- */
 
     /**
@@ -465,9 +761,9 @@ PROMPT;
 
         $deadline = $deadlineTs ?? (microtime(true) + 55.0);
         $mainModel = (string) cm_config('gemini_main_model', 'gemini-3.8-flash');
-        $fallbacks = cm_config('gemini_fallback_models', ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash']);
+        $fallbacks = cm_config('gemini_fallback_models', ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash']);
         if (!is_array($fallbacks)) {
-            $fallbacks = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+            $fallbacks = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash'];
         }
         $modelsToTry = array_values(array_unique(array_filter(array_map(
             static fn($m): string => trim((string) $m),
@@ -589,7 +885,7 @@ PROMPT;
         throw new TimetableOcrException('Errore durante la chiamata a Gemini Vision API: ' . $lastError, 502);
     }
 
-    private static function decodeModelJson(string $text): ?array
+    public static function decodeModelJson(string $text): ?array
     {
         $clean = trim($text);
         if (str_starts_with($clean, '```')) {
@@ -598,7 +894,19 @@ PROMPT;
             $clean = trim($clean);
         }
         $decoded = json_decode($clean, true);
-        return is_array($decoded) ? $decoded : null;
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+        $firstBrace = strpos($clean, '{');
+        $lastBrace = strrpos($clean, '}');
+        if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
+            $slice = substr($clean, $firstBrace, $lastBrace - $firstBrace + 1);
+            $decodedSlice = json_decode($slice, true);
+            if (is_array($decodedSlice)) {
+                return $decodedSlice;
+            }
+        }
+        return null;
     }
 
     /* ---------------- Normalizzazione (port da OrarioScuola) ---------------- */
@@ -1105,7 +1413,7 @@ PROMPT;
         $base64 = base64_encode($bytes);
 
         if ($mode === 'list_classes') {
-            $result = self::callGemini(
+            $result = self::callVisionModel(
                 $base64,
                 $mime,
                 self::DISCOVER_CLASSES_PROMPT,
@@ -1164,7 +1472,7 @@ PROMPT;
                 . "Estrai l'orario completo di tutti i giorni della settimana SOLO per la classe \"{$targetClass}\". Ignora le altre classi presenti.";
         }
 
-        $geminiResult = self::callGemini(
+        $geminiResult = self::callVisionModel(
             $base64,
             $mime,
             $prompt,

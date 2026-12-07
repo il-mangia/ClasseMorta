@@ -21,7 +21,7 @@ $cmConfig = [
     'db_path' => $tempDb,
     'gemini_api_key' => getenv('GEMINI_API_KEY') ?: '',
     'gemini_main_model' => 'gemini-3.8-flash',
-    'gemini_fallback_models' => ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'],
+    'gemini_fallback_models' => ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash'],
     'timetable_cache_ttl_days' => 7,
 ];
 
@@ -183,7 +183,152 @@ $deleted = TimetableOcr::deleteUserTimetable((int) $u1['id']);
 assert_true($deleted, 'deleteUserTimetable elimina record');
 assert_same(null, TimetableOcr::getUserTimetable((int) $u1['id']), 'getUserTimetable null dopo delete');
 
-// 8. E2E reale Gemini Vision API (opzionale con --e2e)
+// 8. Provider routing, buildOpenAiEndpoint & decodeModelJson
+$origConfig = $cmConfig;
+assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider default auto senza base_url -> gemini');
+$cmConfig['ocr_api_base_url'] = 'http://127.0.0.1:3001/v1';
+assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider auto con ocr_api_base_url -> openai');
+$cmConfig['ocr_provider'] = 'gemini';
+assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider override esplicito gemini');
+$cmConfig['ocr_provider'] = 'freellmapi';
+assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider alias freellmapi -> openai');
+$cmConfig = $origConfig;
+
+assert_same('http://localhost:3001/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('http://localhost:3001/v1'), 'buildOpenAiEndpoint aggiunge /chat/completions');
+assert_same('http://localhost:3001/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('http://localhost:3001/v1/'), 'buildOpenAiEndpoint rimuove slash finale');
+assert_same('https://proxy.example/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('https://proxy.example/v1/chat/completions'), 'buildOpenAiEndpoint preserva /chat/completions');
+assert_throws(static fn() => TimetableOcr::buildOpenAiEndpoint('ftp://invalid.host/v1'), TimetableOcrException::class, 'buildOpenAiEndpoint blocca schema non http/https');
+
+$decodedPure = TimetableOcr::decodeModelJson('{"classe":"4 BINF","giorni":[]}');
+assert_same('4 BINF', $decodedPure['classe'] ?? null, 'decodeModelJson JSON puro');
+$decodedFence = TimetableOcr::decodeModelJson("```json\n{\"classe\":\"4 BINF\",\"giorni\":[]}\n```");
+assert_same('4 BINF', $decodedFence['classe'] ?? null, 'decodeModelJson markdown fence');
+$decodedWrapped = TimetableOcr::decodeModelJson("Ecco il risultato richiesto:\n{\"classe\":\"4 BINF\",\"giorni\":[]}\nFine.");
+assert_same('4 BINF', $decodedWrapped['classe'] ?? null, 'decodeModelJson testo intorno al JSON');
+
+// 9. Test integrato FreeLLMAPI / OpenAI-compatible con mock HTTP locale
+$sock = @stream_socket_server('tcp://127.0.0.1:0', $sockErrNo, $sockErrStr);
+if ($sock !== false) {
+    $sockName = stream_socket_get_name($sock, false);
+    fclose($sock);
+    $mockPort = (int) substr((string) strrchr((string) $sockName, ':'), 1);
+    $mockRouter = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cm_openai_mock_' . bin2hex(random_bytes(5)) . '.php';
+    $mockLog = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cm_openai_mock_' . bin2hex(random_bytes(5)) . '.log';
+    register_shutdown_function(static function () use ($mockRouter, $mockLog): void {
+        @unlink($mockRouter);
+        @unlink($mockLog);
+    });
+
+    $mockLogLiteral = var_export($mockLog, true);
+    $mockCode = "<?php\n\$mockLogPath = {$mockLogLiteral};\n" . <<<'PHP'
+$raw = file_get_contents('php://input') ?: '';
+$req = json_decode($raw, true);
+$auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+file_put_contents($mockLogPath, json_encode([
+    'uri' => $_SERVER['REQUEST_URI'] ?? '',
+    'auth' => $auth,
+    'model' => $req['model'] ?? null,
+    'has_rf' => isset($req['response_format']),
+    'part_types' => array_map(static fn($p) => $p['type'] ?? null, $req['messages'][0]['content'] ?? []),
+]) . "\n", FILE_APPEND);
+
+if ($auth !== 'Bearer test-unified-key') {
+    http_response_code(401);
+    echo json_encode(['error' => ['message' => 'Invalid key']]);
+    exit;
+}
+$model = $req['model'] ?? '';
+if ($model === 'qwen/qwen3-vl-overloaded') {
+    http_response_code(429);
+    echo json_encode(['error' => ['message' => 'Rate limited']]);
+    exit;
+}
+if ($model === 'meta-llama/llama-4-scout' && isset($req['response_format'])) {
+    http_response_code(400);
+    echo json_encode(['error' => ['message' => 'response_format json_object not supported']]);
+    exit;
+}
+
+header('Content-Type: application/json');
+header('x-routed-via: openrouter/llama-4-scout');
+echo json_encode([
+    'id' => 'chatcmpl-mock',
+    'model' => $model,
+    'choices' => [[
+        'message' => [
+            'role' => 'assistant',
+            'content' => json_encode([
+                'classe' => '4 BINF',
+                'giorni' => [[
+                    'giorno' => 'lunedi',
+                    'lezioni' => [[
+                        'ora' => 1,
+                        'inizio' => '08:00',
+                        'fine' => '09:48',
+                        'materia' => 'INFORMATICA',
+                        'docenti' => ['Rossi'],
+                        'aula' => 'B 010',
+                    ]],
+                ]],
+            ]),
+        ],
+    ]],
+]);
+PHP;
+    file_put_contents($mockRouter, $mockCode);
+
+    $cmd = [PHP_BINARY, '-S', "127.0.0.1:{$mockPort}", $mockRouter];
+    $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+    $mockProc = proc_open($cmd, $descriptors, $pipes);
+    $ready = false;
+    for ($i = 0; $i < 25; $i++) {
+        usleep(100_000);
+        $conn = @fsockopen('127.0.0.1', $mockPort, $en, $es, 0.2);
+        if (is_resource($conn)) {
+            fclose($conn);
+            $ready = true;
+            break;
+        }
+    }
+
+    if ($ready && is_resource($mockProc)) {
+        $cmConfig['ocr_provider'] = 'openai';
+        $cmConfig['ocr_api_base_url'] = "http://127.0.0.1:{$mockPort}/v1";
+        $cmConfig['ocr_api_key'] = 'test-unified-key';
+        $cmConfig['ocr_main_model'] = 'qwen/qwen3-vl-overloaded';
+        $cmConfig['ocr_fallback_models'] = ['meta-llama/llama-4-scout'];
+
+        $uOpenAi = get_or_create_user('S_OPENAI_MOCK');
+        $fakePng = "\x89PNG\r\n\x1a\n" . str_repeat('A', 64);
+        $openAiRes = TimetableOcr::scanFromInput((int) $uOpenAi['id'], [
+            'bytes' => $fakePng,
+            'mime_type' => 'image/png',
+            'target_class' => '4 BINF',
+        ]);
+
+        assert_true(($openAiRes['success'] ?? false) === true, 'OpenAI/FreeLLMAPI scanFromInput success');
+        assert_same('openrouter/llama-4-scout', $openAiRes['meta']['model_used'] ?? null, 'OpenAI/FreeLLMAPI cattura header x-routed-via');
+        assert_same('Lunedì', $openAiRes['timetable']['giorni'][0]['giorno'] ?? null, 'OpenAI/FreeLLMAPI normalizza giorno');
+        assert_same(2, count($openAiRes['timetable']['giorni'][0]['lezioni'] ?? []), 'OpenAI/FreeLLMAPI splitta blocco 2h');
+
+        $mockLines = array_values(array_filter(explode("\n", (string) @file_get_contents($mockLog))));
+        assert_same(3, count($mockLines), 'OpenAI/FreeLLMAPI failover 429 + retry senza response_format');
+        $lastReq = json_decode($mockLines[2] ?? '{}', true);
+        assert_same('/v1/chat/completions', $lastReq['uri'] ?? null, 'OpenAI/FreeLLMAPI endpoint /v1/chat/completions');
+        assert_same('Bearer test-unified-key', $lastReq['auth'] ?? null, 'OpenAI/FreeLLMAPI header Bearer unificato');
+        assert_same(false, $lastReq['has_rf'] ?? true, 'OpenAI/FreeLLMAPI rimuove response_format al retry 400');
+        assert_same(['text', 'image_url'], $lastReq['part_types'] ?? [], 'OpenAI/FreeLLMAPI invia image_url base64');
+
+        proc_terminate($mockProc);
+        proc_close($mockProc);
+    } else {
+        $failed++;
+        echo "[FAIL] Impossibile avviare mock server OpenAI locale\n";
+    }
+    $cmConfig = $origConfig;
+}
+
+// 10. E2E reale Gemini Vision API (opzionale con --e2e)
 $runE2e = in_array('--e2e', $argv ?? [], true);
 if ($runE2e) {
     $sampleImg = 'd:\\Antigravity\\OrarioScuola\\scripts\\.cache\\latest_4_BINF.png';
