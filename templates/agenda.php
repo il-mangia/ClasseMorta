@@ -8,6 +8,21 @@ ob_start();
 [x-cloak] { display: none !important; }
 .note-box { background-color: #e5e7eb; }
 @media (prefers-color-scheme: dark) { .note-box { background-color: #111827; } }
+
+.glow-blue {
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+}
+.glow-amber {
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+}
+.modal-divider-blue {
+  background: linear-gradient(90deg, #3b82f6 0%, #3b82f6 100%);
+  height: 2px;
+}
+.modal-divider-amber {
+  background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 100%);
+  height: 2px;
+}
 </style>
 
 <?php
@@ -134,7 +149,8 @@ ob_start();
                 <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-500 rounded-full transition-colors hover:bg-red-900 dark:hover:bg-red-800">
                     <i class="fas fa-times text-sm"></i>
                 </button>
-                <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <hr x-cloak class="w-[280px] h-0.5 border-0 mb-4 ml-4 mr-2" :class="modalDividerClass">
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
                 <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
                     <p><strong>Data pubblicazione</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
@@ -274,10 +290,12 @@ function agendaPage() {
             if (isHomework) {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #f59e0b !important; border-right-color: #f59e0b !important; border-top-color: #f59e0b !important;';
                 this.modalBannerClass = 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-800 dark:text-amber-200';
+                this.modalDividerClass = 'modal-divider-amber glow-amber';
                 this.modalBannerText = 'Compito';
             } else {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important; box-shadow: 0 0 12px #3b82f6;';
                 this.modalBannerClass = 'bg-blue-100 dark:bg-blue-900/40 border-blue-500 text-blue-900 dark:text-blue-100';
+                this.modalDividerClass = 'modal-divider-blue glow-blue';
                 this.modalBannerText = 'Annotazione docente';
             }
 
