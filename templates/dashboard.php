@@ -188,7 +188,7 @@ ob_start();
 
             <!-- Right Column: To-Do List (Extra Feature) -->
             <div class="lg:col-span-1">
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 h-full flex flex-col overflow-hidden" x-data="todoApp()">
+                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 h-full flex flex-col overflow-hidden" x-data="todoApp(<?php echo db_sql_enabled() ? 'false' : 'true'; ?>)">
                     <!-- Header -->
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-4">
                         <div class="flex items-center gap-2">
@@ -199,7 +199,7 @@ ob_start();
                             </div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">To-Do List</h3>
                         </div>
-                        <button type="button" @click="showAddForm = !showAddForm" class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition-colors">+ Aggiungi</button>
+                        <button type="button" x-show="!disabled" @click="showAddForm = !showAddForm" class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition-colors">+ Aggiungi</button>
                     </div>
 
                     <!-- Add Todo Form -->
@@ -281,12 +281,17 @@ ob_start();
                                 </div>
                             </template>
 
-                            <div x-show="filteredTodos.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
+                            <div x-show="filteredTodos.length === 0 && !disabled" class="text-center py-8 text-slate-500 dark:text-slate-400">
                                 <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                 </svg>
                                 <p>Nessuna attività</p>
                                 <p class="text-sm">Clicca "Aggiungi attività" per iniziare</p>
+                            </div>
+
+                            <div x-show="disabled" class="text-center py-8 text-slate-500 dark:text-slate-400">
+                                <p>To-Do List disabilitata</p>
+                                <p class="text-sm">Configura le credenziali SQL in <code>config.php</code> per attivarla.</p>
                             </div>
 
                             <div x-show="loading" class="flex-1 flex items-center justify-center">
@@ -413,10 +418,10 @@ function dashboard() {
         async loadStats() {
             try {
                 const [grades, homework, agenda, notices] = await Promise.all([
-                    fetch('/api/classeviva/grades', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
-                    fetch('/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
-                    fetch('/api/classeviva/agenda', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
-                    fetch('/api/classeviva/noticeboard', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/grades', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/agenda', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/noticeboard', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
                 ]);
 
                 this.stats.grades_count = Array.isArray(grades) ? grades.length : 0;
@@ -433,8 +438,8 @@ function dashboard() {
         async loadRecent() {
             try {
                 const [grades, homework] = await Promise.all([
-                    fetch('/api/classeviva/grades', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
-                    fetch('/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/grades', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
+                    fetch(CM_BASE + '/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
                 ]);
                 this.grades = (Array.isArray(grades) ? grades : []).slice(0, 5);
                 this.homework = (Array.isArray(homework) ? homework : [])
@@ -502,17 +507,18 @@ function dashboard() {
         },
 
         async logout() {
-            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = '/login';
+            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = CM_BASE + '/login';
         }
     }
 }
 
-function todoApp() {
+function todoApp(disabled = false) {
     return {
         todos: [],
         filter: 'all',
         loading: true,
+        disabled,
         showAddForm: false,
         newTodo: { title: '', priority: 0, due_date: '' },
 
@@ -523,13 +529,14 @@ function todoApp() {
         },
 
         async init() {
+            if (this.disabled) { this.loading = false; return; }
             await this.loadTodos();
         },
 
         async loadTodos() {
             this.loading = true;
             try {
-                const response = await fetch('/api/todos', { credentials: 'include' });
+                const response = await fetch(CM_BASE + '/api/todos', { credentials: 'include' });
                 const data = response.ok ? await response.json() : [];
                 this.todos = Array.isArray(data) ? data : [];
             } catch (e) {
@@ -546,7 +553,7 @@ function todoApp() {
             const payload = { title: title, priority: Number(this.newTodo.priority) || 0 };
             if (this.newTodo.due_date) payload.due_date = this.newTodo.due_date;
             try {
-                const response = await fetch('/api/todos', {
+                const response = await fetch(CM_BASE + '/api/todos', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -563,7 +570,7 @@ function todoApp() {
 
         async toggleTodo(id, completed) {
             try {
-                const response = await fetch('/api/todos/' + id, {
+                const response = await fetch(CM_BASE + '/api/todos/' + id, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -581,7 +588,7 @@ function todoApp() {
 
         async deleteTodo(id) {
             try {
-                const response = await fetch('/api/todos/' + id, { method: 'DELETE', credentials: 'include' });
+                const response = await fetch(CM_BASE + '/api/todos/' + id, { method: 'DELETE', credentials: 'include' });
                 if (!response.ok) throw new Error('Impossibile eliminare l\'attività');
                 this.todos = this.todos.filter(t => t.id !== id);
             } catch (e) {

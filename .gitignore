@@ -1,6 +1,3 @@
-# Configurazione locale con segreti (credenziali SQL incluse)
-config.local.php
-
 # Database locali temporanei
 *.db
 *.sqlite

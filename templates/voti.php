@@ -283,7 +283,7 @@ function votiPage() {
         async loadGrades() {
             this.loading = true;
             try {
-                const response = await fetch('/api/classeviva/grades', { credentials: 'include' });
+                const response = await fetch(CM_BASE + '/api/classeviva/grades', { credentials: 'include' });
                 this.grades = await response.json();
 
                 this.calculateStats();
@@ -564,8 +564,8 @@ function votiPage() {
         },
 
         async logout() {
-            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = '/login';
+            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = CM_BASE + '/login';
         }
     }
 }

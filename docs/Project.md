@@ -92,9 +92,9 @@ Vedi [API.md](API.md) per l'elenco completo. Le pagine riservate e tutte le rout
 ## 6. Dati e sicurezza
 
 Le credenziali ClasseViva non vengono salvate: vengono usate per il login e poi la
-sessione remota è rappresentata dal cookie PHPSESSID conservato lato server. I segreti
-di configurazione, comprese le future credenziali SQL, risiedono in `config.local.php`
-(gitignored); il progetto non usa file `.env`.
+sessione remota è rappresentata dal cookie PHPSESSID conservato lato server. `config.php`
+è tracciato da Git con le chiavi `db_*` null (To-Do List disabilitata); le credenziali
+SQL si compilano sul server, fuori dalla repo. Il progetto non usa file `.env`.
 
 Le risposte dinamiche usano `Cache-Control: no-store`; le pagine HTML applicano una CSP
 con nonce. Vedi [SECURITY.md](SECURITY.md).
@@ -102,7 +102,7 @@ con nonce. Vedi [SECURITY.md](SECURITY.md).
 ## 7. Installazione
 
 Vedi [INSTALL.md](INSTALL.md). In sintesi:
-`php -S 127.0.0.1:5000 -t . router.php`. Per gli override crea `config.local.php`.
+`php -S 127.0.0.1:5000 -t . router.php`. Per gli override compila l'array in `config.php`.
 
 ## 8. Stato dello sviluppo
 

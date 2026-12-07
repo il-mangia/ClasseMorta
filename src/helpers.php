@@ -16,16 +16,41 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Base path dell'app (es. '' in root, '/classemorta' in sottocartella).
+ * Derivato da SCRIPT_NAME: su Apache con rewrite SCRIPT_NAME è il file fisico
+ * (es. /classemorta/index.php), quindi la cartella di installazione si ricava da solo.
+ * Override: 'base_path' in config.php (es. '/classemorta').
+ */
+function cm_base_path(): string
+{
+    static $base = null;
+    if ($base === null) {
+        $base = (string) cm_config('base_path', '');
+        if ($base === '') {
+            // La cartella di installazione = la directory dello script fisico.
+            // In root SCRIPT_NAME è /index.php -> base '' (root).
+            // In sottocartella è /ClasseMorta/index.php -> '/ClasseMorta'.
+            $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+            $dir = str_replace('\\', '/', rtrim(dirname($script), '/\\'));
+            if ($dir !== '' && $dir !== '.') {
+                $base = $dir;
+            }
+        }
+    }
+    return rtrim($base, '/');
+}
+
 /** Percorso asset all'interno della cartella pubblica. */
 function asset(string $filename): string
 {
-    return '/static/' . ltrim($filename, '/');
+    return cm_base_path() . '/static/' . ltrim($filename, '/');
 }
 
 /** URL assoluto (interno all'app). */
 function url(string $path = '/'): string
 {
-    return '/' . ltrim($path, '/');
+    return cm_base_path() . '/' . ltrim($path, '/');
 }
 
 /** Costruisce l'URL della pagina Lezioni con i filtri specificati. */

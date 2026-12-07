@@ -25,6 +25,11 @@ final class Routes
         if ($path !== '/' && str_ends_with($path, '/')) {
             $path = rtrim($path, '/');
         }
+        // In sottocartella REQUEST_URI contiene il prefisso di installazione: lo strip.
+        $base = cm_base_path();
+        if ($base !== '' && str_starts_with($path, $base)) {
+            $path = substr($path, strlen($base)) ?: '/';
+        }
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
         security_headers(cm_nonce(), false);
@@ -341,6 +346,15 @@ final class Routes
             $client->login();
             get_or_create_user($username);
 
+            // Al primo login l'utente si ottiene la sua tabella to-do SQL.
+            if (db_sql_enabled()) {
+                try {
+                    sql_todo_ensure_table((string) $client->sessionData()['uid']);
+                } catch (PDOException $e) {
+                    error_log('[ClasseMorta] Login: tabella to-do SQL ' . $e->getMessage());
+                }
+            }
+
             $remember = in_array($data['remember'] ?? false, [true, 'true', 'on', '1'], true);
             $lifetime = $remember ? (int) cm_config('remember_ttl', 604800) : (int) cm_config('session_ttl', 28800);
             $token = db_session_create($username, $client->sessionData(), $lifetime);
@@ -380,40 +394,87 @@ final class Routes
         json_response(['success' => true]);
     }
 
+    /** UID ClasseViva dell'utente loggato (chiave della tabella `{uid}_todo`). */
+    private static function todo_uid(): string
+    {
+        $session = current_session();
+        $uid = (string) ($session['cv_uid'] ?? '');
+        if ($uid === '') {
+            json_error('Sessione senza profilo ClasseViva', 401);
+        }
+        return $uid;
+    }
+
+    /** La to-do è attiva solo con database SQL configurato in config.php. */
+    private static function require_todo_sql(): void
+    {
+        if (!db_sql_enabled()) {
+            json_error('To-Do List disabilitata: database SQL non configurato', 409);
+        }
+    }
+
+    private static function todo_uid_or_disabled(): ?string
+    {
+        if (!db_sql_enabled()) {
+            return null;
+        }
+        return self::todo_uid();
+    }
+
     private static function api_get_todos(): void
     {
-        $username = (string) current_username();
-        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
-        $stmt->execute([$username]);
-        $userId = $stmt->fetchColumn();
-        if ($userId === false) {
+        $uid = self::todo_uid_or_disabled();
+        if ($uid === null) {
             json_response([]);
         }
-        $completedParam = query_param('completed');
-        $completed = $completedParam === null ? null : strtolower((string) $completedParam) === 'true';
-        json_response(get_todos((int) $userId, $completed));
+        try {
+            $completedParam = query_param('completed');
+            $completed = $completedParam === null ? null : strtolower((string) $completedParam) === 'true';
+            json_response(sql_get_todos($uid, $completed));
+        } catch (DatabaseUnavailable $e) {
+            json_error('Database SQL non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
+        }
     }
 
     private static function api_create_todo(): void
     {
+        self::require_todo_sql();
+        $uid = self::todo_uid();
         $data = validated_todo(request_body(), true);
         if ($data === null) {
             json_error('Dati To-Do non validi', 400);
         }
-        $user = get_or_create_user((string) current_username());
-        $todo = create_todo((int) $user['id'], $data);
-        unset($todo['completed_at']);
-        json_response($todo);
+        try {
+            json_response(sql_create_todo($uid, $data));
+        } catch (DatabaseUnavailable $e) {
+            json_error('Database SQL non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
+        }
     }
 
     private static function api_update_todo(int $id): void
     {
+        self::require_todo_sql();
+        $uid = self::todo_uid();
         $data = validated_todo(request_body());
         if ($data === null) {
             json_error('Dati To-Do non validi', 400);
         }
-        $user = get_or_create_user((string) current_username());
-        $todo = update_todo($id, (int) $user['id'], $data);
+        try {
+            $todo = sql_update_todo($uid, $id, $data);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Database SQL non disponibile', 503);
+            return;
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
+            return;
+        }
         if ($todo === null) {
             json_error('To-Do non trovato', 404);
         }
@@ -422,8 +483,19 @@ final class Routes
 
     private static function api_delete_todo(int $id): void
     {
-        $user = get_or_create_user((string) current_username());
-        if (!delete_todo($id, (int) $user['id'])) {
+        self::require_todo_sql();
+        $uid = self::todo_uid();
+        try {
+            $deleted = sql_delete_todo($uid, $id);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Database SQL non disponibile', 503);
+            return;
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
+            return;
+        }
+        if (!$deleted) {
             json_error('To-Do non trovato', 404);
         }
         json_response(['success' => true]);

@@ -141,7 +141,7 @@ function loginForm() {
                 formData.append('password', this.form.password);
                 formData.append('remember', String(this.form.remember));
 
-                const response = await fetch('/api/auth/login', {
+                const response = await fetch(CM_BASE + '/api/auth/login', {
                     method: 'POST',
                     body: formData,
                     credentials: 'include'
@@ -154,7 +154,7 @@ function loginForm() {
                 }
 
                 // Login riuscito - redirect alla dashboard
-                window.location.href = '/dashboard';
+                window.location.href = CM_BASE + '/dashboard';
             } catch (err) {
                 this.error = err.message;
             } finally {

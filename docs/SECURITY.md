@@ -35,7 +35,8 @@ strettamente necessari (utente, attività, sessione).
 
 ## Configurazione e segreti
 
-Tutti i valori sensibili (in particolare le credenziali del database SQL esterno) vanno
-in `config.local.php`, che è ignorato da Git. Il progetto non usa file `.env`. Nessuna
-password o token deve essere committato: se accade, va rimosso dalla history prima del
-push.
+Tutti i valori sensibili (in particolare le credenziali del database SQL esterno) si
+compilano nelle chiavi `db_*` di `config.php`, sul server, fuori dalla repo: il file è
+tracciato da Git con le `db_*` null e nessun altro segreto. Il progetto non usa file
+`.env`. Nessuna password o token deve essere committato: se accade, va rimosso dalla
+history prima del push.

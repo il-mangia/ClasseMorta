@@ -83,6 +83,7 @@ le singole firme.
 
 ## Persistence
 
-La persistenza è attualmente SQLite locale. È prevista la migrazione a un database SQL
-esterno con credenziali configurate in `config.local.php` (non tracciato); dettagli in
-[DATABASE.md](DATABASE.md).
+La persistenza è SQLite locale per sessioni e throttling del login. La To-Do List usa
+un database SQL esterno (MySQL) con una tabella `{uid}_todo` per utente, attivato
+compilando le chiavi `db_*` in `config.php` sul server (fuori dalla repo); finché
+restano null la To-Do resta disabilitata. Dettagli in [DATABASE.md](DATABASE.md).

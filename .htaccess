@@ -1,15 +1,27 @@
-# ClasseMorta PHP — da mettere nella root pubblica del dominio.
+# ClasseMorta PHP — funziona in root o in qualsiasi sottocartella.
+# Senza RewriteBase: i rewrite interni si risolvono rispetto alla cartella in
+# cui sta questo file (Apache), così http://dominio/ e http://dominio/sottocartella/
+# funzionano entrambi senza modifiche.
 DirectoryIndex index.php
 Options -Indexes
 
 RewriteEngine On
-RewriteBase /
 
-# Impedisce l'accesso diretto a codice e dati
+# Impedisce l'accesso diretto a codice, dati e file di configurazione
 RewriteRule ^(src|data)/ - [F,L]
-RewriteRule ^(composer\.json|\.env.*|README\.md)$ - [F,L]
+RewriteRule ^(config\.local\.php|config\.php|composer\.json|\.env.*)$ - [F,L]
 
 # Tutto ciò che non è un file reale passa dal front controller
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
+
+# Blocco in profondità (anche per host dove il prefisso non è coperto dal rewrite sopra):
+<FilesMatch "^(config\.local\.php|config\.php|composer\.json|\.env|\.env\..*)$">
+    Require all denied
+</FilesMatch>
+
+# File di sviluppo locale: mai servito in produzione
+<Files "router.php">
+    Require all denied
+</Files>

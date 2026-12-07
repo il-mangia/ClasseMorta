@@ -55,7 +55,7 @@ ClasseMorta is an independent, non-official client for ClasseViva and is current
 
 The following security principles apply:
 
-- ClasseViva credentials and SQL database credentials must not be committed to the repository; use the gitignored `config.local.php` for local overrides. No `.env` files are used.
+- ClasseViva credentials and SQL database credentials must not be committed to the repository. `config.php` is tracked with safe defaults (the `db_*` keys are null); real SQL credentials are filled in on the server, outside the repository. No `.env` files are used.
 - Passwords and sensitive authentication data must not be exposed in application logs.
 - Local databases and downloaded files must be protected.
 - The application must not bypass ClasseViva permissions or access restrictions.

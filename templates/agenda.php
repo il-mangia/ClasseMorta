@@ -223,9 +223,9 @@ function agendaPage() {
             this.loading = true;
             this.error = null;
             try {
-                const response = await fetch(`/api/classeviva/calendar?month=${this.month}`, { credentials: 'include' });
+                const response = await fetch(`${CM_BASE}/api/classeviva/calendar?month=${this.month}`, { credentials: 'include' });
                 if (!response.ok) {
-                    if (response.status === 401) { window.location.href = '/login'; return; }
+                    if (response.status === 401) { window.location.href = CM_BASE + '/login'; return; }
                     throw new Error('Errore nel caricamento del calendario');
                 }
                 const data = await response.json();
@@ -285,8 +285,8 @@ function agendaPage() {
         },
 
         async logout() {
-            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = '/login';
+            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = CM_BASE + '/login';
         },
     };
 }

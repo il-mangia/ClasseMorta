@@ -33,6 +33,7 @@ $username = $username ?? '';
     <?= $head ?>
 </head>
 <body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
     <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
@@ -87,8 +88,8 @@ $username = $username ?? '';
                 username: '',
                 init() { this.username = this.$el.dataset.username || ''; },
                 async logout() {
-                    const response = await fetch('/api/auth/logout', { method: 'POST' });
-                    if (response.ok || response.status === 401) window.location.assign('/login');
+                    const response = await fetch(CM_BASE + '/api/auth/logout', { method: 'POST' });
+                    if (response.ok || response.status === 401) window.location.assign(CM_BASE + '/login');
                 }
             };
         }

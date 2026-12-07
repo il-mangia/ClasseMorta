@@ -87,7 +87,7 @@ function bacheca() {
 
         async loadStats() {
             try {
-                const notices = await fetch('/api/classeviva/noticeboard', { credentials: 'include' }).then(r => r.json()).catch(() => []);
+                const notices = await fetch(CM_BASE + '/api/classeviva/noticeboard', { credentials: 'include' }).then(r => r.json()).catch(() => []);
                 this.total_list = notices;
                 this.unread_list = notices.filter(n => !n.read);
                 this.unread_notices = this.unread_list.length;
@@ -98,7 +98,7 @@ function bacheca() {
         },
 
         downloadNotice(id, evtCode = 'CF') {
-            window.location.href = `/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+            window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
         },
 
         async openNotice(notice) {
@@ -111,7 +111,7 @@ function bacheca() {
 
         async markAsRead(id, evtCode = 'CF') {
             try {
-                const response = await fetch('/api/classeviva/noticeboard/read', {
+                const response = await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notice_id: id, evt_code: evtCode })
@@ -129,8 +129,8 @@ function bacheca() {
         },
 
         async logout() {
-            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = '/login';
+            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = CM_BASE + '/login';
         }
     }
 }

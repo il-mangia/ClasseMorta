@@ -86,8 +86,8 @@ ClasseMorta/
 ├── docs/                  # documentazione tecnica
 └── README.md
 
-`config.local.php` (non tracciato) è il file opzionale per gli override di configurazione,
-incluse le future credenziali SQL.
+Le chiavi `db_*` di `config.php` (nulle di default) vanno compilate sul server con le
+credenziali SQL per attivare la To-Do List; il file è tracciato da Git senza segreti.
 ```
 
 ## 🚀 Installazione
@@ -100,12 +100,26 @@ php -S 127.0.0.1:5000 -t . router.php
 ```
 
 Non serve creare file di configurazione per il test locale: i valori predefiniti di
-`config.php` funzionano in HTTP. Per HTTPS/produzione crea `config.local.php` con gli
+`config.php` funzionano in HTTP. Per HTTPS/produzione compila in `config.php` gli
 override necessari (vedi [docs/INSTALL.md](docs/INSTALL.md)).
 
-Apri `http://127.0.0.1:5000/login`. Per il deploy su un dominio PHP, carica il
-contenuto di questa cartella nella root pubblica: `.htaccess` indirizza le richieste
-a `index.php`. La cartella `data/` deve essere scrivibile dal server.
+Apri `http://127.0.0.1:5000/login`.
+
+### Deploy su hosting PHP condiviso (anydomain, root o sottocartella)
+
+1. Carica **tutto il contenuto di questa cartella** nella root pubblica del dominio
+   (`public_html/`/`htdocs/`), oppure dentro una **sottocartella**: non serve
+   modificare nessuna configurazione, gli URL vengono rilevati da soli.
+2. La cartella `data/` deve essere scrivibile dall'utente web (permessi standard
+   dell'hosting): il database SQLite `classemorta.db` viene creato alla prima
+   richiesta, senza importare tabelle.
+3. Requisiti: PHP **8.2+** con `curl`, `json`, `openssl`, `pdo_sqlite`
+   (`mbstring` facoltativa). Nessun processo persistente né privilegi di
+   amministrazione: tutto gira su richieste HTTP normali.
+4. In HTTPS, imposta in `config.php`
+   `['session_secure' => true, 'public_origin' => 'https://ildominio.it']`.
+
+Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 
 Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -137,8 +151,9 @@ Vedi [docs/API.md](docs/API.md).
 
 Sessioni lato server con cookie opaco `HttpOnly`/`SameSite=Lax`, verifica dell'origine
 sulle richieste di scrittura, throttling del login, header di sicurezza e CSP con nonce.
-Le credenziali ClasseViva non vengono salvate su disco. I segreti di configurazione
-vanno in `config.local.php`, ignorato da Git. Vedi [docs/SECURITY.md](docs/SECURITY.md).
+Le credenziali ClasseViva non vengono salvate su disco. `config.php` è tracciato con
+valori sicuri; le credenziali SQL si compilano su `db_*` sul server, fuori dalla repo.
+Vedi [docs/SECURITY.md](docs/SECURITY.md).
 
 ## 🗺 Roadmap
 

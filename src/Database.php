@@ -223,7 +223,7 @@ function todo_to_array(array $row): array
         'id' => (int) $row['id'],
         'title' => $row['title'],
         'description' => $row['description'],
-        'completed' => (bool) $row['completed'],
+        'completed' => (int) $row['completed'] === 1,
         'priority' => (int) $row['priority'],
         'due_date' => $row['due_date'],
         'source' => $row['source'],
@@ -233,84 +233,156 @@ function todo_to_array(array $row): array
     ];
 }
 
-function get_todos(int $userId, ?bool $completed = null): array
+/* --- To-Do List sul database SQL: una tabella {uid}_todo per utente --- */
+
+/** La to-do funziona solo se le credenziali SQL sono configurate in config.php. */
+function db_sql_enabled(): bool
 {
-    $sql = 'SELECT * FROM todo_items WHERE user_id = ?';
-    $params = [$userId];
+    return !empty(cm_config('db_name'))
+        && !empty(cm_config('db_user'))
+        && !empty(cm_config('db_host'))
+        && extension_loaded('pdo_mysql');
+}
+
+function db_sql(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+    if (!db_sql_enabled()) {
+        throw new DatabaseUnavailable('Database SQL non configurato');
+    }
+    $dsn = sprintf(
+        'mysql:host=%s;port=%d;dbname=%s;charset=%s',
+        cm_config('db_host'),
+        (int) cm_config('db_port', 3306),
+        cm_config('db_name'),
+        cm_config('db_charset', 'utf8mb4')
+    );
+    $pdo = new PDO($dsn, cm_config('db_user'), (string) cm_config('db_password'), [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    return $pdo;
+}
+
+/** Nome tabella per-utente `{uid}_todo`; l'uid di ClasseViva è numerico (validato). */
+function sql_todo_table(string $uid): string
+{
+    if (!ctype_digit($uid) || $uid === '') {
+        throw new RuntimeException('UID ClasseViva non valido');
+    }
+    return $uid . '_todo';
+}
+
+/** Crea la tabella to-do dell'utente se non esiste: chiamata al login. */
+function sql_todo_ensure_table(string $uid): void
+{
+    $table = sql_todo_table($uid);
+    db_sql()->exec("CREATE TABLE IF NOT EXISTS `$table` (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(500) NOT NULL,
+        description TEXT,
+        completed TINYINT(1) NOT NULL DEFAULT 0,
+        priority TINYINT NOT NULL DEFAULT 0,
+        due_date DATE,
+        source VARCHAR(50) NOT NULL DEFAULT 'manual',
+        source_id VARCHAR(100),
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        completed_at DATETIME
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+function sql_get_todos(string $uid, ?bool $completed = null): array
+{
+    $table = sql_todo_table($uid);
+    $params = [];
+    $sql = 'SELECT * FROM `' . $table . '`';
     if ($completed !== null) {
-        $sql .= ' AND completed = ?';
+        $sql .= ' WHERE completed = ?';
         $params[] = $completed ? 1 : 0;
     }
-    // nullslast: le scadenze nulle vengono dopo le date esistenti.
+    // Nullslast: le scadenze nulle vengono dopo le date esistenti.
     $sql .= ' ORDER BY priority DESC, due_date IS NULL ASC, due_date ASC, created_at DESC';
-    $stmt = db()->prepare($sql);
+    $stmt = db_sql()->prepare($sql);
     $stmt->execute($params);
     return array_map('todo_to_array', $stmt->fetchAll());
 }
 
-function create_todo(int $userId, array $data): array
+function sql_create_todo(string $uid, array $data): array
 {
+    $table = sql_todo_table($uid);
     $now = cm_datetime();
-    $stmt = db()->prepare(
-        'INSERT INTO todo_items
-         (user_id, title, description, completed, priority, due_date, source, source_id, created_at, updated_at, completed_at)
-         VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, NULL)'
+    $stmt = db_sql()->prepare(
+        'INSERT INTO `' . $table . '`
+         (title, description, completed, priority, due_date, source, source_id, created_at, updated_at, completed_at)
+         VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, NULL)'
     );
     $stmt->execute([
-        $userId,
         $data['title'],
         $data['description'] ?? null,
         $data['priority'] ?? 0,
-        $data['due_date'] ?? null,
+        ($data['due_date'] ?? '') !== '' ? substr((string) $data['due_date'], 0, 10) : null,
         $data['source'] ?? 'manual',
         $data['source_id'] ?? null,
         $now,
         $now,
     ]);
-    $id = (int) db()->lastInsertId();
-    $stmt = db()->prepare('SELECT * FROM todo_items WHERE id = ? LIMIT 1');
+    $id = (int) db_sql()->lastInsertId();
+    $stmt = db_sql()->prepare('SELECT * FROM `' . $table . '` WHERE id = ? LIMIT 1');
     $stmt->execute([$id]);
     return todo_to_array($stmt->fetch());
 }
 
-function update_todo(int $id, int $userId, array $data): ?array
+function sql_update_todo(string $uid, int $id, array $data): ?array
 {
-    $pdo = db();
-    $stmt = $pdo->prepare('SELECT * FROM todo_items WHERE id = ? AND user_id = ? LIMIT 1');
-    $stmt->execute([$id, $userId]);
+    $table = sql_todo_table($uid);
+    $pdo = db_sql();
+    $stmt = $pdo->prepare('SELECT * FROM `' . $table . '` WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
     $row = $stmt->fetch();
     if (!$row) {
         return null;
     }
     $fields = [];
     $params = [];
-    foreach (['title', 'description', 'priority', 'due_date'] as $field) {
+    foreach (['title', 'description', 'priority'] as $field) {
         if (array_key_exists($field, $data)) {
             $fields[] = $field . ' = ?';
             $params[] = $data[$field];
         }
     }
+    if (array_key_exists('due_date', $data)) {
+        $fields[] = 'due_date = ?';
+        $value = (string) $data['due_date'];
+        $params[] = $value !== '' ? substr($value, 0, 10) : null;
+    }
     if (array_key_exists('completed', $data)) {
         $fields[] = 'completed = ?';
         $params[] = $data['completed'] ? 1 : 0;
         $fields[] = 'completed_at = ?';
-        $params[] = $data['completed'] ? ($row['completed_at'] ?? cm_datetime()) : null;
+        $params[] = $data['completed'] ? (string) $row['completed_at'] : null;
+        if ((string) $row['completed_at'] === '') {
+            $params[count($params) - 1] = cm_datetime();
+        }
     }
     $fields[] = 'updated_at = ?';
     $params[] = cm_datetime();
     $params[] = $id;
-    $params[] = $userId;
-    $stmt = $pdo->prepare('UPDATE todo_items SET ' . implode(', ', $fields) . ' WHERE id = ? AND user_id = ?');
+    $stmt = $pdo->prepare('UPDATE `' . $table . '` SET ' . implode(', ', $fields) . ' WHERE id = ?');
     $stmt->execute($params);
-    $stmt = $pdo->prepare('SELECT * FROM todo_items WHERE id = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT * FROM `' . $table . '` WHERE id = ? LIMIT 1');
     $stmt->execute([$id]);
     return todo_to_array($stmt->fetch());
 }
 
-function delete_todo(int $id, int $userId): bool
+function sql_delete_todo(string $uid, int $id): bool
 {
-    $stmt = db()->prepare('DELETE FROM todo_items WHERE id = ? AND user_id = ?');
-    $stmt->execute([$id, $userId]);
+    $table = sql_todo_table($uid);
+    $stmt = db_sql()->prepare('DELETE FROM `' . $table . '` WHERE id = ?');
+    $stmt->execute([$id]);
     return $stmt->rowCount() > 0;
 }
 

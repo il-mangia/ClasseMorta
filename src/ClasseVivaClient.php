@@ -130,8 +130,14 @@ class ClasseVivaClient
             $options[CURLOPT_CUSTOMREQUEST] = $method;
         }
         curl_setopt_array($ch, $options);
-        if ($this->cookie !== null) {
-            curl_setopt($ch, CURLOPT_COOKIELIST, "web.spaggiari.eu\tFALSE\t/\tTRUE\t0\tPHPSESSID\t" . $this->cookie);
+        if ($this->cookie !== null && $this->cookie !== '') {
+            // Le righe salvate hanno già il formato della cookie jar di curl
+            // (domain\t...name\tvalue): si riiniettano così come sono.
+            foreach (explode("\n", $this->cookie) as $line) {
+                if ($line !== '') {
+                    curl_setopt($ch, CURLOPT_COOKIELIST, $line);
+                }
+            }
         }
 
         $body = curl_exec($ch);
@@ -143,14 +149,21 @@ class ClasseVivaClient
         if ($body === false) {
             throw new ApiException('Errore di comunicazione con ClasseViva: cURL ' . $errorCode);
         }
+        // Riporto tutti i cookie del dominio (non solo PHPSESSID): la protezione
+        // bot emette cookie aggiuntivi (es. HttpOnly) senza i quali whoami dà 401.
+        // Le righe restano nel formato cookie-jar di curl, anche con il prefisso
+        // #HttpOnly_, che CURLOPT_COOKIELIST accetta alla riiniezione.
         $this->cookie = null;
-        foreach ($cookies ?: [] as $cookie) {
-            $parts = explode("\t", $cookie, 7);
-            $domain = ltrim(str_replace('#HttpOnly_', '', $parts[0]), '.');
-            if (count($parts) === 7 && in_array($domain, ['web.spaggiari.eu', 'spaggiari.eu'], true) && $parts[5] === 'PHPSESSID') {
-                $this->cookie = $parts[6];
-                break;
+        $lines = [];
+        foreach ($cookies ?: [] as $line) {
+            $domainField = str_starts_with($line, '#HttpOnly_') ? substr($line, 10) : $line;
+            $parts = explode("\t", $domainField, 7);
+            if (count($parts) === 7 && in_array($parts[0], ['web.spaggiari.eu', '.web.spaggiari.eu', 'spaggiari.eu', '.spaggiari.eu'], true)) {
+                $lines[] = $line;
             }
+        }
+        if ($lines !== []) {
+            $this->cookie = implode("\n", $lines);
         }
         $decoded = null;
         if (!$binary) {
