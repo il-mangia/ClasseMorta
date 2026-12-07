@@ -201,9 +201,12 @@ PROMPT;
     }
 
     /**
-     * Valida un URL remoto contro SSRF: solo http/https e mai IP privati, loopback o riservati.
+     * Valida un URL remoto contro SSRF: solo http/https, mai IP privati/loopback/riservati,
+     * e restituisce gli IP pubblici risolti + voci CURLOPT_RESOLVE per prevenire DNS rebinding (TOCTOU).
+     *
+     * @return array{host: string, port: int, ips: list<string>, resolve_entries: list<string>}
      */
-    public static function validateRemoteUrl(string $url): void
+    public static function validateRemoteUrl(string $url): array
     {
         $url = trim($url);
         if ($url === '' || strlen($url) > 2048) {
@@ -225,6 +228,11 @@ PROMPT;
             throw new TimetableOcrException('Credenziali nell\'URL non consentite.', 400);
         }
 
+        $port = isset($parts['port']) ? (int) $parts['port'] : ($scheme === 'https' ? 443 : 80);
+        if ($port < 1 || $port > 65535) {
+            throw new TimetableOcrException('Porta nell\'URL non valida.', 400);
+        }
+
         $hostLower = strtolower($host);
         if ($hostLower === 'localhost' || str_ends_with($hostLower, '.localhost') || str_ends_with($hostLower, '.local')) {
             throw new TimetableOcrException('URL verso host locali non consentito.', 403);
@@ -235,18 +243,32 @@ PROMPT;
             if (!self::isPublicIp($host)) {
                 throw new TimetableOcrException('URL verso indirizzi IP privati o riservati non consentito.', 403);
             }
-            return;
+            return [
+                'host' => $host,
+                'port' => $port,
+                'ips' => [$host],
+                'resolve_entries' => [],
+            ];
         }
 
         $ips = self::resolvePublicIps($host);
         if ($ips === []) {
             throw new TimetableOcrException('Impossibile risolvere l\'host dell\'URL specificato.', 400);
         }
+        $formattedIps = [];
         foreach ($ips as $ip) {
             if (!self::isPublicIp($ip)) {
                 throw new TimetableOcrException('L\'URL risolve verso un indirizzo IP privato o riservato.', 403);
             }
+            $formattedIps[] = str_contains($ip, ':') ? "[{$ip}]" : $ip;
         }
+
+        return [
+            'host' => $host,
+            'port' => $port,
+            'ips' => $ips,
+            'resolve_entries' => ["{$host}:{$port}:" . implode(',', $formattedIps)],
+        ];
     }
 
     private static function isPublicIp(string $ip): bool
@@ -281,7 +303,7 @@ PROMPT;
 
     /**
      * Scarica un file remoto con gestione manuale dei redirect (max 3 hop, validati contro SSRF),
-     * limite dimensione 10 MB e retry su errori HTTP transitori.
+     * pinning DNS via CURLOPT_RESOLVE per ogni hop, limite 10 MB e retry su errori transitori.
      *
      * @return array{bytes: string, mime_type: string, hash: string}
      */
@@ -296,8 +318,8 @@ PROMPT;
         $verifySsl = (bool) cm_config('verify_ssl', true);
 
         for ($hop = 0; $hop <= $maxRedirects; $hop++) {
-            self::validateRemoteUrl($currentUrl);
-            $resp = self::curlFetchWithRetry($currentUrl, $deadlineTs, $verifySsl);
+            $resolved = self::validateRemoteUrl($currentUrl);
+            $resp = self::curlFetchWithRetry($currentUrl, $deadlineTs, $verifySsl, $resolved['resolve_entries']);
 
             $status = $resp['status'];
             if ($status >= 300 && $status < 400 && $resp['location'] !== '') {
@@ -309,10 +331,8 @@ PROMPT;
             }
 
             if ($status < 200 || $status >= 300) {
-                throw new TimetableOcrException(
-                    "Impossibile scaricare il file dall'URL specificato (HTTP {$status}).",
-                    400
-                );
+                error_log("[ClasseMorta][TimetableOcr] Download URL fallito con HTTP {$status}");
+                throw new TimetableOcrException("Impossibile scaricare il file dall'URL specificato.", 400);
             }
 
             $bytes = $resp['body'];
@@ -327,9 +347,16 @@ PROMPT;
         throw new TimetableOcrException('Download dell\'orario non completato.', 400);
     }
 
-    /** @return array{status: int, body: string, content_type: ?string, location: string} */
-    private static function curlFetchWithRetry(string $url, float $deadlineTs, bool $verifySsl): array
-    {
+    /**
+     * @param list<string> $resolveEntries
+     * @return array{status: int, body: string, content_type: ?string, location: string}
+     */
+    private static function curlFetchWithRetry(
+        string $url,
+        float $deadlineTs,
+        bool $verifySsl,
+        array $resolveEntries = []
+    ): array {
         $maxAttempts = 3;
         $lastErr = 'Richiesta HTTP fallita';
 
@@ -345,7 +372,7 @@ PROMPT;
             $tooLarge = false;
 
             $ch = curl_init($url);
-            curl_setopt_array($ch, [
+            $options = [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
@@ -379,16 +406,26 @@ PROMPT;
                     }
                     return 0;
                 },
-            ]);
+            ];
+            if ($resolveEntries !== []) {
+                $options[CURLOPT_RESOLVE] = $resolveEntries;
+            }
+            curl_setopt_array($ch, $options);
 
             $body = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $primaryIp = (string) curl_getinfo($ch, CURLINFO_PRIMARY_IP);
             $errno = curl_errno($ch);
             $error = curl_error($ch);
             curl_close($ch);
 
             if ($tooLarge) {
                 throw new TimetableOcrException('Il file remoto supera il limite massimo di 10 MB.', 400);
+            }
+
+            if ($body !== false && $primaryIp !== '' && !self::isPublicIp($primaryIp)) {
+                error_log("[ClasseMorta][TimetableOcr] Bloccata connessione verso IP non pubblico: {$primaryIp}");
+                throw new TimetableOcrException('Connessione verso indirizzo IP non consentito bloccata.', 403);
             }
 
             if ($body !== false && ($status < 400 || !in_array($status, self::TRANSIENT_HTTP_STATUS, true) || $attempt === $maxAttempts)) {
@@ -412,7 +449,8 @@ PROMPT;
             }
         }
 
-        throw new TimetableOcrException("Download dell'orario non riuscito: {$lastErr}", 502);
+        error_log('[ClasseMorta][TimetableOcr] Download URL non riuscito: ' . $lastErr);
+        throw new TimetableOcrException("Download dell'orario non riuscito.", 502);
     }
 
     private static function resolveRedirectUrl(string $baseUrl, string $location): string
@@ -438,35 +476,82 @@ PROMPT;
 
     /* ---------------- Routing Provider Vision (Gemini / OpenAI-compatible FreeLLMAPI) ---------------- */
 
+    private static function resolveOpenAiBaseUrl(): string
+    {
+        $candidates = [
+            cm_config('frellmapi_link', ''),
+            cm_config('freellmapi_link', ''),
+            cm_config('ocr_api_base_url', ''),
+            getenv('FRELLMAPI_LINK') ?: '',
+            getenv('FREELLMAPI_LINK') ?: '',
+            getenv('OCR_API_BASE_URL') ?: '',
+            getenv('FREELMM_BASE_URL') ?: '',
+            getenv('FREELLM_BASE_URL') ?: '',
+        ];
+        foreach ($candidates as $val) {
+            $trimmed = trim((string) $val);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+        return '';
+    }
+
+    private static function resolveOpenAiApiKey(?string $override = null): string
+    {
+        $candidates = [
+            $override ?? '',
+            cm_config('frellmapi_api_key', ''),
+            cm_config('freellmapi_api_key', ''),
+            cm_config('ocr_api_key', ''),
+            getenv('FRELLMAPI_API_KEY') ?: '',
+            getenv('FREELLMAPI_API_KEY') ?: '',
+            getenv('OCR_API_KEY') ?: '',
+            getenv('FREELLM_API_KEY') ?: '',
+        ];
+        foreach ($candidates as $val) {
+            $trimmed = trim((string) $val);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+        return '';
+    }
+
     /**
      * Determina il provider OCR attivo: 'openai' (FreeLLMAPI / OpenAI-compatible) oppure 'gemini'.
      */
     public static function resolveProvider(): string
     {
         $configured = cm_lowercase(trim((string) (cm_config('ocr_provider', '') ?: (getenv('OCR_PROVIDER') ?: 'auto'))));
-        if (in_array($configured, ['openai', 'openai-compatible', 'freellmapi', 'freellm'], true)) {
+        if (in_array($configured, ['openai', 'openai-compatible', 'freellmapi', 'frellmapi', 'freellm'], true)) {
             return 'openai';
         }
         if ($configured === 'gemini') {
             return 'gemini';
         }
 
-        $baseUrl = trim((string) (
-            cm_config('ocr_api_base_url', '')
-            ?: (getenv('OCR_API_BASE_URL') ?: (getenv('FREELMM_BASE_URL') ?: (getenv('FREELLM_BASE_URL') ?: '')))
-        ));
-        return $baseUrl !== '' ? 'openai' : 'gemini';
+        return self::resolveOpenAiBaseUrl() !== '' ? 'openai' : 'gemini';
     }
 
-    /** Normalizza l'endpoint OpenAI Chat Completions a partire dal base URL. */
+    /** Normalizza l'endpoint OpenAI Chat Completions a partire dal base URL (anche senza schema). */
     public static function buildOpenAiEndpoint(string $baseUrl): string
     {
         $trimmed = rtrim(trim($baseUrl), '/');
         if ($trimmed === '') {
             throw new TimetableOcrException(
-                'URL API OpenAI/FreeLLMAPI non configurato (impostare ocr_api_base_url in config.php).',
+                'URL API FreeLLMAPI/OpenAI non configurato (impostare frellmapi_link in config.php).',
                 503
             );
+        }
+        if (preg_match('#^[a-zA-Z][a-zA-Z0-9+.-]*://#', $trimmed) !== 1) {
+            $hostPart = explode('/', ltrim($trimmed, '/'))[0];
+            $hostOnly = strtolower(trim((string) preg_replace('/:\d+$/', '', $hostPart), '[]'));
+            $isLocal = $hostOnly === 'localhost'
+                || str_ends_with($hostOnly, '.localhost')
+                || str_ends_with($hostOnly, '.local')
+                || (filter_var($hostOnly, FILTER_VALIDATE_IP) !== false && !self::isPublicIp($hostOnly));
+            $trimmed = ($isLocal ? 'http://' : 'https://') . $trimmed;
         }
         $parts = parse_url($trimmed);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
@@ -516,17 +601,10 @@ PROMPT;
             throw new TimetableOcrException('Estensione curl non disponibile sul server.', 503);
         }
 
-        $baseUrl = (string) (
-            cm_config('ocr_api_base_url', '')
-            ?: (getenv('OCR_API_BASE_URL') ?: (getenv('FREELMM_BASE_URL') ?: (getenv('FREELLM_BASE_URL') ?: '')))
-        );
+        $baseUrl = self::resolveOpenAiBaseUrl();
         $endpoint = self::buildOpenAiEndpoint($baseUrl);
 
-        $apiKey = trim((string) (
-            $apiKeyOverride
-            ?: cm_config('ocr_api_key', '')
-            ?: (getenv('OCR_API_KEY') ?: (getenv('FREELLM_API_KEY') ?: ''))
-        ));
+        $apiKey = self::resolveOpenAiApiKey($apiKeyOverride);
 
         $deadline = $deadlineTs ?? (microtime(true) + 55.0);
         $mainModel = (string) (cm_config('ocr_main_model', '') ?: (getenv('OCR_MAIN_MODEL') ?: 'auto'));

@@ -142,8 +142,19 @@ assert_throws(static fn() => TimetableOcr::validateRemoteUrl('http://10.0.0.1/in
 assert_throws(static fn() => TimetableOcr::validateRemoteUrl('http://192.168.1.1/router'), TimetableOcrException::class, 'block 192.168.1.1');
 assert_throws(static fn() => TimetableOcr::validateRemoteUrl('http://169.254.169.254/latest/meta-data/'), TimetableOcrException::class, 'block metadata IP');
 assert_throws(static fn() => TimetableOcr::validateRemoteUrl('file:///etc/passwd'), TimetableOcrException::class, 'block file:// scheme');
-TimetableOcr::validateRemoteUrl('https://example.com/orario.pdf');
-assert_true(true, 'allow public https://example.com/orario.pdf');
+$resolvedExample = TimetableOcr::validateRemoteUrl('https://example.com/orario.pdf');
+assert_same('example.com', $resolvedExample['host'], 'validateRemoteUrl host');
+assert_same(443, $resolvedExample['port'], 'validateRemoteUrl porta default 443');
+assert_true(count($resolvedExample['ips']) >= 1, 'validateRemoteUrl risolve almeno 1 IP pubblico');
+assert_true(str_starts_with($resolvedExample['resolve_entries'][0] ?? '', 'example.com:443:'), 'validateRemoteUrl costruisce entry CURLOPT_RESOLVE 443');
+
+$resolvedCustomPort = TimetableOcr::validateRemoteUrl('http://example.com:8080/orario.png');
+assert_same(8080, $resolvedCustomPort['port'], 'validateRemoteUrl porta esplicita 8080');
+assert_true(str_starts_with($resolvedCustomPort['resolve_entries'][0] ?? '', 'example.com:8080:'), 'validateRemoteUrl costruisce entry CURLOPT_RESOLVE 8080');
+
+$resolvedLiteral = TimetableOcr::validateRemoteUrl('https://8.8.8.8/orario.png');
+assert_same(['8.8.8.8'], $resolvedLiteral['ips'], 'validateRemoteUrl IP pubblico letterale');
+assert_same([], $resolvedLiteral['resolve_entries'], 'validateRemoteUrl IP letterale non necessita CURLOPT_RESOLVE');
 
 // 6. nextWeeklyScanAfter (lunedì 06:00 Europe/Rome)
 $rome = new DateTimeZone('Europe/Rome');
@@ -188,13 +199,19 @@ $origConfig = $cmConfig;
 assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider default auto senza base_url -> gemini');
 $cmConfig['ocr_api_base_url'] = 'http://127.0.0.1:3001/v1';
 assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider auto con ocr_api_base_url -> openai');
+$cmConfig = $origConfig;
+$cmConfig['frellmapi_link'] = '127.0.0.1/v1';
+$cmConfig['frellmapi_api_key'] = 'test-key';
+assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider auto con frellmapi_link -> openai');
 $cmConfig['ocr_provider'] = 'gemini';
 assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider override esplicito gemini');
-$cmConfig['ocr_provider'] = 'freellmapi';
-assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider alias freellmapi -> openai');
+$cmConfig['ocr_provider'] = 'frellmapi';
+assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider alias frellmapi -> openai');
 $cmConfig = $origConfig;
 
 assert_same('http://localhost:3001/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('http://localhost:3001/v1'), 'buildOpenAiEndpoint aggiunge /chat/completions');
+assert_same('http://127.0.0.1/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('127.0.0.1/v1'), 'buildOpenAiEndpoint aggiunge http:// per IP locale senza schema');
+assert_same('https://freellm.example.org/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('freellm.example.org/v1'), 'buildOpenAiEndpoint aggiunge https:// per host pubblico senza schema');
 assert_same('http://localhost:3001/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('http://localhost:3001/v1/'), 'buildOpenAiEndpoint rimuove slash finale');
 assert_same('https://proxy.example/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('https://proxy.example/v1/chat/completions'), 'buildOpenAiEndpoint preserva /chat/completions');
 assert_throws(static fn() => TimetableOcr::buildOpenAiEndpoint('ftp://invalid.host/v1'), TimetableOcrException::class, 'buildOpenAiEndpoint blocca schema non http/https');
@@ -318,6 +335,22 @@ PHP;
         assert_same('Bearer test-unified-key', $lastReq['auth'] ?? null, 'OpenAI/FreeLLMAPI header Bearer unificato');
         assert_same(false, $lastReq['has_rf'] ?? true, 'OpenAI/FreeLLMAPI rimuove response_format al retry 400');
         assert_same(['text', 'image_url'], $lastReq['part_types'] ?? [], 'OpenAI/FreeLLMAPI invia image_url base64');
+
+        // Secondo test con le chiavi esatte di Alessandro (frellmapi_link + frellmapi_api_key + default model auto)
+        $cmConfig = $origConfig;
+        $cmConfig['frellmapi_link'] = "127.0.0.1:{$mockPort}/v1";
+        $cmConfig['frellmapi_api_key'] = 'test-unified-key';
+        $uAle = get_or_create_user('S_ALESSANDRO_KEYS');
+        $fakePng2 = "\x89PNG\r\n\x1a\n" . str_repeat('B', 64);
+        $aleRes = TimetableOcr::scanFromInput((int) $uAle['id'], [
+            'bytes' => $fakePng2,
+            'mime_type' => 'image/png',
+            'target_class' => '4 BINF',
+        ]);
+        assert_true(($aleRes['success'] ?? false) === true, 'FreeLLMAPI con frellmapi_link + frellmapi_api_key (default auto)');
+        $mockLines2 = array_values(array_filter(explode("\n", (string) @file_get_contents($mockLog))));
+        $lastAleReq = json_decode($mockLines2[count($mockLines2) - 1] ?? '{}', true);
+        assert_same('auto', $lastAleReq['model'] ?? null, 'FreeLLMAPI usa modello default auto');
 
         proc_terminate($mockProc);
         proc_close($mockProc);
