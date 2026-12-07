@@ -14,26 +14,24 @@ Aggiungi le chiavi nel `config.php` sul server (fuori dal repository Git).
 
 ### Opzione A — FreeLLMAPI / Proxy OpenAI-style (consigliata con host e chiave unificata)
 
-Con `ocr_provider => 'auto'` (default), basta impostare `ocr_api_base_url` perché il modulo usi automaticamente FreeLLMAPI:
+Con `ocr_provider => 'auto'` (default), basta impostare `frellmapi_link` e `frellmapi_api_key` perché il modulo usi automaticamente FreeLLMAPI con il modello `auto`:
 
 ```php
 // --- OCR Orario (FreeLLMAPI / OpenAI-compatible) ---
-'ocr_provider' => 'auto', // 'auto', 'openai' (freellmapi) oppure 'gemini'
-'ocr_api_base_url' => 'https://tuo-host-freellmapi/v1',
-'ocr_api_key' => 'LA_TUA_CHIAVE_UNIFICATA_FREELMAPI',
-'ocr_main_model' => 'auto', // es. nome del profilo vision chain su FreeLLMAPI oppure ID modello specifico
-'ocr_fallback_models' => [
-    'qwen/qwen3-vl-235b-a22b-instruct:free',
-    'meta-llama/llama-4-scout-17b-16e-instruct',
-],
-'timetable_cache_ttl_days' => 7, // 7 = scadenza automatica al lunedì alle 06:00 Europe/Rome
+'frellmapi_link' => 'HOSTFREELLMAPI', // es. 'https://tuo-host/v1' oppure '127.0.0.1/v1'
+'frellmapi_api_key' => 'LA_TUA_CHIAVE',
+// Opzionali:
+// 'ocr_provider' => 'auto',        // 'auto', 'openai' (freellmapi) oppure 'gemini'
+// 'ocr_main_model' => 'auto',      // default 'auto' (usa il routing automatico FreeLLMAPI)
+// 'ocr_fallback_models' => [],
+'timetable_cache_ttl_days' => 7,    // 7 = scadenza automatica al lunedì alle 06:00 Europe/Rome
 ```
 
-> Sono supportate anche le variabili d'ambiente equivalenti: `OCR_PROVIDER`, `OCR_API_BASE_URL` / `FREELLM_BASE_URL`, `OCR_API_KEY` / `FREELLM_API_KEY`, `OCR_MAIN_MODEL`.
+> Sono supportati anche gli alias `freellmapi_link` / `freellmapi_api_key`, `ocr_api_base_url` / `ocr_api_key`, e le variabili d'ambiente `FRELLMAPI_LINK`, `FRELLMAPI_API_KEY`, `OCR_PROVIDER`, `OCR_API_BASE_URL`, `OCR_API_KEY`, `OCR_MAIN_MODEL`.
 
 ### Opzione B — Gemini Vision API diretta
 
-Se `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'gemini'`), usa l'endpoint diretto di Google:
+Se `frellmapi_link` / `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'gemini'`), usa l'endpoint diretto di Google:
 
 ```php
 // --- OCR Orario (Gemini Vision API nativa) ---
