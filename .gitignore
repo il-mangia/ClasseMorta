@@ -26,3 +26,14 @@ Thumbs.db
 # Dipendenze frontend (gli asset compilati sono già in static/)
 node_modules/
 package-lock.json
+
+# Ide
+.vscode
+.idea
+
+# AI
+.mcp.json
+.claude
+
+# Files Privati
+featuresGraficheDaApplicare.txt
