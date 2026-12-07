@@ -124,8 +124,28 @@ ob_start();
                                         <template x-for="hw in (day.homework || []).slice(0, 2)" :key="'hw-' + (hw.id || hw.title)">
                                             <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate cursor-pointer hover:opacity-80"
                                                  :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
-                                                 x-text="'\u270F ' + hw.title"
-                                                 @click="openModal(hw, 'homework')"></div>
+                                                 @click="openModal(hw, 'homework')">
+                                                <svg xmlns="http://www.w3.org" viewBox="0 0 128 128" width="16" height="16" class="inline-block mr-1 -top-0.5">
+                                                  <g transform="rotate(45 64 64)">
+                                                    <!-- Gomma rosa -->
+                                                    <rect x="48" y="8" width="32" height="18" rx="6" fill="#FF7AA2" stroke="#2D2D2D" stroke-width="4" />
+                                                    <!-- Ghiera metallica -->
+                                                    <rect x="48" y="24" width="32" height="12" fill="#D0D7DE" stroke="#2D2D2D" stroke-width="4" />
+                                                    <line x1="56" y1="26" x2="56" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <line x1="64" y1="26" x2="64" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <line x1="72" y1="26" x2="72" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <!-- Corpo giallo -->
+                                                    <rect x="48" y="36" width="32" height="54" fill="#FFD43B" stroke="#2D2D2D" stroke-width="4" />
+                                                    <line x1="58" y1="38" x2="58" y2="88" stroke="#F59F00" stroke-width="3" />
+                                                    <line x1="70" y1="38" x2="70" y2="88" stroke="#FFE066" stroke-width="3" />
+                                                    <!-- Punta in legno -->
+                                                    <polygon points="48,90 80,90 64,120" fill="#F3C68F" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round" />
+                                                    <!-- Mina -->
+                                                    <polygon points="59,110 69,110 64,120" fill="#2D2D2D" />
+                                                  </g>
+                                                </svg>
+                                                <span x-text="hw.title"></span>
+                                            </div>
                                         </template>
                                         <div x-show="(day.homework || []).length > 2" class="text-[10px] text-amber-600 dark:text-amber-400"
                                              x-text="'+' + (day.homework.length - 2) + ' compiti'"></div>
