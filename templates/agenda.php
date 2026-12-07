@@ -138,15 +138,15 @@ ob_start();
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
                 <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
                     <p><strong>Data pubblicazione</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
-                    <p x-show="modalIsTask" x-cloak>Data scadenza: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
+                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
                 </div>
                 <div class="mb-4 p-2 rounded border-l-2 w-fit inline-block" :class="modalBannerClass" x-text="modalBannerText"></div>
                 <!-- Punto 3: Note (riquadro con testo) -->
                 <div class="mb-4">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wider">Note:</p>
+                    <p class="text-xs font-bold text-gray-600 dark:text-white mb-1"><strong>Note:</strong></p>
                     <div class="p-3 note-box rounded-lg border border-neutral-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line" x-text="modalDescription"></div>
                 </div>
-                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4">Docente: <span x-text="modalAuthor"></span></p>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
             </div>
         </div>
     </main>
