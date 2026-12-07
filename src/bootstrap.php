@@ -15,6 +15,7 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/ClasseVivaClient.php';
 require_once __DIR__ . '/Session.php';
+require_once __DIR__ . '/TimetableOcr.php';
 require_once __DIR__ . '/Routes.php';
 
 cm_nonce(random_token(18));
