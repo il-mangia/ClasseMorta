@@ -43,6 +43,8 @@ $config = [
     'base_path' => null,
     'trust_proxy' => false,
     'libretto_web_url' => 'https://web.spaggiari.eu/',
+    // Abilita le motivazioni solo dopo aver verificato chi può prestare il consenso.
+    'absence_details_enabled' => false,
     'verify_ssl' => true,
     'login_window' => 300,
     'login_max_source' => 20,
