@@ -260,17 +260,28 @@ function db_sql(): PDO
         cm_config('db_name'),
         cm_config('db_charset', 'utf8mb4')
     );
-    $pdo = new PDO($dsn, cm_config('db_user'), (string) cm_config('db_password'), [
+    $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    ];
+    // TLS obbligatorio (Enzonic): verifica il certificato con il CA bundle configurato
+    // oppure quello di OpenSSL. La CA è un path locale, mai un dato di rete.
+    $ca = cm_config('db_ssl_ca');
+    if ($ca === null) {
+        $ca = ini_get('openssl.cafile');
+    }
+    if (!empty($ca)) {
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+    }
+    $pdo = new PDO($dsn, cm_config('db_user'), (string) cm_config('db_password'), $options);
     return $pdo;
 }
 
-/** Nome tabella per-utente `{uid}_todo`; l'uid di ClasseViva è numerico (validato). */
+/** Nome tabella per-utente `{ident}_todo`; l'ident ClasseViva è alfanumerico (es. S11160298X). */
 function sql_todo_table(string $uid): string
 {
-    if (!ctype_digit($uid) || $uid === '') {
+    // Alfanumerico+underscore: nome di colonna sicuro, niente backtick/iniezione.
+    if (!preg_match('/^[A-Za-z0-9_]{1,50}$/', $uid)) {
         throw new RuntimeException('UID ClasseViva non valido');
     }
     return $uid . '_todo';
