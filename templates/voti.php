@@ -201,19 +201,38 @@ ob_start();
                                     <i :class="trendClass(grade)" :title="trendLabel(grade)" aria-hidden="true"></i>
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <!-- Easter egg ClasseMorta: la bara per i voti sotto il 5 -->
+                                    <span
+                                        class="tomb-egg"
+                                        x-show="isFailing(grade.value)"
+                                        x-cloak
+                                        :title="`Qui giace ${grade.value} in ${grade.subject || 'una materia'} — RIP`"
+                                        aria-label="Easter egg ClasseMorta: voto insufficiente"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 200" class="inline-block h-8 w-auto" aria-hidden="true">
+                                        <!-- Parete superiore -->
+                                        <polygon points="56,34 94,34 114,18 60,18" fill="#3d3d3d" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Fiancata sinistra (visibile grazie alla svasatura) -->
+                                        <polygon points="60,18 34,72 56,184 56,174 38,76 56,34" fill="#232323" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Fiancata destra superiore -->
+                                        <polygon points="94,34 112,76 138,72 114,18" fill="#1c1c1c" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Fiancata destra inferiore -->
+                                        <polygon points="112,76 94,174 114,184 138,72" fill="#121212" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Parete inferiore (base) -->
+                                        <polygon points="56,174 94,174 114,184 56,184" fill="#0d0d0d" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Coperchio frontale (inclinato verso sinistra) -->
+                                        <polygon points="56,34 94,34 112,76 94,174 56,174 38,76" fill="#2e2e2e" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+                                        <!-- Cornice interna del coperchio -->
+                                        <polygon points="60,41 90,41 105,76 90,167 60,167 45,76" fill="none" stroke="#484848" stroke-width="2" stroke-linejoin="round"/>
+                                        <!-- Croce sul coperchio -->
+                                        <path d="M75,60 V114 M59,79 H91" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                    </span>
                                     <span
                                         class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
                                         :class="getGradeColorClass(grade.value)"
                                         x-text="grade.value"
                                     ></span>
-                                    <!-- Easter egg ClasseMorta: la tomba per i voti sotto il 6 -->
-                                    <span
-                                        class="tomb-egg"
-                                        x-show="isFailing(grade.value)"
-                                        x-cloak
-                                        :title="`Qui giace ${grade.value} in ${grade.subject || 'una materia'} — RIP 💀`"
-                                        aria-label="Easter egg ClasseMorta: voto insufficiente"
-                                    >🪦</span>
                                 </td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 max-w-xs truncate" x-text="grade.description || '—'" title="" :title="grade.description || '—'"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.period || '—'"></td>
@@ -244,10 +263,9 @@ ob_start();
     .dark .grade-value-red    { color:#f87171; }
     .dark .grade-value-orange { color:#fb923c; }
     .dark .grade-value-green  { color:#4ade80; }
-    /* Easter egg: la tomba per voti sotto il 6 */
+    /* Easter egg: la bara per voti ≤ 5 */
     .tomb-egg {
-        margin-left: 0.35rem;
-        font-size: 0.75rem;
+        margin-right: 0.35rem;
         opacity: 0;
         transition: opacity 0.3s ease;
     }
@@ -556,7 +574,8 @@ function votiPage() {
 
         isFailing(value) {
             const num = parseFloat(value);
-            return !isNaN(num) && num < 6;
+            // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
+            return !isNaN(num) && num <= 5;
         },
 
         async loadProfile() {
