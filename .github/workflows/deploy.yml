@@ -21,4 +21,16 @@ jobs:
           localroot: .
           remoteroot: ${{ secrets.FTP_SERVER_DIR }}
           delete: 'false'
-          ignore: '.git,.git/*,.github,.github/*,.deployignore,config.example.php,SECURITY.md,README.md,LICENSE,.gitignore,tests,tests/*'
+          # v4 usa 'exclude' (glob), non 'ignore'. Un blocco custom sovrascrive i
+          # default, quindi li ristabiliamo (altrimenti .git/.github salirebbero).
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .gitignore
+            .deployignore
+            config.example.php
+            SECURITY.md
+            README.md
+            LICENSE
+            tests/**
