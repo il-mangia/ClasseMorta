@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Uploada via FTP (solo file tracciati da git, esclusi da .deployignore)
-        uses: SamKirkland/FTP-Deploy-Action@v1.19
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
