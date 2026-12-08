@@ -470,7 +470,6 @@ final class Routes
 
             $client = new ClasseVivaClient($username, $password);
             $client->login();
-            get_or_create_user($username);
 
             // Al primo login l'utente si ottiene la sua tabella to-do SQL.
             if (db_sql_enabled()) {
@@ -823,7 +822,7 @@ final class Routes
     }
 
     /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
-    private static function timetable_user_key(): string|int
+    private static function timetable_user_key(bool $create = false): string|int|null
     {
         $username = current_username();
         if ($username === null || $username === '') {
@@ -837,8 +836,10 @@ final class Routes
             }
             return $key;
         }
-        $user = get_or_create_user($username);
-        return (int) $user['id'];
+        if ($create) {
+            return (int) get_or_create_user($username)['id'];
+        }
+        return find_local_user_id($username);
     }
 
     private static function api_get_timetable(): void
@@ -847,7 +848,7 @@ final class Routes
             $userKey = self::timetable_user_key();
             $refreshParam = strtolower((string) (query_param('refresh', '0') ?? '0'));
             $forceRefresh = in_array($refreshParam, ['1', 'true', 'yes'], true);
-            $result = TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
+            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
             if ($result === null) {
                 json_response([
                     'success' => true,
@@ -879,7 +880,7 @@ final class Routes
     private static function api_scan_timetable(): void
     {
         try {
-            $userKey = self::timetable_user_key();
+            $userKey = self::timetable_user_key(true);
             $input = [];
 
             if (isset($_FILES['file']) && is_array($_FILES['file'])) {
@@ -936,7 +937,7 @@ final class Routes
     {
         try {
             $userKey = self::timetable_user_key();
-            $deleted = TimetableOcr::deleteUserTimetable($userKey);
+            $deleted = $userKey !== null && TimetableOcr::deleteUserTimetable($userKey);
             json_response(['success' => true, 'deleted' => $deleted]);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
@@ -952,7 +953,7 @@ final class Routes
     {
         try {
             $userKey = self::timetable_user_key();
-            $result = TimetableOcr::getOrRefreshUserTimetable($userKey);
+            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey);
             if ($result === null || !isset($result['timetable'])) {
                 json_response(['success' => true, 'has_timetable' => false, 'class' => null, 'timetable' => null]);
                 return;
