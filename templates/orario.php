@@ -130,18 +130,6 @@ ob_start();
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 pb-4">
                 <div>
                     <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Scansiona orario con OCR</h2>
-                    <div class="mt-3 space-y-2 text-sm text-slate-700 dark:text-neutral-200">
-                        <?php if (TimetableOcr::resolveProvider() === 'gemini'): ?>
-                        <p>I minori di 18 anni non devono usare la scansione tramite Gemini. Il documento analizzato può essere inviato a Google.</p>
-                        <?php else: ?>
-                        <p>La scansione può inviare il documento al fornitore OCR configurato. Carica solo documenti destinati a mostrare l’orario scolastico.</p>
-                        <?php endif; ?>
-                        <label class="inline-flex items-center gap-2">
-                            <input type="checkbox" class="rounded" />
-                            <span>Ho letto l’avviso sulla scansione.</span>
-                        </label>
-                        <p><a class="underline" href="<?= e(url('/privacy.html')) ?>">Informativa privacy</a></p>
-                    </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Supporta PNG, JPEG, WebP e PDF (anche fascicoli multi-classe della scuola, max 10 MB).
                     </p>
