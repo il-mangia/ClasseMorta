@@ -754,6 +754,9 @@ final class Routes
             json_error($e->getMessage(), $e->httpStatus);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
         } catch (Throwable $e) {
             internal_error();
         }
@@ -807,6 +810,9 @@ final class Routes
             json_error($e->getMessage(), $e->httpStatus);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
         } catch (Throwable $e) {
             internal_error();
         }
@@ -820,6 +826,9 @@ final class Routes
             json_response(['success' => true, 'deleted' => $deleted]);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
         } catch (Throwable $e) {
             internal_error();
         }
