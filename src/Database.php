@@ -294,7 +294,7 @@ function db_sql(): PDO
     return $pdo;
 }
 
-/** Nome tabella per-utente `{ident}_todo`; l'ident di ClasseViva è alfanumerico (es. S11160298X). */
+/** Nome tabella per-utente `{uid}_todo`; l'uid di ClasseViva è numerico (validato). */
 function sql_todo_table(string $uid): string
 {
     // Alfanumerico+underscore: nome di colonna sicuro, niente backtick/iniezione.
