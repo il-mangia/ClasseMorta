@@ -62,8 +62,19 @@ Body JSON: `title` (obbligatorio, max 500), `description` (max 5000),
 Body JSON con i soli campi da aggiornare: `title`, `description`, `priority`,
 `due_date`, `completed`. `404` se il To-Do non esiste.
 
+### `DELETE /api/todos`
+Elimina tutti i To-Do completati. Response:
+```json
+{"success": true, "deleted": N}
+```
+dove N è il numero di To-Do eliminati.
+
 ### `DELETE /api/todos/<id>`
-`{"success": true}` oppure `404`.
+Elimina un singolo To-Do. Response:
+```json
+{"success": true, "deleted": true}
+```
+oppure `404` se il To-Do non esiste.
 
 ## 4. Dati ClasseViva
 
@@ -109,7 +120,78 @@ Campi opzionali: `target_class` (es. `4 BINF`), `school_code`, `mode` (`extract`
 ### `DELETE /api/timetable`
 Elimina l'orario salvato per l'utente corrente: `{"success": true, "deleted": true}`.
 
-## 6. Health check
+### `GET /api/timetable/class`
+Restituisce informazioni sulla classe e sull'orario salvato per l'utente corrente.
+
+**Response (nessun orario salvato):**
+```json
+{
+  "success": true,
+  "has_timetable": false,
+  "class": null,
+  "timetable": null
+}
+```
+
+**Response (orario salvato):**
+```json
+{
+  "success": true,
+  "has_timetable": true,
+  "class": "4 BINF",
+  "timetable": {...},
+  "cached": true,
+  "meta": {...}
+}
+```
+
+**Note:** Richiede MySQL per leggere le informazioni delle lezioni dalla tabella `timetables`. Se MySQL non è disponibile, l'endpoint restituisce `503`.
+
+## 6. Info Scuola
+
+### `GET /api/school-info`
+Restituisce meccanografico scuola, classe e informazioni studente tramite ClasseViva.
+
+**Response:**
+```json
+{
+  "success": true,
+  "school_code": "PGIT0005",
+  "school_code_raw": "511160298",
+  "class": "4DINF INFORMATICA",
+  "class_id": "2181997",
+  "class_year": "2026",
+  "timetable_image": "https://cspace.spaggiari.eu/pub/PGIT0005/orario/classi/edc0000175p00001s3fffffffffffffff_4_dinf_ac.png",
+  "student": {
+    "id": "11160298",
+    "first_name": "ALESSANDRO",
+    "last_name": "MANGIALARDO",
+    "date_of_birth": "2010-03-08"
+  }
+}
+```
+
+## 7. Immagine Orario
+
+### `GET /api/timetable-image`
+Restituisce l'URL diretto dell'immagine PNG dell'orario scolastico.
+
+**Parametri:**
+- `school_code` (opzionale): Codice meccanografico. Se omesso, viene letto dal profilo ClasseViva
+- `class` (opzionale): Nome classe. Se omesso, viene letto dal profilo ClasseViva
+
+**Response:**
+```json
+{
+  "success": true,
+  "school_code": "PGIT0005",
+  "class": "4DINF INFORMATICA",
+  "class_normalized": "4 DINF",
+  "timetable_image": "https://cspace.spaggiari.eu/pub/PGIT0005/orario/classi/edc0000175p00001s3fffffffffffffff_4_dinf_ac.png"
+}
+```
+
+## 8. Health check
 
 `GET /ping` → `pong`
 
