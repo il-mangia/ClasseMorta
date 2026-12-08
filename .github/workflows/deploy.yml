@@ -19,5 +19,6 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           serverport: ${{ secrets.FTP_PORT }}
           localroot: .
+          remoteroot: ${{ secrets.FTP_SERVER_DIR }}
           delete: 'false'
           ignore: '.git,.git/*,.github,.github/*,.deployignore,config.example.php,SECURITY.md,README.md,LICENSE,.gitignore,tests,tests/*'
