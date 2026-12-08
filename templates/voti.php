@@ -183,9 +183,9 @@ ob_start();
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Data</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Materia</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Andamento</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voto</th>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Andamento</th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voto</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Descrizione</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Periodo</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Docente</th>
@@ -196,11 +196,11 @@ ob_start();
                             <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
-                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
-                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                <td class="px-2 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
+                                <td class="px-2 py-4 text-center whitespace-nowrap">
                                     <i :class="trendClass(grade)" :title="trendLabel(grade)" aria-hidden="true"></i>
                                 </td>
-                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                <td class="px-2 py-4 text-center whitespace-nowrap">
                                     <!-- Easter egg ClasseMorta: la bara per i voti sotto il 5 -->
                                     <span
                                         class="tomb-egg"
@@ -234,7 +234,7 @@ ob_start();
                                         x-text="grade.value"
                                     ></span>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 max-w-xs truncate" x-text="grade.description || '—'" title="" :title="grade.description || '—'"></td>
+                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 cursor-pointer" :class="descriptionExpanded !== grade.id ? 'max-w-xs truncate' : 'max-w-none'" :style="descriptionExpanded === grade.id ? 'white-space: pre-wrap;' : ''" x-text="grade.description || '—'" @click="descriptionExpanded = descriptionExpanded === grade.id ? null : grade.id" :title="grade.description || '—'"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.period || '—'"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.teacher || '—'"></td>
                             </tr>
@@ -271,7 +271,8 @@ ob_start();
     }
     .tomb-egg[x-show] { opacity: 1; }
     [x-cloak] { display: none !important; }
-</style>
+
+    </style>
 
 <script nonce="<?= $nonce ?>">
 function votiPage() {
@@ -292,6 +293,7 @@ function votiPage() {
         filterSubjects: [],
         filterMonths: [],
         filterPeriods: [],
+        descriptionExpanded: null,
 
         async init() {
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
