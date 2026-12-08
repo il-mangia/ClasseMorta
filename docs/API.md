@@ -13,6 +13,7 @@ Le route protette richiedono il cookie `cm_session`; senza sessione le API rispo
 | `/dashboard` | GET | Dashboard | Sì |
 | `/voti` | GET | Voti, medie e recupero | Sì |
 | `/agenda` | GET | Calendario mensile | Sì |
+| `/orario` | GET | Orario scolastico OCR e cache settimanale | Sì |
 | `/bacheca` | GET | Circolari | Sì |
 | `/lezioni` | GET | Lezioni, note, assenze (`?sezione=`, `?mese=`, `?filtro=`, `?pagina=`) | Sì |
 | `/valutazioni`, `/scrutini` | GET | Pagine placeholder | Sì |
@@ -93,7 +94,22 @@ Formati normalizzati dal client PHP:
 Una sessione ClasseViva scaduta restituisce `401 {"detail": "Sessione scaduta"}`;
 errori di comunicazione restituiscono `500`.
 
-## 5. Health check
+## 5. Orario Scolastico (OCR Vision: FreeLLMAPI / Gemini)
+
+Dettagli completi di configurazione (FreeLLMAPI OpenAI-style o Gemini nativo), sicurezza SSRF e cache settimanale in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
+
+### `GET /api/timetable`
+Restituisce l'orario salvato su SQLite per l'utente corrente. Se `source_url` è impostato e la cache settimanale (rinnovo ogni lunedì alle 06:00 `Europe/Rome`) è scaduta, verifica automaticamente l'URL e aggiorna via Gemini solo se l'hash SHA-256 è cambiato.
+Query opzionale `?refresh=1` per forzare il controllo/scansione dall'URL salvato.
+
+### `POST /api/timetable/scan`
+Accetta `multipart/form-data` (campo `file`: PNG, JPEG, WebP o PDF max 10 MB) oppure JSON (`image_base64` + `mime_type` opzionale, oppure `source_url`).
+Campi opzionali: `target_class` (es. `4 BINF`), `school_code`, `mode` (`extract` default o `list_classes`), `force` (`true`/`1` per ignorare la cache SHA-256 settimanale).
+
+### `DELETE /api/timetable`
+Elimina l'orario salvato per l'utente corrente: `{"success": true, "deleted": true}`.
+
+## 6. Health check
 
 `GET /ping` → `pong`
 

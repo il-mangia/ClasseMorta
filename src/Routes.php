@@ -96,6 +96,7 @@ final class Routes
             '/dashboard' => 'dashboard.php',
             '/voti' => 'voti.php',
             '/agenda' => 'agenda.php',
+            '/orario' => 'orario.php',
             '/bacheca' => 'bacheca.php',
             '/valutazioni' => 'valutazioni.php',
             '/scrutini' => 'scrutini.php',
@@ -273,6 +274,21 @@ final class Routes
             }
             if ($method === 'POST') {
                 self::api_create_todo();
+            }
+            json_error('Metodo non consentito', 405);
+        }
+        if ($path === '/api/timetable') {
+            if ($method === 'GET') {
+                self::api_get_timetable();
+            }
+            if ($method === 'DELETE') {
+                self::api_delete_timetable();
+            }
+            json_error('Metodo non consentito', 405);
+        }
+        if ($path === '/api/timetable/scan') {
+            if ($method === 'POST') {
+                self::api_scan_timetable();
             }
             json_error('Metodo non consentito', 405);
         }
@@ -688,6 +704,123 @@ final class Routes
             exit;
         } catch (AuthException $e) {
             json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
+    private static function timetable_user_key(): string|int
+    {
+        $username = current_username();
+        if ($username === null || $username === '') {
+            json_error('Non autenticato', 401);
+        }
+        if (db_sql_enabled()) {
+            $session = current_session();
+            $key = (string) (($session['cv_ident'] ?? '') ?: ($session['cv_uid'] ?? ''));
+            if ($key === '') {
+                json_error('Sessione senza profilo ClasseViva', 401);
+            }
+            return $key;
+        }
+        $user = get_or_create_user($username);
+        return (int) $user['id'];
+    }
+
+    private static function api_get_timetable(): void
+    {
+        try {
+            $userKey = self::timetable_user_key();
+            $refreshParam = strtolower((string) (query_param('refresh', '0') ?? '0'));
+            $forceRefresh = in_array($refreshParam, ['1', 'true', 'yes'], true);
+            $result = TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
+            if ($result === null) {
+                json_response([
+                    'success' => true,
+                    'has_timetable' => false,
+                    'timetable' => null,
+                    'meta' => null,
+                ]);
+            }
+            json_response([
+                'success' => true,
+                'has_timetable' => true,
+                'cached' => (bool) ($result['cached'] ?? true),
+                'timetable' => $result['timetable'],
+                'meta' => $result['meta'],
+                'refresh_warning' => $result['refresh_warning'] ?? null,
+            ]);
+        } catch (TimetableOcrException $e) {
+            json_error($e->getMessage(), $e->httpStatus);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Archivio locale non disponibile', 503);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    private static function api_scan_timetable(): void
+    {
+        try {
+            $userKey = self::timetable_user_key();
+            $input = [];
+
+            if (isset($_FILES['file']) && is_array($_FILES['file'])) {
+                $err = (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE);
+                if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                    json_error('Il file supera la dimensione massima consentita (10 MB).', 400);
+                }
+                if ($err !== UPLOAD_ERR_OK) {
+                    json_error('Errore durante il caricamento del file.', 400);
+                }
+                $tmpPath = (string) ($_FILES['file']['tmp_name'] ?? '');
+                if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+                    json_error('File caricato non valido.', 400);
+                }
+                $bytes = file_get_contents($tmpPath);
+                if ($bytes === false) {
+                    json_error('Impossibile leggere il file caricato.', 400);
+                }
+                $input['bytes'] = $bytes;
+                $input['mime_type'] = $_FILES['file']['type'] ?? null;
+                $input['target_class'] = $_POST['target_class'] ?? null;
+                $input['school_code'] = $_POST['school_code'] ?? null;
+                $input['mode'] = $_POST['mode'] ?? 'extract';
+                $input['force'] = !empty($_POST['force']) && $_POST['force'] !== '0' && $_POST['force'] !== 'false';
+            } else {
+                $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
+                if (str_contains($contentType, 'multipart/form-data') && empty($_POST) && empty($_FILES)) {
+                    json_error('File troppo grande o richiesta multipart non valida (max 10 MB).', 400);
+                }
+                $data = request_body();
+                $input['image_base64'] = $data['image_base64'] ?? null;
+                $input['mime_type'] = $data['mime_type'] ?? null;
+                $input['source_url'] = $data['source_url'] ?? null;
+                $input['target_class'] = $data['target_class'] ?? null;
+                $input['school_code'] = $data['school_code'] ?? null;
+                $input['mode'] = $data['mode'] ?? 'extract';
+                $input['force'] = !empty($data['force']) && $data['force'] !== '0' && $data['force'] !== 'false';
+            }
+
+            json_response(TimetableOcr::scanFromInput($userKey, $input));
+        } catch (TimetableOcrException $e) {
+            json_error($e->getMessage(), $e->httpStatus);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Archivio locale non disponibile', 503);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    private static function api_delete_timetable(): void
+    {
+        try {
+            $userKey = self::timetable_user_key();
+            $deleted = TimetableOcr::deleteUserTimetable($userKey);
+            json_response(['success' => true, 'deleted' => $deleted]);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Archivio locale non disponibile', 503);
         } catch (Throwable $e) {
             internal_error();
         }

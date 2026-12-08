@@ -96,6 +96,23 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (scope, name)
 );
+CREATE TABLE IF NOT EXISTS timetables (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    school_code TEXT,
+    class_name TEXT,
+    source_type TEXT NOT NULL DEFAULT 'upload',
+    source_url TEXT,
+    source_hash TEXT,
+    timetable_json TEXT NOT NULL,
+    model_used TEXT,
+    last_scanned_at TEXT NOT NULL,
+    next_scan_after TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_timetables_user ON timetables(user_id);
+CREATE INDEX IF NOT EXISTS idx_timetables_school_class ON timetables(school_code, class_name);
+CREATE INDEX IF NOT EXISTS idx_timetables_source_hash ON timetables(source_hash);
 SQL);
 }
 
@@ -394,6 +411,122 @@ function sql_delete_todo(string $uid, int $id): bool
     $table = sql_todo_table($uid);
     $stmt = db_sql()->prepare('DELETE FROM `' . $table . '` WHERE id = ?');
     $stmt->execute([$id]);
+    return $stmt->rowCount() > 0;
+}
+
+/* --- Orario scolastico (OCR): tabella `timetables` condivisa, una riga per utente --- */
+
+/** Crea la tabella condivisa `timetables` se non esiste (chiamata on-demand). */
+function sql_timetable_ensure_table(): void
+{
+    db_sql()->exec('CREATE TABLE IF NOT EXISTS `timetables` (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_key VARCHAR(50) NOT NULL,
+        school_code VARCHAR(50),
+        class_name VARCHAR(100),
+        source_type VARCHAR(20) NOT NULL DEFAULT \'upload\',
+        source_url VARCHAR(500),
+        source_hash CHAR(64),
+        timetable_json TEXT NOT NULL,
+        model_used VARCHAR(100),
+        last_scanned_at DATETIME NOT NULL,
+        next_scan_after DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        UNIQUE KEY uk_timetables_user (user_key),
+        KEY idx_timetables_hash (source_hash),
+        KEY idx_timetables_school_class (school_code, class_name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+/** MySQL/MariaDB DATETIME non accetta il separatore ISO `T`: lo normalizza a spazio. */
+function sql_mysql_datetime(string $iso): string
+{
+    return str_replace('T', ' ', $iso);
+}
+
+/** User key per la tabella oraria: stesso pattern della to-do (alphanumerico). */
+function sql_timetable_key(string $key): string
+{
+    if (!preg_match('/^[A-Za-z0-9_]{1,50}$/', $key)) {
+        throw new RuntimeException('User key non valida per la tabella timetables');
+    }
+    return $key;
+}
+
+function sql_get_timetable(string $userKey): ?array
+{
+    sql_timetable_ensure_table();
+    $stmt = db_sql()->prepare('SELECT * FROM `timetables` WHERE user_key = ? LIMIT 1');
+    $stmt->execute([sql_timetable_key($userKey)]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function sql_find_timetable_by_hash(string $hash, ?string $targetClass = null): ?array
+{
+    sql_timetable_ensure_table();
+    $stmt = db_sql()->prepare(
+        'SELECT * FROM `timetables` WHERE source_hash = ? AND next_scan_after > ? ORDER BY last_scanned_at DESC'
+    );
+    $stmt->execute([$hash, sql_mysql_datetime(cm_datetime())]);
+    $rows = $stmt->fetchAll();
+    foreach ($rows as $row) {
+        $stored = strtoupper(preg_replace('/\s+/', '', trim((string) ($row['class_name'] ?? ''))));
+        $wanted = $targetClass === null ? '' : strtoupper(preg_replace('/\s+/', '', trim($targetClass)));
+        if ($wanted === '' || $stored === $wanted) {
+            return $row;
+        }
+    }
+    return null;
+}
+
+function sql_upsert_timetable(string $userKey, array $timetable, array $meta): void
+{
+    sql_timetable_ensure_table();
+    $pdo = db_sql();
+    $now = cm_datetime();
+    $nextScan = (string) ($meta['next_scan_after'] ?? '');
+    $json = json_encode($timetable, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $key = sql_timetable_key($userKey);
+
+    $fields = [
+        'school_code' => $meta['school_code'] ?? null,
+        'class_name' => $meta['class_name'] ?? null,
+        'source_type' => in_array($meta['source_type'] ?? 'upload', ['upload', 'url', 'cache'], true) ? $meta['source_type'] : 'upload',
+        'source_url' => $meta['source_url'] ?? null,
+        'source_hash' => $meta['source_hash'] ?? null,
+        'timetable_json' => $json,
+        'model_used' => $meta['model_used'] ?? null,
+        'last_scanned_at' => sql_mysql_datetime($now),
+        'next_scan_after' => sql_mysql_datetime($nextScan !== '' ? $nextScan : cm_datetime()),
+        'updated_at' => sql_mysql_datetime($now),
+    ];
+    $colNames = array_keys($fields);
+    $cols = implode(', ', array_map(static fn($c) => "`$c`", $colNames));
+    $sets = implode(', ', array_map(static fn($c) => "`$c` = ?", $colNames));
+    $stmt = $pdo->prepare(
+        "INSERT INTO `timetables` (user_key, $cols) VALUES (" . str_repeat('?, ', count($fields)) . '?' . ")
+         ON DUPLICATE KEY UPDATE $sets"
+    );
+    $params = array_merge([$key], array_values($fields), array_values($fields));
+    $stmt->execute($params);
+}
+
+function sql_refresh_timetable_scan(string $userKey, string $nextScan): void
+{
+    sql_timetable_ensure_table();
+    $stmt = db_sql()->prepare(
+        'UPDATE `timetables` SET last_scanned_at = ?, next_scan_after = ?, updated_at = ? WHERE user_key = ?'
+    );
+    $now = sql_mysql_datetime(cm_datetime());
+    $stmt->execute([$now, sql_mysql_datetime($nextScan), $now, sql_timetable_key($userKey)]);
+}
+
+function sql_delete_timetable(string $userKey): bool
+{
+    sql_timetable_ensure_table();
+    $stmt = db_sql()->prepare('DELETE FROM `timetables` WHERE user_key = ?');
+    $stmt->execute([sql_timetable_key($userKey)]);
     return $stmt->rowCount() > 0;
 }
 
