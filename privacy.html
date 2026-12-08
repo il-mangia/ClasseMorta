@@ -38,7 +38,7 @@
             <dl class="facts">
                 <div>
                     <dt>Accesso al registro</dt>
-                    <dd>Il nostro server riceve il nome utente e la password che inserisci e li trasmette a ClasseViva per accedere. Il codice non scrive la password nel database di ClasseMorta. Salva il nome utente del profilo locale, alcuni identificativi e i dati tecnici necessari a mantenere la sessione. ClasseViva restituisce le informazioni che chiedi di consultare, come voti, lezioni, agenda, circolari e note.</dd>
+                    <dd>Il nostro server riceve il nome utente e la password che inserisci e li trasmette a ClasseViva per accedere. Il codice non scrive la password nel database di ClasseMorta. Durante la sessione conserva il nome utente, alcuni identificativi e i dati tecnici necessari a mantenerla. Il login non crea un profilo permanente. Se ci sono dati salvati da una versione precedente, possono restare associati al profilo locale già esistente. ClasseViva restituisce le informazioni che chiedi di consultare, come voti, lezioni, agenda, circolari e note.</dd>
                 </div>
                 <div>
                     <dt>Sicurezza del login</dt>
@@ -46,7 +46,7 @@
                 </div>
                 <div>
                     <dt>Motivazioni delle assenze</dt>
-                    <dd>Quando la funzione è disponibile, puoi scegliere in Assenze di mostrare le motivazioni. Per attivarla, ClasseMorta controlla che risultino almeno 14 anni dalla data di nascita fornita da ClasseViva. Dopo la conferma il server riceve da ClasseViva stato e motivazione per Assenze e usa i dati di presenza in Agenda. La motivazione può rivelare dati sulla salute e non viene salvata nelle tabelle dell’app. Salviamo la scelta per il profilo, la versione dell’avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze. Il Libretto Web resta disponibile.</dd>
+                    <dd>Quando la funzione è disponibile, puoi scegliere in Assenze di mostrare le motivazioni. Per attivarla, ClasseMorta controlla che risultino almeno 14 anni dalla data di nascita fornita da ClasseViva. Dopo la conferma il server riceve da ClasseViva stato e motivazione per Assenze e usa i dati di presenza in Agenda. La motivazione può rivelare dati sulla salute e non viene salvata nelle tabelle dell’app. Salviamo la scelta con un codice derivato dall’utenza, la versione dell’avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze. Il Libretto Web resta disponibile.</dd>
                 </div>
                 <div>
                     <dt>Orario scolastico</dt>
@@ -81,7 +81,7 @@
             <ul>
                 <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con «Ricordami». Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia.</li>
                 <li><strong>Tentativi di accesso.</strong> La finestra predefinita è di 5 minuti. I record scaduti vengono rimossi quando il backend elabora altri tentativi.</li>
-                <li><strong>Profili, log e backup.</strong> Secondo la configurazione comunicata dal team, i log delle richieste alle API sono conservati per tre giorni per gestire eventuali abusi. Il termine si riferisce ai log delle API. Il criterio di cancellazione dei profili locali resta da definire.</li>
+                <li><strong>Profili, log e backup.</strong> Secondo la configurazione comunicata dal team, i log delle richieste alle API sono conservati per tre giorni per gestire eventuali abusi. Il termine si riferisce ai log delle API. Il criterio di cancellazione dei profili locali salvati da versioni precedenti resta da definire.</li>
                 <li><strong>Richieste privacy.</strong> Conserviamo i messaggi fino a 90 giorni dalla chiusura della richiesta. Per documentare come è stata gestita, conserviamo una registrazione essenziale per 12 mesi dalla chiusura. In caso di contestazione, conserviamo le informazioni necessarie fino alla sua definizione.</li>
                 <li><strong>Orario.</strong> L’orario viene aggiornato ogni sette giorni. Se conserviamo una copia dell’orario elaborato, il termine per cancellarla va confermato per l’installazione.</li>
             </ul>
