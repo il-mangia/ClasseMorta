@@ -1263,8 +1263,17 @@ PROMPT;
         return $nextMonday->setTimezone($utc)->format('Y-m-d\TH:i:s');
     }
 
-    public static function getUserTimetable(int $userId): ?array
+    /**
+     * Legge l'orario dell'utente. Chiave: ident ClasseViva (string) su SQL,
+     * users.id (int) su SQLite. Dispacciato da db_sql_enabled().
+     */
+    public static function getUserTimetable(string|int $userKey): ?array
     {
+        if (db_sql_enabled()) {
+            $row = sql_get_timetable((string) $userKey);
+            return $row ? self::formatStoredRow($row) : null;
+        }
+        $userId = (int) $userKey;
         $stmt = db()->prepare('SELECT * FROM timetables WHERE user_id = ? LIMIT 1');
         $stmt->execute([$userId]);
         $row = $stmt->fetch();
@@ -1277,6 +1286,10 @@ PROMPT;
      */
     public static function findCachedByHash(string $sourceHash, ?string $targetClass = null): ?array
     {
+        if (db_sql_enabled()) {
+            $row = sql_find_timetable_by_hash($sourceHash, $targetClass);
+            return $row ? self::formatStoredRow($row) : null;
+        }
         $now = cm_datetime();
         $stmt = db()->prepare(
             'SELECT * FROM timetables WHERE source_hash = ? AND next_scan_after > ? ORDER BY last_scanned_at DESC'
@@ -1297,8 +1310,26 @@ PROMPT;
         return null;
     }
 
-    public static function saveUserTimetable(int $userId, array $timetable, array $meta = []): array
+    public static function saveUserTimetable(string|int $userKey, array $timetable, array $meta = []): array
     {
+        if (db_sql_enabled()) {
+            $meta['next_scan_after'] = $meta['next_scan_after'] ?? self::nextWeeklyScanAfter();
+            sql_upsert_timetable((string) $userKey, $timetable, $meta);
+            return self::getUserTimetable($userKey) ?? [
+                'timetable' => $timetable,
+                'meta' => array_merge([
+                    'school_code' => null,
+                    'class_name' => null,
+                    'source_type' => 'upload',
+                    'source_url' => null,
+                    'source_hash' => null,
+                    'model_used' => null,
+                    'last_scanned_at' => cm_datetime(),
+                    'next_scan_after' => cm_datetime(),
+                ], $meta),
+            ];
+        }
+        $userId = (int) $userKey;
         $now = cm_datetime();
         $nextScan = (string) ($meta['next_scan_after'] ?? self::nextWeeklyScanAfter());
         $className = trim((string) ($meta['class_name'] ?? ($timetable['classe'] ?? '')));
@@ -1362,10 +1393,13 @@ PROMPT;
         ];
     }
 
-    public static function deleteUserTimetable(int $userId): bool
+    public static function deleteUserTimetable(string|int $userKey): bool
     {
+        if (db_sql_enabled()) {
+            return sql_delete_timetable((string) $userKey);
+        }
         $stmt = db()->prepare('DELETE FROM timetables WHERE user_id = ?');
-        $stmt->execute([$userId]);
+        $stmt->execute([(int) $userKey]);
         return $stmt->rowCount() > 0;
     }
 
@@ -1373,9 +1407,9 @@ PROMPT;
      * Restituisce l'orario dell'utente; se ha un source_url ed è scaduta la cache settimanale
      * (o $forceRefresh === true), controlla l'URL ed esegue Gemini solo se il file è cambiato.
      */
-    public static function getOrRefreshUserTimetable(int $userId, bool $forceRefresh = false): ?array
+    public static function getOrRefreshUserTimetable(string|int $userKey, bool $forceRefresh = false): ?array
     {
-        $stored = self::getUserTimetable($userId);
+        $stored = self::getUserTimetable($userKey);
         if ($stored === null) {
             return null;
         }
@@ -1398,16 +1432,20 @@ PROMPT;
             // rinnoviamo la finestra settimanale senza sprecare chiamate Gemini.
             if (!$forceRefresh && $newHash === ($meta['source_hash'] ?? '')) {
                 $nextScan = self::nextWeeklyScanAfter();
-                $stmt = db()->prepare(
-                    'UPDATE timetables SET last_scanned_at = ?, next_scan_after = ?, updated_at = ? WHERE user_id = ?'
-                );
-                $stmt->execute([$now, $nextScan, $now, $userId]);
-                $updated = self::getUserTimetable($userId) ?? $stored;
+                if (db_sql_enabled()) {
+                    sql_refresh_timetable_scan((string) $userKey, $nextScan);
+                } else {
+                    $stmt = db()->prepare(
+                        'UPDATE timetables SET last_scanned_at = ?, next_scan_after = ?, updated_at = ? WHERE user_id = ?'
+                    );
+                    $stmt->execute([$now, $nextScan, $now, (int) $userKey]);
+                }
+                $updated = self::getUserTimetable($userKey) ?? $stored;
                 $updated['cached'] = true;
                 return $updated;
             }
 
-            $res = self::scanFromInput($userId, [
+            $res = self::scanFromInput($userKey, [
                 'bytes' => $downloaded['bytes'],
                 'mime_type' => $downloaded['mime_type'],
                 'source_type' => 'url',
@@ -1453,7 +1491,7 @@ PROMPT;
      *   api_key?: ?string
      * } $input
      */
-    public static function scanFromInput(int $userId, array $input): array
+    public static function scanFromInput(string|int $userKey, array $input): array
     {
         $deadline = microtime(true) + 55.0;
         $mode = ($input['mode'] ?? 'extract') === 'list_classes' ? 'list_classes' : 'extract';
@@ -1524,7 +1562,7 @@ PROMPT;
         if (!$force) {
             $cached = self::findCachedByHash($hash, $targetClass !== '' ? $targetClass : null);
             if ($cached !== null) {
-                $saved = self::saveUserTimetable($userId, $cached['timetable'], [
+                $saved = self::saveUserTimetable($userKey, $cached['timetable'], [
                     'school_code' => $schoolCode !== '' ? $schoolCode : ($cached['meta']['school_code'] ?? ''),
                     'class_name' => $targetClass !== '' ? $targetClass : ($cached['meta']['class_name'] ?? ''),
                     'source_type' => $sourceType,
@@ -1560,7 +1598,7 @@ PROMPT;
         );
 
         $normalized = self::normalizeTimetableMultiHourSlots($geminiResult['data']);
-        $saved = self::saveUserTimetable($userId, $normalized, [
+        $saved = self::saveUserTimetable($userKey, $normalized, [
             'school_code' => $schoolCode,
             'class_name' => $targetClass !== '' ? $targetClass : ($normalized['classe'] ?? ''),
             'source_type' => $sourceType,

@@ -703,11 +703,20 @@ final class Routes
         }
     }
 
-    private static function timetable_user_id(): int
+    /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
+    private static function timetable_user_key(): string|int
     {
         $username = current_username();
         if ($username === null || $username === '') {
             json_error('Non autenticato', 401);
+        }
+        if (db_sql_enabled()) {
+            $session = current_session();
+            $key = (string) (($session['cv_ident'] ?? '') ?: ($session['cv_uid'] ?? ''));
+            if ($key === '') {
+                json_error('Sessione senza profilo ClasseViva', 401);
+            }
+            return $key;
         }
         $user = get_or_create_user($username);
         return (int) $user['id'];
@@ -716,10 +725,10 @@ final class Routes
     private static function api_get_timetable(): void
     {
         try {
-            $userId = self::timetable_user_id();
+            $userKey = self::timetable_user_key();
             $refreshParam = strtolower((string) (query_param('refresh', '0') ?? '0'));
             $forceRefresh = in_array($refreshParam, ['1', 'true', 'yes'], true);
-            $result = TimetableOcr::getOrRefreshUserTimetable($userId, $forceRefresh);
+            $result = TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
             if ($result === null) {
                 json_response([
                     'success' => true,
@@ -748,7 +757,7 @@ final class Routes
     private static function api_scan_timetable(): void
     {
         try {
-            $userId = self::timetable_user_id();
+            $userKey = self::timetable_user_key();
             $input = [];
 
             if (isset($_FILES['file']) && is_array($_FILES['file'])) {
@@ -788,7 +797,7 @@ final class Routes
                 $input['force'] = !empty($data['force']) && $data['force'] !== '0' && $data['force'] !== 'false';
             }
 
-            json_response(TimetableOcr::scanFromInput($userId, $input));
+            json_response(TimetableOcr::scanFromInput($userKey, $input));
         } catch (TimetableOcrException $e) {
             json_error($e->getMessage(), $e->httpStatus);
         } catch (DatabaseUnavailable $e) {
@@ -801,8 +810,8 @@ final class Routes
     private static function api_delete_timetable(): void
     {
         try {
-            $userId = self::timetable_user_id();
-            $deleted = TimetableOcr::deleteUserTimetable($userId);
+            $userKey = self::timetable_user_key();
+            $deleted = TimetableOcr::deleteUserTimetable($userKey);
             json_response(['success' => true, 'deleted' => $deleted]);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
