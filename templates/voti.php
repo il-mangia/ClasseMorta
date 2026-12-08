@@ -23,7 +23,7 @@ ob_start();
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5" x-show="grades.length > 0">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Medie</h3>
 
-                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
                         <!-- Overall average wrapped in a progress ring -->
                         <div class="shrink-0 flex flex-col items-center">
                             <div class="relative w-32 h-32">
@@ -42,11 +42,11 @@ ob_start();
                                     <span class="text-2xl font-bold" :class="getGradeValueClass(periodStats.overallAverage)" x-text="periodStats.overallAverage"></span>
                                 </div>
                             </div>
-                            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Media generale</p>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Media generale</p>
                         </div>
 
                         <!-- Period averages, names taken straight from ClasseViva -->
-                        <div class="flex-1 w-full grid grid-cols-2 gap-3">
+                        <div class="flex-1 w-full grid grid-cols-2 gap-3" style="transform: translateY(-1px);">
                             <template x-for="p in periodStats.periodAverages" :key="p.period">
                                 <div class="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/50">
                                     <p class="text-xs font-medium text-slate-600 dark:text-slate-400 truncate"
