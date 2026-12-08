@@ -89,6 +89,15 @@ CREATE TABLE IF NOT EXISTS app_sessions (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON app_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS profile_absence_consents (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    profile_key TEXT NOT NULL,
+    grant_id TEXT NOT NULL,
+    notice_version TEXT NOT NULL,
+    granted_at INTEGER NOT NULL,
+    revoked_at INTEGER,
+    PRIMARY KEY (user_id, profile_key)
+);
 CREATE TABLE IF NOT EXISTS login_attempts (
     scope TEXT NOT NULL,
     name TEXT NOT NULL,
@@ -588,6 +597,56 @@ function db_session_revoke(?string $token): ?array
     $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE token = ?');
     $stmt->execute([$token]);
     return $row ?: null;
+}
+
+function db_absence_consent_id(string $token, string $version): ?string
+{
+    $stmt = db()->prepare(
+        "SELECT c.grant_id FROM app_sessions AS s
+         JOIN users AS u ON u.username = s.username
+         JOIN profile_absence_consents AS c ON c.user_id = u.id
+             AND c.profile_key = COALESCE('ident:' || NULLIF(s.cv_ident, ''), 'uid:' || NULLIF(s.cv_uid, ''))
+         WHERE s.token = ? AND c.notice_version = ? AND c.revoked_at IS NULL AND s.expires_at > ?"
+    );
+    $stmt->execute([$token, $version, time()]);
+    $id = $stmt->fetchColumn();
+    return is_string($id) ? $id : null;
+}
+
+function db_grant_absence_consent(string $token, string $version): bool
+{
+    $now = time();
+    $stmt = db()->prepare(
+        "INSERT INTO profile_absence_consents (user_id, profile_key, grant_id, notice_version, granted_at)
+         SELECT u.id, COALESCE('ident:' || NULLIF(s.cv_ident, ''), 'uid:' || s.cv_uid), ?, ?, ?
+         FROM app_sessions AS s
+         JOIN users AS u ON u.username = s.username
+         WHERE s.token = ? AND s.expires_at > ?
+           AND COALESCE(NULLIF(s.cv_ident, ''), NULLIF(s.cv_uid, '')) IS NOT NULL
+         ON CONFLICT(user_id, profile_key) DO UPDATE SET
+             grant_id = excluded.grant_id,
+             notice_version = excluded.notice_version,
+             granted_at = excluded.granted_at,
+             revoked_at = NULL
+         WHERE profile_absence_consents.revoked_at IS NOT NULL
+            OR profile_absence_consents.notice_version <> excluded.notice_version"
+    );
+    $stmt->execute([random_token(), $version, $now, $token, $now]);
+    return db_absence_consent_id($token, $version) !== null;
+}
+
+function db_revoke_absence_consent(string $token): void
+{
+    $stmt = db()->prepare(
+        "UPDATE profile_absence_consents SET revoked_at = ?
+         WHERE revoked_at IS NULL AND (user_id, profile_key) IN (
+             SELECT u.id, COALESCE('ident:' || NULLIF(s.cv_ident, ''), 'uid:' || NULLIF(s.cv_uid, ''))
+             FROM app_sessions AS s JOIN users AS u ON u.username = s.username
+             WHERE s.token = ? AND s.expires_at > ?
+         )"
+    );
+    $now = time();
+    $stmt->execute([$now, $token, $now]);
 }
 
 /* --- Throttling login --- */
