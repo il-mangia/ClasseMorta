@@ -8,6 +8,21 @@ ob_start();
 [x-cloak] { display: none !important; }
 .note-box { background-color: #e5e7eb; }
 @media (prefers-color-scheme: dark) { .note-box { background-color: #111827; } }
+
+.modal-fixed-width {
+  max-width: 600px !important;
+}
+
+hr.divider-homework {
+  background: #f59e0b !important;
+  box-shadow: 0 0 10px #f59e0b !important;
+  height: 2px !important;
+}
+hr.divider-note {
+  background: #3b82f6 !important;
+  box-shadow: 0 0 10px #3b82f6 !important;
+  height: 2px !important;
+}
 </style>
 
 <?php
@@ -26,7 +41,8 @@ ob_start();
 
     <!-- Month navigation -->
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <div class="flex items-center gap-3">
+            <!-- Riquadro -->
+            <div class="p-4 flex items-center gap-3">
                 <button @click="prevMonth()" :disabled="loading"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-left"></i>
@@ -36,9 +52,9 @@ ob_start();
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-right"></i>
                 </button>
-                <button @click="goToday()" :disabled="loading"
-                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50">
-                    Oggi
+                <button @click="goToday()" :disabled="loading || isCurrentMonth"
+                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-redo-alt mr-1"></i> Oggi
                 </button>
             </div>
 
@@ -102,15 +118,47 @@ ob_start();
                                                  x-text="ev.title"
                                                  @click="openModal(ev, 'event')"></div>
                                         </template>
-                                        <div x-show="(day.events || []).length > 3" class="text-[10px] text-blue-600 dark:text-blue-400"
-                                             x-text="'+' + (day.events.length - 3) + ' eventi'"></div>
+                                        <!-- Bottone per espandere gli eventi nascosti -->
+                                        <div x-show="day.events && day.events.length > 3" class="mb-1">
+                                            <button @click="day.showAllEvents = !day.showAllEvents"
+                                                    class="text-[10px] text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 cursor-pointer transition-colors">
+                                                <span x-text="'+' + (day.events.length - 3) + ' eventi'"></span>
+                                            </button>
+                                            <template x-for="ev in day.events.slice(3)" :key="'ev-hidden-' + ev.id">
+                                                <div x-show="day.showAllEvents" x-cloak
+                                                     class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate cursor-pointer hover:opacity-80"
+                                                     :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
+                                                     x-text="ev.title"
+                                                     @click="day.showAllEvents = false; openModal(ev, 'event')"></div>
+                                            </template>
+                                        </div>
 
                                         <!-- Homework -->
                                         <template x-for="hw in (day.homework || []).slice(0, 2)" :key="'hw-' + (hw.id || hw.title)">
                                             <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate cursor-pointer hover:opacity-80"
                                                  :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
-                                                 x-text="'\u270F ' + hw.title"
-                                                 @click="openModal(hw, 'homework')"></div>
+                                                 @click="openModal(hw, 'homework')">
+                                                <svg xmlns="http://www.w3.org" viewBox="0 0 128 128" width="16" height="16" class="inline-block mr-1 -top-0.5">
+                                                  <g transform="rotate(45 64 64)">
+                                                    <!-- Gomma rosa -->
+                                                    <rect x="48" y="8" width="32" height="18" rx="6" fill="#FF7AA2" stroke="#2D2D2D" stroke-width="4" />
+                                                    <!-- Ghiera metallica -->
+                                                    <rect x="48" y="24" width="32" height="12" fill="#D0D7DE" stroke="#2D2D2D" stroke-width="4" />
+                                                    <line x1="56" y1="26" x2="56" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <line x1="64" y1="26" x2="64" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <line x1="72" y1="26" x2="72" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" />
+                                                    <!-- Corpo giallo -->
+                                                    <rect x="48" y="36" width="32" height="54" fill="#FFD43B" stroke="#2D2D2D" stroke-width="4" />
+                                                    <line x1="58" y1="38" x2="58" y2="88" stroke="#F59F00" stroke-width="3" />
+                                                    <line x1="70" y1="38" x2="70" y2="88" stroke="#FFE066" stroke-width="3" />
+                                                    <!-- Punta in legno -->
+                                                    <polygon points="48,90 80,90 64,120" fill="#F3C68F" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round" />
+                                                    <!-- Mina -->
+                                                    <polygon points="59,110 69,110 64,120" fill="#2D2D2D" />
+                                                  </g>
+                                                </svg>
+                                                <span x-text="hw.title"></span>
+                                            </div>
                                         </template>
                                         <div x-show="(day.homework || []).length > 2" class="text-[10px] text-amber-600 dark:text-amber-400"
                                              x-text="'+' + (day.homework.length - 2) + ' compiti'"></div>
@@ -130,23 +178,24 @@ ob_start();
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
         <div x-show="modalOpen" x-cloak class="fixed inset-0 flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 w-auto max-w-md shadow-xl relative border-solid modal-neon backdrop-blur-sm" :style="modalBorderStyle" style="max-height: 90vh; overflow-y: auto;">
+            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 min-w-[300px] max-w-xs sm:max-w-md md:max-w-[600px] w-auto shadow-xl relative border-solid modal-neon backdrop-blur-sm modal-fixed-width" :style="modalBorderStyle" style="max-height: 80vh; overflow-y: auto;">
                 <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-500 rounded-full transition-colors hover:bg-red-900 dark:hover:bg-red-800">
                     <i class="fas fa-times text-sm"></i>
                 </button>
-                <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <hr x-cloak class="w-[280px] h-0.5 border-0 mb-4 ml-4 mr-2" :class="modalDividerClass">
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
                 <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
                     <p><strong>Data pubblicazione</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
-                    <p x-show="modalIsTask" x-cloak>Data scadenza: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
+                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
                 </div>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
                 <div class="mb-4 p-2 rounded border-l-2 w-fit inline-block" :class="modalBannerClass" x-text="modalBannerText"></div>
                 <!-- Punto 3: Note (riquadro con testo) -->
                 <div class="mb-4">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wider">Note:</p>
+                    <p class="text-xs font-bold text-gray-600 dark:text-white mb-1"><strong>Note:</strong></p>
                     <div class="p-3 note-box rounded-lg border border-neutral-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line" x-text="modalDescription"></div>
                 </div>
-                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4">Docente: <span x-text="modalAuthor"></span></p>
             </div>
         </div>
     </main>
@@ -197,6 +246,12 @@ function agendaPage() {
             const firstWd = (first.getDay() + 6) % 7; // 0 = Lun
             const d = new Date(day.date + 'T00:00:00');
             return Math.floor((firstWd + d.getDate() - 1) / 7);
+        },
+
+        get isCurrentMonth() {
+            const now = new Date();
+            const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            return this.month === currentMonth;
         },
 
         init() {
@@ -273,11 +328,13 @@ function agendaPage() {
             const isHomework = eventType === 'homework';
             if (isHomework) {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #f59e0b !important; border-right-color: #f59e0b !important; border-top-color: #f59e0b !important;';
-                this.modalBannerClass = 'bg-gray-100 dark:bg-gray-700 border-gray-500 text-gray-900 dark:text-gray-100';
+                this.modalBannerClass = 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-800 dark:text-amber-200';
+                this.modalDividerClass = 'divider-homework';
                 this.modalBannerText = 'Compito';
             } else {
                 this.modalBorderStyle = 'border-width: 1px; border-style: solid; border-top-width: 3px; border-bottom-width: 0px; border-left-color: #3b82f6 !important; border-right-color: #3b82f6 !important; border-top-color: #3b82f6 !important; box-shadow: 0 0 12px #3b82f6;';
                 this.modalBannerClass = 'bg-blue-100 dark:bg-blue-900/40 border-blue-500 text-blue-900 dark:text-blue-100';
+                this.modalDividerClass = 'divider-note';
                 this.modalBannerText = 'Annotazione docente';
             }
 

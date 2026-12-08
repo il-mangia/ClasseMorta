@@ -6,7 +6,10 @@ declare(strict_types=1);
 
 date_default_timezone_set('Europe/Rome');
 
-$cmConfig = require __DIR__ . '/../config.php';
+// config.php (gitignorato, con le credenziali reali) oppure il template sicuro.
+$cmConfig = require is_file(__DIR__ . '/../config.php')
+    ? __DIR__ . '/../config.php'
+    : __DIR__ . '/../config.example.php';
 
 error_reporting($cmConfig['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 ini_set('display_errors', $cmConfig['debug'] ? '1' : '0');
