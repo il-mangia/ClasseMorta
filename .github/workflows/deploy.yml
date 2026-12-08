@@ -1,0 +1,24 @@
+name: Deploy FTP
+
+# Deploy via FTP a ogni push su main. Segnalini: ${{ secrets.FTP_* }}
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Uploada via FTP (solo file tracciati da git, esclusi da .deployignore)
+        uses: SamKirkland/FTP-Deploy-Action@v1.19
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          serverport: ${{ secrets.FTP_PORT }}
+          localroot: .
+          remoteroot: ${{ secrets.FTP_SERVER_DIR }}
+          delete: 'false'
+          ignore: '.git,.git/*,.github,.github/*,.deployignore,config.example.php,SECURITY.md,README.md,LICENSE,.gitignore,tests,tests/*'
