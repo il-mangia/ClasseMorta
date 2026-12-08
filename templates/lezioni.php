@@ -35,8 +35,9 @@ $statuses = [
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 p-5 dark:border-neutral-800 sm:p-6">
             <div>
                 <h2 id="record-heading" class="text-xl font-semibold tracking-tight"><?= e($active[2]) ?></h2>
-                <?php if (!$error): ?><p class="mt-1 text-sm text-slate-600 dark:text-slate-400"><?= e($total) ?> <?= $total === 1 ? 'voce' : 'voci' ?></p><?php endif ?>
+                <?php if (!$error && ($section !== 'assenze' || $absence_details_available)): ?><p class="mt-1 text-sm text-slate-600 dark:text-slate-400"><?= e($total) ?> <?= $total === 1 ? 'voce' : 'voci' ?></p><?php endif ?>
             </div>
+            <?php if ($section !== 'assenze' || $absence_details_available): ?>
             <form method="get" action="<?= e(lezioni_url()) ?>" class="flex w-full flex-wrap items-end gap-2 sm:w-auto">
                 <input type="hidden" name="sezione" value="<?= e($section) ?>">
                 <?php if ($section === 'lezioni'): ?>
@@ -61,6 +62,7 @@ $statuses = [
                 <?php endif ?>
                 <button type="submit" class="rounded-xl bg-blush-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blush-700">Applica</button>
             </form>
+            <?php endif ?>
         </div>
 
         <?php if ($section === 'assenze'): ?>
@@ -76,6 +78,39 @@ $statuses = [
                 <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
             </a>
         </aside>
+        <?php if ($absence_consent_active || $absence_consent_enabled): ?>
+        <aside class="mx-4 mt-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
+            <h2 id="absence-consent-title" class="font-semibold">Dettagli e motivazioni delle assenze</h2>
+            <?php if ($absence_consent_active): ?>
+            <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
+            <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>">
+                <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <button name="choice" value="withdraw" class="rounded-xl border border-neutral-300 px-4 py-2 font-semibold dark:border-neutral-600">Revoca il consenso</button>
+            </form>
+            <?php else: ?>
+            <p class="text-slate-700 dark:text-slate-300">
+                ClasseViva invia al server di ClasseMorta lo stato delle assenze insieme alle motivazioni.
+                Il testo può contenere informazioni sulla salute. La scelta resta attiva per questo profilo.
+                Puoi attivarla dai 14 anni e revocarla qui in ogni momento. Il Libretto Web è sempre disponibile.
+                <a class="underline" href="<?= e(url('/privacy.html')) ?>">Informativa privacy</a>
+            </p>
+            <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>" class="space-y-3">
+                <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <input type="hidden" name="version" value="<?= e($absence_consent_version) ?>">
+                <label class="flex items-start gap-2">
+                    <input type="checkbox" name="confirmed" value="yes" required class="mt-1 h-4 w-4 shrink-0">
+                    <span>Acconsento che ClasseMorta riceva e mostri le mie motivazioni nella sezione Assenze e usi i dati di presenza nell’Agenda.</span>
+                </label>
+                <button name="choice" value="grant" class="rounded-xl bg-blush-600 px-4 py-2 font-semibold text-white hover:bg-blush-700">Mostra le motivazioni</button>
+            </form>
+            <?php endif ?>
+        </aside>
+        <?php endif ?>
+        <?php if ($absence_consent_unavailable): ?>
+        <p role="alert" class="mx-4 mt-4 text-sm text-slate-700 dark:text-slate-300 sm:mx-6">
+            La funzione richiede almeno 14 anni e una data di nascita disponibile nel profilo ClasseViva. Puoi consultare le motivazioni nel Libretto Web.
+        </p>
+        <?php endif ?>
         <?php endif ?>
 
         <?php if ($error): ?>
@@ -84,6 +119,10 @@ $statuses = [
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Non siamo riusciti a caricare questa sezione da ClasseViva.</p>
             <a href="<?= e($page_url) ?>" class="mt-3 inline-block font-semibold text-blush-700 underline dark:text-blush-300">Riprova</a>
         </div>
+        <?php elseif ($section === 'assenze' && !$absence_details_available): ?>
+        <p class="px-6 py-8 text-center text-sm text-slate-600 dark:text-slate-400">
+            Puoi consultare le assenze e le giustifiche nel Libretto Web.
+        </p>
         <?php elseif ($section === 'lezioni' ? !$groups : !$rows): ?>
         <div class="px-6 py-12 text-center">
             <i class="fa-solid <?= e($active[1]) ?> mb-3 text-2xl text-blush-500" aria-hidden="true"></i>
