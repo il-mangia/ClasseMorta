@@ -285,6 +285,14 @@ final class Routes
             }
             json_error('Metodo non consentito', 405);
         }
+        if ($method === 'GET' && $path === '/api/timetable/class') {
+            self::api_get_timetable_class();
+            return;
+        }
+        if ($method === 'GET' && $path === '/api/school-info') {
+            self::api_school_info();
+            return;
+        }
         if ($path === '/api/timetable/scan') {
             if ($method === 'POST') {
                 self::api_scan_timetable();
@@ -321,6 +329,10 @@ final class Routes
             case '/api/classeviva/calendar':
                 self::api_calendar();
                 return;
+        }
+        if ($method === 'GET' && $path === '/api/timetable-image') {
+            self::api_timetable_image();
+            return;
         }
         if (preg_match('#^/api/classeviva/noticeboard/(\d+)/download$#', $path, $m)) {
             self::api_notice_download((int) $m[1]);
@@ -829,6 +841,123 @@ final class Routes
         } catch (PDOException $e) {
             error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
             json_error('Database SQL non disponibile', 503);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    private static function api_get_timetable_class(): void
+    {
+        try {
+            $userKey = self::timetable_user_key();
+            $result = TimetableOcr::getOrRefreshUserTimetable($userKey);
+            if ($result === null || !isset($result['timetable'])) {
+                json_response(['success' => true, 'has_timetable' => false, 'class' => null, 'timetable' => null]);
+                return;
+            }
+            $timetable = $result['timetable'];
+            $class = $timetable['classe'] ?? null;
+            json_response([
+                'success' => true,
+                'has_timetable' => true,
+                'class' => $class,
+                'timetable' => $timetable,
+                'cached' => $result['cached'] ?? false,
+                'meta' => $result['meta'] ?? null,
+            ]);
+        } catch (TimetableOcrException $e) {
+            json_error($e->getMessage(), $e->httpStatus);
+        } catch (DatabaseUnavailable $e) {
+            json_error('Archivio locale non disponibile', 503);
+        } catch (PDOException $e) {
+            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
+            json_error('Database SQL non disponibile', 503);
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /** Restituisce meccanografico scuola, classe e link immagine orario dell'utente tramite ClasseViva. */
+    private static function api_school_info(): void
+    {
+        try {
+            $profile = current_client()->getProfile();
+            $schoolCode = $profile['sede_codice'] ?? null;
+            $className = $profile['classe_desc'] ?? null;
+
+            // Estrai l'URL dell'immagine dell'orario usando il nostro script
+            $timetableImage = null;
+            if ($schoolCode !== null && $className !== null) {
+                $timetableImage = getSchoolTimetableImage($schoolCode, $className);
+            }
+
+            json_response([
+                'success' => true,
+                'school_code' => $schoolCode,
+                'school_code_raw' => $profile['schoolpass'] ?? null,
+                'class' => $className,
+                'class_id' => $profile['classe_ident'] ?? null,
+                'class_year' => $profile['anno_scol'] ?? null,
+                'timetable_image' => $timetableImage,
+                'student' => [
+                    'id' => $profile['id'] ?? null,
+                    'first_name' => $profile['nome'] ?? null,
+                    'last_name' => $profile['cognome'] ?? null,
+                    'date_of_birth' => $profile['data_nascita'] ?? null,
+                ],
+            ]);
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /** Endpoint immagine orario: usa school_code e class da query param o dalla sessione. */
+    private static function api_timetable_image(): void
+    {
+        try {
+            $schoolCode = query_param('school_code');
+            $className = query_param('class');
+
+            // Se non forniti nei parametri, ottieni dal profilo ClasseViva
+            if (!is_string($schoolCode) || $schoolCode === '') {
+                $profile = current_client()->getProfile();
+                $schoolCode = $profile['sede_codice'] ?? null;
+            }
+            if (!is_string($className) || $className === '') {
+                $profile = current_client()->getProfile();
+                $className = $profile['classe_desc'] ?? null;
+            }
+
+            if ($schoolCode === null || $className === null || $schoolCode === '' || $className === '') {
+                json_error('Impossibile determinare school_code o class', 400);
+            }
+
+            // Normalizza la classe: "4DINF INFORMATICA" -> "4 DINF"
+            // Estrai solo la parte "4 DINF" (primo numero + 3-4 lettere)
+            $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $className, $m)
+                ? trim($m[1]) . ' ' . $m[2]
+                : $className;
+
+            $imageUrl = getSchoolTimetableImage($schoolCode, $normalizedClass);
+
+            if ($imageUrl === null) {
+                // Fallback: prova con la classe originale
+                $imageUrl = getSchoolTimetableImage($schoolCode, $className);
+            }
+
+            json_response([
+                'success' => true,
+                'school_code' => $schoolCode,
+                'class' => $className,
+                'class_normalized' => $normalizedClass,
+                'timetable_image' => $imageUrl,
+            ]);
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
         } catch (Throwable $e) {
             internal_error();
         }

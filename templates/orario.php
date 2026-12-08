@@ -67,11 +67,8 @@ ob_start();
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Orario Scolastico</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Estrazione automatica da foto o PDF tramite Vision AI (FreeLLMAPI / Gemini), salvato su database con rinnovo settimanale.
-                </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2" x-show="!loading">
+            <div class="flex flex-wrap items-center gap-2" x-show="!loading && !timetableImage">
                 <button
                     type="button"
                     @click="showScanner = !showScanner"
@@ -126,7 +123,7 @@ ob_start();
         </div>
 
         <!-- Pannello Scanner OCR -->
-        <section x-show="!loading && (showScanner || !hasTimetable)" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 space-y-5">
+        <section x-show="!loading && !timetableImage && (showScanner || !hasTimetable)" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 pb-4">
                 <div>
                     <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Scansiona orario con OCR</h2>
@@ -260,13 +257,32 @@ ob_start();
             </div>
         </section>
 
+        <!-- Visualizzazione Orario PNG -->
+        <template x-if="!loading && timetableImage">
+            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+                <img :src="timetableImage" alt="Orario scolastico" class="w-full h-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
+            </div>
+        </template>
+
         <!-- Stato caricamento -->
         <div x-show="loading" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             <i class="fas fa-spinner fa-spin mr-2"></i>Caricamento orario dal database...
         </div>
 
-        <!-- Visualizzazione Orario -->
-        <template x-if="!loading && hasTimetable && timetable">
+        <!-- Nessun orario salvato: invito a caricare -->
+        <div x-show="!loading && !hasTimetable && !timetableImage" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
+            <div class="text-slate-500 dark:text-slate-400 mb-4">
+                <i class="fas fa-exclamation-circle mr-2 text-3xl"></i>
+                <span class="text-lg font-medium">Orario non compatibile/non trovato</span>
+            </div>
+            <p class="text-sm text-slate-400 dark:text-slate-500 mb-4">
+                Non hai ancora salvato un orario.<br>
+                Puoi caricare un'immagine o un PDF tramite lo scanner qui sotto.
+            </p>
+        </div>
+
+        <!-- Visualizzazione Orario manuale -->
+        <template x-if="!loading && hasTimetable && timetable && !timetableImage">
             <div class="space-y-4">
                 <!-- Barra metadati e stato cache -->
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -391,6 +407,7 @@ function orarioApp() {
         showScanner: false,
         wasCached: true,
         timetable: null,
+        timetableImage: null,
         meta: null,
         refreshWarning: '',
         errorMsg: '',
@@ -408,11 +425,14 @@ function orarioApp() {
         selectedDayIdx: 0,
 
         async init() {
-            await this.loadTimetable(false);
+            await Promise.all([
+                this.loadTimetable(false),
+                this.loadTimetableImage()
+            ]);
+            this.loading = false;
         },
 
         async loadTimetable(refresh = false) {
-            this.loading = !this.hasTimetable;
             this.errorMsg = '';
             try {
                 const suffix = refresh ? '?refresh=1' : '';
@@ -438,8 +458,19 @@ function orarioApp() {
                 this.selectDefaultDay();
             } catch (err) {
                 this.errorMsg = err.message || 'Errore durante il caricamento dell\'orario';
-            } finally {
-                this.loading = false;
+            }
+        },
+
+        async loadTimetableImage() {
+            try {
+                const res = await fetch(CM_BASE + '/api/timetable-image', { credentials: 'include' });
+                if (res.status === 401) {
+                    return;
+                }
+                const data = await res.json();
+                this.timetableImage = data.timetable_image || null;
+            } catch (err) {
+                // Ignore errors silently
             }
         },
 
@@ -519,6 +550,7 @@ function orarioApp() {
                 this.wasCached = Boolean(data.cached);
                 this.showScanner = false;
                 this.refreshWarning = '';
+                await this.loadTimetableImage();
                 this.selectDefaultDay();
                 this.successMsg = data.cached
                     ? 'Orario recuperato dalla cache settimanale senza costi API aggiuntivi.'
@@ -536,6 +568,7 @@ function orarioApp() {
             this.successMsg = '';
             try {
                 await this.loadTimetable(true);
+                await this.loadTimetableImage();
                 if (!this.errorMsg) {
                     this.successMsg = 'Orario aggiornato dall\'URL sorgente.';
                 }
@@ -559,6 +592,7 @@ function orarioApp() {
                 this.hasTimetable = false;
                 this.timetable = null;
                 this.meta = null;
+                this.timetableImage = null;
                 this.showScanner = true;
                 this.successMsg = 'Orario eliminato dal database.';
             } catch (err) {
