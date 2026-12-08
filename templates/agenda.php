@@ -59,7 +59,7 @@ ob_start();
             </div>
 
             <!-- Legend -->
-            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
+            <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Legenda:</p>
                 <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400">
                     <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
@@ -69,6 +69,10 @@ ob_start();
                 </div>
             </div>
         </div>
+
+        <p x-show="attendanceAvailable === false" x-cloak class="mb-4 text-sm text-slate-600 dark:text-slate-400">
+            Dati di presenza non disponibili. <a class="underline" href="<?= e(lezioni_url('assenze')) ?>">Vai ad Assenze</a>
+        </p>
 
         <!-- Error -->
         <div x-show="error" x-cloak class="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm" x-text="error"></div>
@@ -213,6 +217,7 @@ function agendaPage() {
         month: null,          // 'YYYY-MM'
         monthLabel: '',
         days: [],             // [{date, day, weekday, is_today, attendance, events, homework}]
+        attendanceAvailable: null,
         weekdays: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
         loading: false,
         error: null,
@@ -285,12 +290,14 @@ function agendaPage() {
                 }
                 const data = await response.json();
                 this.days = data.days || [];
+                this.attendanceAvailable = data.attendance_available === true;
                 const [y, m] = data.month.split('-').map(Number);
                 const names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
                 this.monthLabel = `${names[m - 1]} ${y}`;
             } catch (e) {
                 this.error = e.message || 'Errore nel caricamento del calendario';
                 this.days = [];
+                this.attendanceAvailable = null;
             } finally {
                 this.loading = false;
             }
