@@ -1,0 +1,8 @@
+# Esclusi dal deploy FTP: un nome file per riga, oppure cartella con / finale.
+config.example.php
+SECURITY.md
+README.md
+LICENSE
+.gitignore
+.deployignore
+tests/
