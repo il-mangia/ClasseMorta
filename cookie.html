@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Informativa cookie · ClasseMorta</title>
+    <link rel="icon" href="./static/favicon.png" type="image/png">
+    <link rel="stylesheet" href="./static/policies.css">
+</head>
+<body>
+    <a class="skip" href="#contenuto">Vai al contenuto</a>
+    <header class="top">
+        <nav class="wrap bar" aria-label="Navigazione informativa">
+            <a class="brand" href="./login">ClasseMorta</a>
+            <div class="bar-links">
+                <a href="./privacy.html">Privacy</a>
+                <a href="./cookie.html" aria-current="page">Cookie</a>
+                <a href="./login">Accedi</a>
+            </div>
+        </nav>
+    </header>
+    <main id="contenuto" class="wrap">
+        <header class="intro">
+            <h1>Informativa cookie</h1>
+            <p>Quale cookie usa ClasseMorta per tenerti connesso e cosa cambia se scegli «Ricordami».</p>
+        </header>
+
+        <section>
+            <h2>Cookie di sessione</h2>
+            <p>Dopo il login, ClasseMorta usa un cookie tecnico di prima parte. Il nome predefinito è <code>cm_session</code>. Contiene un identificativo che permette al server di riconoscere la sessione, senza includere la password.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Accesso standard</dt>
+                    <dd>Il cookie è impostato senza una scadenza persistente. Il server accetta la sessione per 8 ore nella configurazione di esempio.</dd>
+                </div>
+                <div>
+                    <dt>Con «Ricordami»</dt>
+                    <dd>Il cookie e la sessione restano validi per 7 giorni nella configurazione di esempio, anche dopo la chiusura del browser.</dd>
+                </div>
+                <div>
+                    <dt>Uscita</dt>
+                    <dd>Il pulsante «Esci» chiude la sessione sul server e chiede al browser di rimuovere il cookie. Il sito invia anche la scadenza del vecchio cookie <code>cv_username</code>, per rimuoverlo se è rimasto da una versione precedente.</dd>
+                </div>
+            </dl>
+            <p>Il cookie di sessione è impostato con <code>HttpOnly</code> e <code>SameSite=Lax</code>. L’attributo <code>Secure</code>, che ne limita l’invio alle connessioni HTTPS, dipende dalla configurazione del server.</p>
+        </section>
+
+        <section>
+            <h2>Tracciamento e collegamenti esterni</h2>
+            <p>Nel codice esaminato il cookie di accesso ha una finalità tecnica. Le pagine Privacy e Cookie sono statiche, non eseguono script e caricano risorse locali. Se apri ClasseViva, GitHub o altri siti dai collegamenti, ciascun sito gestisce i propri cookie secondo la sua informativa.</p>
+        </section>
+
+        <section>
+            <h2>Come gestire il cookie</h2>
+            <p>Puoi disattivare «Ricordami» al prossimo accesso, usare «Esci» o cancellare i cookie del sito dalle impostazioni del browser. Se blocchi il cookie di sessione, le pagine riservate non riescono a mantenere l’accesso.</p>
+        </section>
+
+        <footer class="page-footer">
+            <a href="./privacy.html">Consulta l’informativa privacy</a>
+            <span>8 dicembre 2026</span>
+        </footer>
+    </main>
+</body>
+</html>
