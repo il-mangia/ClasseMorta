@@ -348,10 +348,14 @@ final class Routes
 
             // Al primo login l'utente si ottiene la sua tabella to-do SQL.
             if (db_sql_enabled()) {
-                try {
-                    sql_todo_ensure_table((string) $client->sessionData()['uid']);
-                } catch (PDOException $e) {
-                    error_log('[ClasseMorta] Login: tabella to-do SQL ' . $e->getMessage());
+                $data = $client->sessionData();
+                $key = (string) ($data['ident'] ?? '') !== '' ? (string) $data['ident'] : (string) ($data['uid'] ?? '');
+                if ($key !== '') {
+                    try {
+                        sql_todo_ensure_table($key);
+                    } catch (PDOException $e) {
+                        error_log('[ClasseMorta] Login: tabella to-do SQL ' . $e->getMessage());
+                    }
                 }
             }
 
@@ -394,15 +398,17 @@ final class Routes
         json_response(['success' => true]);
     }
 
-    /** UID ClasseViva dell'utente loggato (chiave della tabella `{uid}_todo`). */
+    /** Identificativo ClasseViva (chiave della tabella `{ident}_todo`), es. S11160298X. */
     private static function todo_uid(): string
     {
         $session = current_session();
+        $ident = (string) ($session['cv_ident'] ?? '');
         $uid = (string) ($session['cv_uid'] ?? '');
-        if ($uid === '') {
+        $key = $ident !== '' ? $ident : $uid;
+        if ($key === '') {
             json_error('Sessione senza profilo ClasseViva', 401);
         }
-        return $uid;
+        return $key;
     }
 
     /** La to-do è attiva solo con database SQL configurato in config.php. */
