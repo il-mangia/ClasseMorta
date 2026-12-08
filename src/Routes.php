@@ -97,7 +97,6 @@ final class Routes
             '/voti' => 'voti.php',
             '/agenda' => 'agenda.php',
             '/bacheca' => 'bacheca.php',
-            '/valutazioni' => 'valutazioni.php',
             '/scrutini' => 'scrutini.php',
         ];
         if (isset($pages[$path])) {
