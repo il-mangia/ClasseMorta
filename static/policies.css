@@ -1,0 +1,79 @@
+:root {
+    color-scheme: light dark;
+    --background: #fff5f5;
+    --surface: #fff;
+    --text: #291d24;
+    --muted: #60525a;
+    --accent: #9f1239;
+    --border: #eed9df;
+    --highlight: #ffe8ee;
+    font: 1rem/1.65 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #160e14;
+        --surface: #22171f;
+        --text: #fff3f6;
+        --muted: #e2cbd4;
+        --accent: #fda4af;
+        --border: #4a2d39;
+        --highlight: #38202c;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+}
+
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: .25rem; }
+p { margin: 0 0 .85rem; }
+p:last-child, ul:last-child { margin-bottom: 0; }
+code { overflow-wrap: anywhere; }
+
+.wrap { width: min(100% - 2rem, 54rem); margin-inline: auto; }
+.top { background: var(--surface); border-bottom: 1px solid var(--border); }
+.bar, .bar-links, .page-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+.bar, .page-footer { justify-content: space-between; }
+.bar { padding-block: .9rem; }
+.brand { color: var(--text); font-weight: 750; text-decoration: none; }
+.bar-links { font-size: .9rem; }
+.bar-links [aria-current] { font-weight: 700; }
+
+.skip {
+    position: absolute;
+    inset: 0 auto auto 1rem;
+    padding: .5rem;
+    background: var(--surface);
+    transform: translateY(-120%);
+}
+.skip:focus { transform: none; }
+
+.intro { padding: clamp(2rem, 6vw, 4rem) 0 1.4rem; }
+h1, h2 { margin: 0 0 .55rem; line-height: 1.15; }
+h1 { font-size: clamp(2.15rem, 6vw, 3.8rem); letter-spacing: -.045em; }
+h2 { font-size: 1.3rem; }
+.intro p { max-width: 46rem; color: var(--muted); font-size: 1.08rem; }
+
+.notice, section {
+    margin: 0 0 1rem;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    border: 1px solid var(--border);
+    border-radius: .9rem;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+.notice { background: var(--highlight); }
+.facts { margin: 0 0 .85rem; }
+.facts div { padding: .65rem 0; border-top: 1px solid var(--border); }
+dt { font-weight: 700; }
+dd { margin: 0; color: var(--muted); }
+ul { padding-inline-start: 1.25rem; }
+li + li { margin-top: .5rem; }
+.page-footer { padding: .5rem 0 2.5rem; color: var(--muted); font-size: .9rem; }
