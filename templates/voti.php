@@ -51,7 +51,7 @@ ob_start();
                                 <div class="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/50">
                                     <p class="text-xs font-medium text-slate-600 dark:text-slate-400 truncate"
                                        :title="p.period" x-text="p.period"></p>
-                                    <p class="text-xl font-bold text-slate-900 dark:text-white" x-text="p.average"></p>
+                                    <p class="text-xl font-bold" :class="getGradeValueClass(p.average)" x-text="p.average"></p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400" x-text="p.count + ' voti'"></p>
                                 </div>
                             </template>
@@ -140,10 +140,10 @@ ob_start();
                     <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Media inferiore a 6</p>
                     <div class="space-y-2">
                         <template x-for="subject in recoverySubjects" :key="subject.subject">
-                            <div class="flex justify-between items-center p-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg">
-                                <span class="font-medium text-slate-900 dark:text-white" x-text="subject.subject"></span>
+                            <div class="flex justify-between items-center p-3 rounded-lg" :style="getRecoveryRowStyle()">
+                                <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
-                                    <p class="text-sm font-bold" :class="recoveryColorClass(subject.average)" x-text="subject.average"></p>
+                                    <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Servono: ' + subject.gradeToTake + ' per recuperare'"></p>
                                 </div>
                             </div>
@@ -183,9 +183,9 @@ ob_start();
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Data</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Materia</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Andamento</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voto</th>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tipo</th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Andamento</th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voto</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Descrizione</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Periodo</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Docente</th>
@@ -196,11 +196,11 @@ ob_start();
                             <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
-                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
-                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                <td class="px-2 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
+                                <td class="px-2 py-4 text-center whitespace-nowrap">
                                     <i :class="trendClass(grade)" :title="trendLabel(grade)" aria-hidden="true"></i>
                                 </td>
-                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                <td class="px-2 py-4 text-center whitespace-nowrap">
                                     <!-- Easter egg ClasseMorta: la bara per i voti sotto il 5 -->
                                     <span
                                         class="tomb-egg"
@@ -234,7 +234,7 @@ ob_start();
                                         x-text="grade.value"
                                     ></span>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 max-w-xs truncate" x-text="grade.description || '—'" title="" :title="grade.description || '—'"></td>
+                                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 cursor-pointer" :class="descriptionExpanded !== grade.id ? 'max-w-xs truncate' : 'max-w-none'" :style="descriptionExpanded === grade.id ? 'white-space: pre-wrap;' : ''" x-text="grade.description || '—'" @click="descriptionExpanded = descriptionExpanded === grade.id ? null : grade.id" :title="grade.description || '—'"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.period || '—'"></td>
                                 <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.teacher || '—'"></td>
                             </tr>
@@ -271,7 +271,8 @@ ob_start();
     }
     .tomb-egg[x-show] { opacity: 1; }
     [x-cloak] { display: none !important; }
-</style>
+
+    </style>
 
 <script nonce="<?= $nonce ?>">
 function votiPage() {
@@ -292,6 +293,7 @@ function votiPage() {
         filterSubjects: [],
         filterMonths: [],
         filterPeriods: [],
+        descriptionExpanded: null,
 
         async init() {
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
@@ -548,12 +550,9 @@ function votiPage() {
             return 'grade-badge grade-badge-red';
         },
 
-        // Materie da recuperare (media < 6): <=4 rosso, tutto il resto arancione
-        recoveryColorClass(value) {
-            const num = parseFloat(value);
-            if (isNaN(num)) return 'text-slate-600';
-            if (num <= 4) return 'text-red-600 dark:text-red-400';
-            return 'text-orange-600 dark:text-orange-400';
+        getRecoveryRowStyle() {
+            // ambra → trasparente: a destra traspare lo sfondo della card (white / neutral-900)
+            return 'background: linear-gradient(90deg, #f59e0b 0%, rgba(245,158,11,0) 100%); box-shadow: 0 0 14px rgba(245,158,11,0.35);';
         },
 
         getGradeValueClass(value) {
