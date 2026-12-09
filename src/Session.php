@@ -49,6 +49,49 @@ function current_username(): ?string
     return $session ? (string) $session['username'] : null;
 }
 
+/** Nome completo dell'utente (nome cognome) dal profilo ClasseViva, con cache SQLite di 24h; fallback al username. */
+function current_display_name(): ?string
+{
+    $username = current_username();
+    if ($username === null || $username === '') {
+        return $username;
+    }
+    $key = 'display_name:' . $username;
+    $display = null;
+    try {
+        $stmt = db()->prepare('SELECT value FROM cache_entries WHERE key = ? AND expires_at > ? LIMIT 1');
+        $stmt->execute([$key, cm_datetime()]);
+        $cached = $stmt->fetchColumn();
+        if (is_string($cached) && $cached !== '') {
+            $display = $cached;
+        }
+    } catch (DatabaseUnavailable) {
+        // senza DB la cache non è disponibile: si va dritti al profilo
+    }
+    if ($display === null) {
+        try {
+            $profile = current_client()->getProfile();
+            $display = trim((string) ($profile['nome'] ?? '') . ' ' . (string) ($profile['cognome'] ?? ''));
+        } catch (Throwable) {
+            // ClasseViva irraggiungibile o sessione scaduta: si resta sul username
+            return $username;
+        }
+        if ($display === '') {
+            return $username;
+        }
+        try {
+            $stmt = db()->prepare(
+                'INSERT INTO cache_entries (key, value, expires_at, created_at) VALUES (?, ?, ?, ?)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at'
+            );
+            $stmt->execute([$key, $display, gmdate('Y-m-d\TH:i:s', time() + 86400), cm_datetime()]);
+        } catch (Throwable) {
+            // la cache è opzionale
+        }
+    }
+    return $display;
+}
+
 /** Protegge una route: JSON 401 per le API, redirect a /login per le pagine. */
 function require_auth(bool $api = false): void
 {

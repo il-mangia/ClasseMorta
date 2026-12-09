@@ -11,6 +11,7 @@ $content = $content ?? '';
 $scripts = $scripts ?? '';
 $nonce = $nonce ?? '';
 $username = $username ?? '';
+$account = $account ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -64,7 +65,7 @@ $username = $username ?? '';
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
                 </nav>
                 <div class="flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -77,7 +78,7 @@ $username = $username ?? '';
                         <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
-                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="username"></p>
+                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="account"></p>
                             </div>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
@@ -96,7 +97,11 @@ $username = $username ?? '';
             return {
                 open: false,
                 username: '',
-                init() { this.username = this.$el.dataset.username || ''; },
+                account: '',
+                init() {
+                    this.username = this.$el.dataset.username || '';
+                    this.account = this.$el.dataset.account || this.username;
+                },
                 async logout() {
                     const response = await fetch(CM_BASE + '/api/auth/logout', { method: 'POST' });
                     if (response.ok || response.status === 401) window.location.assign(CM_BASE + '/login');
