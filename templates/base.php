@@ -76,7 +76,8 @@ $username = $username ?? '';
                         </button>
                         <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
+                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
+                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="username"></p>
                             </div>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
