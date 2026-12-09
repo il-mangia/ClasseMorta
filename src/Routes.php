@@ -108,7 +108,7 @@ final class Routes
             '/scrutini' => 'scrutini.php',
         ];
         if (isset($pages[$path])) {
-            self::render($pages[$path], ['username' => current_username() ?? '']);
+            self::render($pages[$path], ['username' => current_display_name() ?? '', 'account' => current_username() ?? '']);
             return;
         }
         if ($path === '/lezioni') {
@@ -215,7 +215,8 @@ final class Routes
         $offset = ($page - 1) * $pageSize;
 
         self::render('lezioni.php', [
-            'username' => current_username() ?? '',
+            'username' => current_display_name() ?? '',
+            'account' => current_username() ?? '',
             'sections' => self::LESSON_SECTIONS,
             'section' => $section,
             'rows' => $section === 'lezioni' ? [] : array_slice($rows, $offset, $pageSize),

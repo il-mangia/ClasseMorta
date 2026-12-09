@@ -35,7 +35,7 @@ package-lock.json
 .claude
 
 # Files Privati
-featuresGraficheDaApplicare.txt
+featuresGraficheDaApplicare.md
 comandiTestLocalhost.sh
 
 # Diagnostica temporanea (token incorporato)

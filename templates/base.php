@@ -11,6 +11,7 @@ $content = $content ?? '';
 $scripts = $scripts ?? '';
 $nonce = $nonce ?? '';
 $username = $username ?? '';
+$account = $account ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -29,6 +30,14 @@ $username = $username ?? '';
         @media (prefers-color-scheme: dark) {
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
+        /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
+           fino a toccare il bordo e scivola a piena larghezza.
+           Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
+        .cm-header { top: 0; }
+        .cm-header-wrap { max-width: 80rem; transition: max-width .35s ease, padding .35s ease; }
+        .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
+        .cm-header.is-scrolled .cm-header-wrap { max-width: 100%; padding-inline: 0; }
+        .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
     </style>
     <?= $head ?>
 </head>
@@ -36,10 +45,10 @@ $username = $username ?? '';
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
-    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center gap-3">
+    <header class="cm-header sticky mt-4 z-40">
+        <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
+                <div class="flex self-start gap-3">
                     <div class="relative">
                         <a href="<?= e(url('/dashboard')) ?>">
                             <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
@@ -56,7 +65,7 @@ $username = $username ?? '';
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
                 </nav>
                 <div class="flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -68,8 +77,14 @@ $username = $username ?? '';
                         </button>
                         <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Connesso come</p>
+                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
+                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="account"></p>
                             </div>
+                            <div x-show="profile" class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Profilo</p>
+                                <p class="text-sm text-slate-700 dark:text-slate-300" x-text="profile.classe_desc ? 'Classe ' + profile.classe_desc + (profile.anno_scol ? ' • ' + profile.anno_scol : '') : 'Profilo non disponibile'"></p>
+                            </div>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
@@ -87,12 +102,35 @@ $username = $username ?? '';
             return {
                 open: false,
                 username: '',
-                init() { this.username = this.$el.dataset.username || ''; },
+                account: '',
+                profile: null,
+                init() {
+                    this.username = this.$el.dataset.username || '';
+                    this.account = this.$el.dataset.account || this.username;
+                },
+                async loadProfile() {
+                    if (this.profile) {
+                        this.profile = null;
+                        return;
+                    }
+                    try {
+                        const response = await fetch(CM_BASE + '/api/classeviva/profile');
+                        this.profile = response.ok ? await response.json() : null;
+                    } catch {
+                        this.profile = null;
+                    }
+                },
                 async logout() {
                     const response = await fetch(CM_BASE + '/api/auth/logout', { method: 'POST' });
                     if (response.ok || response.status === 401) window.location.assign(CM_BASE + '/login');
                 }
             };
+        }
+        const cmHeader = document.querySelector('.cm-header');
+        if (cmHeader) {
+            const cmOnScroll = () => cmHeader.classList.toggle('is-scrolled', window.scrollY > 8);
+            cmOnScroll();
+            addEventListener('scroll', cmOnScroll, { passive: true });
         }
     </script>
     <script defer src="<?= e(asset('vendor/alpine.js')) ?>"></script>
