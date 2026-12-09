@@ -29,6 +29,16 @@ $username = $username ?? '';
         @media (prefers-color-scheme: dark) {
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
+        /* Header fluttuante: pill staccata dal bordo, a scroll tocca la cima e si allarga a piena larghezza */
+        .cm-header { top: 1rem; transition: top .2s ease; }
+        .cm-header-wrap { max-width: 80rem; }
+        .cm-header-card { transition: border-radius .2s ease, box-shadow .2s ease, border-color .2s ease; }
+        .cm-header.is-scrolled { top: 0; }
+        .cm-header.is-scrolled .cm-header-wrap { max-width: none; }
+        .cm-header.is-scrolled .cm-header-card { border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
+        @media (prefers-color-scheme: dark) {
+            .cm-header.is-scrolled .cm-header-card { border-color: #262626; }
+        }
     </style>
     <?= $head ?>
 </head>
@@ -36,10 +46,10 @@ $username = $username ?? '';
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
-    <header class="sticky top-4 mt-4 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
-                <div class="flex items-center gap-3">
+    <header class="cm-header sticky mt-4 z-40">
+        <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
+                <div class="flex self-start gap-3">
                     <div class="relative">
                         <a href="<?= e(url('/dashboard')) ?>">
                             <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
@@ -93,6 +103,12 @@ $username = $username ?? '';
                     if (response.ok || response.status === 401) window.location.assign(CM_BASE + '/login');
                 }
             };
+        }
+        const cmHeader = document.querySelector('.cm-header');
+        if (cmHeader) {
+            const cmOnScroll = () => cmHeader.classList.toggle('is-scrolled', window.scrollY > 8);
+            cmOnScroll();
+            addEventListener('scroll', cmOnScroll, { passive: true });
         }
     </script>
     <script defer src="<?= e(asset('vendor/alpine.js')) ?>"></script>
