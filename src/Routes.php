@@ -108,6 +108,10 @@ final class Routes
             '/scrutini' => 'scrutini.php',
         ];
         if (isset($pages[$path])) {
+            if ($path === '/orario') {
+                self::handle_orario_page();
+                return;
+            }
             self::render($pages[$path], ['username' => current_display_name() ?? '', 'account' => current_username() ?? '']);
             return;
         }
@@ -351,6 +355,195 @@ final class Routes
             ];
         }
         return $months;
+    }
+
+    /** Gestisce la pagina /orario: recupera i dati dall'API e li trasforma per il template. */
+    private static function handle_orario_page(): void
+    {
+        $userKey = self::timetable_user_key();
+        $hasTimetable = false;
+        $timetableData = null;
+        $class = null;
+        $error = false;
+        $errorMessage = null;
+
+        try {
+            if ($userKey !== null) {
+                // Ottieni la classe dell'utente loggato (necessario per l'OCR)
+                $profile = current_client()->getProfile();
+                $schoolCode = $profile['sede_codice'] ?? null;
+                $displayName = $profile['classe_desc'] ?? null;
+
+                // Normalizza classe: "4DINF INFORMATICA" -> "4 DINF"
+                $normalizedClass = null;
+                if ($displayName !== null) {
+                    $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $displayName, $m)
+                        ? trim($m[1]) . ' ' . $m[2]
+                        : $displayName;
+                }
+
+                // Prima controlla se c'è già l'orario in cache e se è scaduto
+                $cached = TimetableOcr::getUserTimetable($userKey);
+                $now = cm_datetime();
+                $nextScan = $cached['meta']['next_scan_after'] ?? '';
+                $isExpired = !is_string($nextScan) || $nextScan <= $now;
+                $hasValidCache = $cached !== null && isset($cached['timetable']) && !$isExpired;
+
+                if ($hasValidCache) {
+                    // Cache valida e non scaduta
+                    $hasTimetable = true;
+                    $timetableData = $cached['timetable'];
+                    $class = $timetableData['classe'] ?? $normalizedClass;
+                } elseif ($cached !== null && isset($cached['timetable'])) {
+                    // Cache scaduta ma con dati - usali come fallback
+                    $hasTimetable = true;
+                    $timetableData = $cached['timetable'];
+                    $class = $timetableData['classe'] ?? $normalizedClass;
+
+                    // Aggiorna in background
+                    $sourceUrl = $cached['meta']['source_url'] ?? null;
+                    if ($sourceUrl !== null && $sourceUrl !== '') {
+                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
+                        if (isset($result['timetable'])) {
+                            $hasTimetable = true;
+                            $timetableData = $result['timetable'];
+                            $class = $result['timetable']['classe'] ?? $class;
+                        }
+                    }
+                }
+
+                // Se non c'è cache valida, ottieni l'URL tramite ClasseViva e fai l'OCR
+                if (!$hasTimetable || $isExpired) {
+                    $sourceUrl = null;
+
+                    if ($cached !== null && !empty($cached['meta']['source_url'] ?? '')) {
+                        // Cache esiste con source_url
+                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
+                        if (isset($result['timetable'])) {
+                            $hasTimetable = true;
+                            $timetableData = $result['timetable'];
+                            $class = $result['timetable']['classe'] ?? $normalizedClass;
+                        } elseif (isset($result['error'])) {
+                            $error = true;
+                            $errorMessage = $result['error'];
+                        }
+                    } else {
+                        // Nessun source_url - ottieni l'immagine tramite ClasseViva
+                        if ($schoolCode !== null && $normalizedClass !== null) {
+                            $sourceUrl = getSchoolTimetableImage((string) $schoolCode, $normalizedClass);
+
+                            if ($sourceUrl !== null) {
+                                $result = TimetableOcr::scanFromInput($userKey, [
+                                    'source_url' => $sourceUrl,
+                                    'target_class' => $normalizedClass,
+                                    'school_code' => (string) $schoolCode,
+                                ]);
+
+                                if (isset($result['timetable'])) {
+                                    $hasTimetable = true;
+                                    $timetableData = $result['timetable'];
+                                    $class = $result['timetable']['classe'] ?? $normalizedClass;
+                                } elseif (isset($result['error'])) {
+                                    $error = true;
+                                    $errorMessage = $result['error'];
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (TimetableOcrException $e) {
+            $error = true;
+            $errorMessage = $e->getMessage();
+        } catch (AuthException $e) {
+            $error = true;
+            $errorMessage = 'Devi effettuare il login';
+        } catch (DatabaseUnavailable $e) {
+            $error = true;
+            $errorMessage = 'Archivio locale non disponibile';
+        } catch (PDOException $e) {
+            $error = true;
+            $errorMessage = 'Database non disponibile';
+        } catch (Exception $e) {
+            $error = true;
+            $errorMessage = 'Errore imprevisto: ' . $e->getMessage();
+        }
+
+        // Trasforma i dati per il template
+        $timetable = self::transform_timetable_for_template($timetableData, $class);
+
+        self::render('orario.php', [
+            'username' => current_display_name() ?? '',
+            'account' => current_username() ?? '',
+            'class' => $class,
+            'timetable' => $timetable,
+            'has_timetable' => $hasTimetable,
+            'error' => $error,
+            'error_message' => $errorMessage,
+        ]);
+    }
+
+    /** Trasforma i dati dell'orario nel formato richiesto dal template. */
+    private static function transform_timetable_for_template(?array $timetableData, ?string $defaultClass): array
+    {
+        $giorniNomi = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì'];
+
+        if ($timetableData === null) {
+            return ['columns' => $giorniNomi, 'days' => []];
+        }
+
+        // Crea struttura days: ogni elemento rappresenta un'ora (riga)
+        // Ogni ora ha un array di lezioni per ogni giorno (colonne)
+        $days = [];
+
+        for ($ora = 1; $ora <= 6; $ora++) {
+            $days[] = [
+                'day' => $ora, // Numero dell'ora
+                'lessons' => []
+            ];
+            foreach ($giorniNomi as $giorno) {
+                $days[$ora - 1]['lessons'][] = [
+                    'subject' => '',
+                    'time' => '',
+                    'is_break' => true
+                ];
+            }
+        }
+
+        // Popola le lezioni
+        foreach ($timetableData['giorni'] ?? [] as $giorno) {
+            $giornoNome = $giorno['giorno'] ?? '';
+            $giornoIdx = array_search($giornoNome, $giorniNomi, true);
+            if ($giornoIdx === false) {
+                continue;
+            }
+
+            foreach ($giorno['lezioni'] ?? [] as $lezione) {
+                $ora = (int) ($lezione['ora'] ?? 0);
+                if ($ora < 1 || $ora > 6) {
+                    continue;
+                }
+
+                $inizio = $lezione['inizio'] ?? '';
+                $fine = $lezione['fine'] ?? '';
+                $timeStr = $inizio && $fine ? "$inizio - $fine" : ($inizio ?: $fine ?: '');
+                $materia = $lezione['materia'] ?? '';
+
+                $days[$ora - 1]['lessons'][$giornoIdx] = [
+                    'subject' => $materia,
+                    'time' => $timeStr,
+                    'is_break' => empty($materia),
+                    'docenti' => $lezione['docenti'] ?? [],
+                    'aula' => $lezione['aula'] ?? '',
+                    'is_lab' => (bool) ($lezione['is_lab'] ?? false)
+                ];
+            }
+        }
+
+        return [
+            'columns' => $giorniNomi,
+            'days' => $days
+        ];
     }
 
     /* ---------------- API ---------------- */
