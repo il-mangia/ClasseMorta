@@ -49,6 +49,12 @@ $config = [
     'login_window' => 300,
     'login_max_source' => 20,
     'login_max_account' => 8,
+
+    // --- OCR Orario (OpenAI-compatible, provider 'auto' di default) ---
+    'ocr_provider' => 'auto',
+    'ai_api_key' => null,
+    'ai_main_model' => 'gemini-3.8-flash',
+    'ai_fallback_models' => [],
 ];
 
 return $config;

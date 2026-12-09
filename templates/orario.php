@@ -61,7 +61,7 @@ HTML;
 ob_start();
 ?>
 
-<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="orarioApp()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="orarioApp()" x-init="init()">
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <!-- Intestazione -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -298,7 +298,7 @@ ob_start();
                         <span x-show="meta && meta.next_scan_after">
                             <i class="fas fa-calendar-check mr-1"></i>Prossimo rinnovo: <span x-text="formatIsoDate(meta.next_scan_after)"></span>
                         </span>
-                        <span x-show="meta && meta.model_used" class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800" x-text="wasCached ? 'Cache DB' : meta.model_used"></span>
+                        <span x-show="meta && meta.model_used" class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800" x-text="wasCached ? 'Cache DB' : ('AI (' + meta.model_used + ')')"></span>
                     </div>
                 </div>
 

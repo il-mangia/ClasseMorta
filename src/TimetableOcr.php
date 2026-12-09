@@ -1,6 +1,6 @@
 <?php
 /**
- * Motore OCR Orario scolastico in PHP puro tramite Gemini Vision API e cache settimanale SQLite.
+ * Motore OCR Orario scolastico in PHP puro tramite AI Vision API (Gemini-compatible) e cache settimanale SQLite.
  *
  * Porta in PHP 8.2 (solo estensioni standard: curl, json, pdo_sqlite, openssl)
  * la pipeline di estrazione e normalizzazione di OrarioScuola:
@@ -474,19 +474,14 @@ PROMPT;
         return $origin . ($dir !== '' ? $dir : '') . '/' . $location;
     }
 
-    /* ---------------- Routing Provider Vision (Gemini / OpenAI-compatible FreeLLMAPI) ---------------- */
+    /* ---------------- Routing Provider Vision (AI / OpenAI-compatible) ---------------- */
 
     private static function resolveOpenAiBaseUrl(): string
     {
         $candidates = [
-            cm_config('frellmapi_link', ''),
-            cm_config('freellmapi_link', ''),
+            cm_config('ai_api_base_url', ''),
             cm_config('ocr_api_base_url', ''),
-            getenv('FRELLMAPI_LINK') ?: '',
-            getenv('FREELLMAPI_LINK') ?: '',
             getenv('OCR_API_BASE_URL') ?: '',
-            getenv('FREELMM_BASE_URL') ?: '',
-            getenv('FREELLM_BASE_URL') ?: '',
         ];
         foreach ($candidates as $val) {
             $trimmed = trim((string) $val);
@@ -501,13 +496,9 @@ PROMPT;
     {
         $candidates = [
             $override ?? '',
-            cm_config('frellmapi_api_key', ''),
-            cm_config('freellmapi_api_key', ''),
+            cm_config('ai_api_key', ''),
             cm_config('ocr_api_key', ''),
-            getenv('FRELLMAPI_API_KEY') ?: '',
-            getenv('FREELLMAPI_API_KEY') ?: '',
             getenv('OCR_API_KEY') ?: '',
-            getenv('FREELLM_API_KEY') ?: '',
         ];
         foreach ($candidates as $val) {
             $trimmed = trim((string) $val);
@@ -519,19 +510,19 @@ PROMPT;
     }
 
     /**
-     * Determina il provider OCR attivo: 'openai' (FreeLLMAPI / OpenAI-compatible) oppure 'gemini'.
+     * Determina il provider OCR attivo: 'openai' (OpenAI-compatible) oppure 'ai'.
      */
     public static function resolveProvider(): string
     {
         $configured = cm_lowercase(trim((string) (cm_config('ocr_provider', '') ?: (getenv('OCR_PROVIDER') ?: 'auto'))));
-        if (in_array($configured, ['openai', 'openai-compatible', 'freellmapi', 'frellmapi', 'freellm'], true)) {
+        if (in_array($configured, ['openai', 'openai-compatible'], true)) {
             return 'openai';
         }
-        if ($configured === 'gemini') {
-            return 'gemini';
+        if ($configured === 'ai') {
+            return 'ai';
         }
 
-        return self::resolveOpenAiBaseUrl() !== '' ? 'openai' : 'gemini';
+        return self::resolveOpenAiBaseUrl() !== '' ? 'openai' : 'ai';
     }
 
     /** Normalizza l'endpoint OpenAI Chat Completions a partire dal base URL (anche senza schema). */
@@ -540,7 +531,7 @@ PROMPT;
         $trimmed = rtrim(trim($baseUrl), '/');
         if ($trimmed === '') {
             throw new TimetableOcrException(
-                'URL API FreeLLMAPI/OpenAI non configurato (impostare frellmapi_link in config.php).',
+                'URL API OpenAI non configurato (impostare ocr_api_base_url in config.php).',
                 503
             );
         }
@@ -556,7 +547,7 @@ PROMPT;
         $parts = parse_url($trimmed);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         if (!is_array($parts) || !in_array($scheme, ['http', 'https'], true) || empty($parts['host'])) {
-            throw new TimetableOcrException('URL provider OpenAI/FreeLLMAPI non valido.', 500);
+            throw new TimetableOcrException('URL provider OpenAI non valido.', 500);
         }
         if (preg_match('#/chat/completions$#i', $trimmed) === 1) {
             return $trimmed;
@@ -565,7 +556,7 @@ PROMPT;
     }
 
     /**
-     * Inoltra la richiesta OCR al provider configurato (FreeLLMAPI OpenAI-style o Gemini nativo).
+     * Inoltra la richiesta OCR al provider configurato (OpenAI-style o Gemini-compatible AI).
      *
      * @return array{data: array, model: string}
      */
@@ -580,7 +571,7 @@ PROMPT;
         if (self::resolveProvider() === 'openai') {
             return self::callOpenAiCompatible($base64Data, $mimeType, $prompt, $schema, $apiKeyOverride, $deadlineTs);
         }
-        return self::callGemini($base64Data, $mimeType, $prompt, $schema, $apiKeyOverride, $deadlineTs);
+        return self::callAi($base64Data, $mimeType, $prompt, $schema, $apiKeyOverride, $deadlineTs);
     }
 
     /**
@@ -810,14 +801,14 @@ PROMPT;
         return trim(implode("\n", $parts));
     }
 
-    /* ---------------- Gemini Vision API ---------------- */
+    /* ---------------- AI Vision API (Gemini-compatible) ---------------- */
 
     /**
-     * Chiama Gemini generateContent con Structured Output e fallback automatico sui modelli.
+     * Chiama l'API Vision compatible Gemini con Structured Output e fallback automatico sui modelli.
      *
      * @return array{data: array, model: string}
      */
-    public static function callGemini(
+    public static function callAi(
         string $base64Data,
         string $mimeType,
         string $prompt,
@@ -829,17 +820,17 @@ PROMPT;
             throw new TimetableOcrException('Estensione curl non disponibile sul server.', 503);
         }
 
-        $apiKey = trim((string) ($apiKeyOverride ?: cm_config('gemini_api_key', '') ?: (getenv('GEMINI_API_KEY') ?: '')));
+        $apiKey = trim((string) ($apiKeyOverride ?: cm_config('ai_api_key', '') ?: (getenv('AI_API_KEY') ?: getenv('GEMINI_API_KEY') ?: '')));
         if ($apiKey === '') {
             throw new TimetableOcrException(
-                'Chiave API Gemini non configurata sul server (impostare gemini_api_key in config.php).',
+                'Chiave API AI non configurata sul server (impostare ai_api_key in config.php).',
                 503
             );
         }
 
         $deadline = $deadlineTs ?? (microtime(true) + 55.0);
-        $mainModel = (string) cm_config('gemini_main_model', 'gemini-3.8-flash');
-        $fallbacks = cm_config('gemini_fallback_models', ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash']);
+        $mainModel = (string) cm_config('ai_main_model', 'gemini-3.8-flash');
+        $fallbacks = cm_config('ai_fallback_models', ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash']);
         if (!is_array($fallbacks)) {
             $fallbacks = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash'];
         }
@@ -1270,10 +1261,14 @@ PROMPT;
     public static function getUserTimetable(string|int $userKey): ?array
     {
         if (db_sql_enabled()) {
-            $row = sql_get_timetable((string) $userKey);
-            return $row ? self::formatStoredRow($row) : null;
+            try {
+                $row = sql_get_timetable((string) $userKey);
+                return $row ? self::formatStoredRow($row) : null;
+            } catch (PDOException | DatabaseUnavailable) {
+                // DB SQL inaccessibile (es. hosting): fallback allo SQLite locale.
+            }
         }
-        $userId = (int) $userKey;
+        $userId = self::local_user_id($userKey);
         $stmt = db()->prepare('SELECT * FROM timetables WHERE user_id = ? LIMIT 1');
         $stmt->execute([$userId]);
         $row = $stmt->fetch();
@@ -1287,8 +1282,12 @@ PROMPT;
     public static function findCachedByHash(string $sourceHash, ?string $targetClass = null): ?array
     {
         if (db_sql_enabled()) {
-            $row = sql_find_timetable_by_hash($sourceHash, $targetClass);
-            return $row ? self::formatStoredRow($row) : null;
+            try {
+                $row = sql_find_timetable_by_hash($sourceHash, $targetClass);
+                return $row ? self::formatStoredRow($row) : null;
+            } catch (PDOException | DatabaseUnavailable) {
+                // DB SQL inaccessibile: verifica la cache locale.
+            }
         }
         $now = cm_datetime();
         $stmt = db()->prepare(
@@ -1314,22 +1313,27 @@ PROMPT;
     {
         if (db_sql_enabled()) {
             $meta['next_scan_after'] = $meta['next_scan_after'] ?? self::nextWeeklyScanAfter();
-            sql_upsert_timetable((string) $userKey, $timetable, $meta);
-            return self::getUserTimetable($userKey) ?? [
-                'timetable' => $timetable,
-                'meta' => array_merge([
-                    'school_code' => null,
-                    'class_name' => null,
-                    'source_type' => 'upload',
-                    'source_url' => null,
-                    'source_hash' => null,
-                    'model_used' => null,
-                    'last_scanned_at' => cm_datetime(),
-                    'next_scan_after' => cm_datetime(),
-                ], $meta),
-            ];
+            try {
+                sql_upsert_timetable((string) $userKey, $timetable, $meta);
+                return self::getUserTimetable($userKey) ?? [
+                    'timetable' => $timetable,
+                    'meta' => array_merge([
+                        'school_code' => null,
+                        'class_name' => null,
+                        'source_type' => 'upload',
+                        'source_url' => null,
+                        'source_hash' => null,
+                        'model_used' => null,
+                        'last_scanned_at' => cm_datetime(),
+                        'next_scan_after' => cm_datetime(),
+                    ], $meta),
+                ];
+            } catch (PDOException | DatabaseUnavailable) {
+                // DB SQL inaccessibile: salva su SQLite locale e restituisce lo stesso orario
+                // (il GET funziona grazie al fallback di getUserTimetable).
+            }
         }
-        $userId = (int) $userKey;
+        $userId = self::local_user_id($userKey);
         $now = cm_datetime();
         $nextScan = (string) ($meta['next_scan_after'] ?? self::nextWeeklyScanAfter());
         $className = trim((string) ($meta['class_name'] ?? ($timetable['classe'] ?? '')));
@@ -1396,10 +1400,14 @@ PROMPT;
     public static function deleteUserTimetable(string|int $userKey): bool
     {
         if (db_sql_enabled()) {
-            return sql_delete_timetable((string) $userKey);
+            try {
+                return sql_delete_timetable((string) $userKey);
+            } catch (PDOException | DatabaseUnavailable) {
+                // DB SQL inaccessibile: rimuovi dalla copia locale.
+            }
         }
         $stmt = db()->prepare('DELETE FROM timetables WHERE user_id = ?');
-        $stmt->execute([(int) $userKey]);
+        $stmt->execute([self::local_user_id($userKey)]);
         return $stmt->rowCount() > 0;
     }
 
@@ -1432,13 +1440,17 @@ PROMPT;
             // rinnoviamo la finestra settimanale senza sprecare chiamate Gemini.
             if (!$forceRefresh && $newHash === ($meta['source_hash'] ?? '')) {
                 $nextScan = self::nextWeeklyScanAfter();
-                if (db_sql_enabled()) {
-                    sql_refresh_timetable_scan((string) $userKey, $nextScan);
-                } else {
-                    $stmt = db()->prepare(
-                        'UPDATE timetables SET last_scanned_at = ?, next_scan_after = ?, updated_at = ? WHERE user_id = ?'
-                    );
-                    $stmt->execute([$now, $nextScan, $now, (int) $userKey]);
+                try {
+                    if (db_sql_enabled()) {
+                        sql_refresh_timetable_scan((string) $userKey, $nextScan);
+                    } else {
+                        $stmt = db()->prepare(
+                            'UPDATE timetables SET last_scanned_at = ?, next_scan_after = ?, updated_at = ? WHERE user_id = ?'
+                        );
+                        $stmt->execute([$now, $nextScan, $now, self::local_user_id($userKey)]);
+                    }
+                } catch (PDOException | DatabaseUnavailable) {
+                    // Rinnovare la finestra di cache è migliorativo: non bloccare il GET.
                 }
                 $updated = self::getUserTimetable($userKey) ?? $stored;
                 $updated['cached'] = true;
@@ -1588,7 +1600,7 @@ PROMPT;
                 . "Estrai l'orario completo di tutti i giorni della settimana SOLO per la classe \"{$targetClass}\". Ignora le altre classi presenti.";
         }
 
-        $geminiResult = self::callVisionModel(
+        $aiResult = self::callVisionModel(
             $base64,
             $mime,
             $prompt,
@@ -1597,14 +1609,14 @@ PROMPT;
             $deadline
         );
 
-        $normalized = self::normalizeTimetableMultiHourSlots($geminiResult['data']);
+        $normalized = self::normalizeTimetableMultiHourSlots($aiResult['data']);
         $saved = self::saveUserTimetable($userKey, $normalized, [
             'school_code' => $schoolCode,
             'class_name' => $targetClass !== '' ? $targetClass : ($normalized['classe'] ?? ''),
             'source_type' => $sourceType,
             'source_url' => $sourceUrl,
             'source_hash' => $hash,
-            'model_used' => $geminiResult['model'],
+            'model_used' => $aiResult['model'],
         ]);
 
         return [
@@ -1614,6 +1626,16 @@ PROMPT;
             'timetable' => $saved['timetable'],
             'meta' => $saved['meta'],
         ];
+    }
+
+    /**
+     * Chiave del fallback SQLite quando il SQL è configurato ma inaccessibile:
+     * l'utente locale è identificato dal username di sessione, non dall'ident CV.
+     */
+    private static function local_user_id(string|int $userKey): int
+    {
+        $name = current_username() ?: (string) $userKey;
+        return (int) get_or_create_user($name)['id'];
     }
 
     private static function formatStoredRow(array $row): array

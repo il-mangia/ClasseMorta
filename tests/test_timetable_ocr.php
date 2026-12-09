@@ -19,9 +19,9 @@ $cmConfig = [
     'app_name' => 'ClasseMorta-Test',
     'debug' => true,
     'db_path' => $tempDb,
-    'gemini_api_key' => getenv('GEMINI_API_KEY') ?: '',
-    'gemini_main_model' => 'gemini-3.8-flash',
-    'gemini_fallback_models' => ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash'],
+    'ai_api_key' => getenv('AI_API_KEY') ?: getenv('GEMINI_API_KEY') ?: '',
+    'ai_main_model' => 'gemini-3.8-flash',
+    'ai_fallback_models' => ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.6-flash'],
     'timetable_cache_ttl_days' => 7,
 ];
 
@@ -196,17 +196,12 @@ assert_same(null, TimetableOcr::getUserTimetable((int) $u1['id']), 'getUserTimet
 
 // 8. Provider routing, buildOpenAiEndpoint & decodeModelJson
 $origConfig = $cmConfig;
-assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider default auto senza base_url -> gemini');
+assert_same('ai', TimetableOcr::resolveProvider(), 'resolveProvider default auto senza base_url -> ai');
 $cmConfig['ocr_api_base_url'] = 'http://127.0.0.1:3001/v1';
 assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider auto con ocr_api_base_url -> openai');
 $cmConfig = $origConfig;
-$cmConfig['frellmapi_link'] = '127.0.0.1/v1';
-$cmConfig['frellmapi_api_key'] = 'test-key';
-assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider auto con frellmapi_link -> openai');
-$cmConfig['ocr_provider'] = 'gemini';
-assert_same('gemini', TimetableOcr::resolveProvider(), 'resolveProvider override esplicito gemini');
-$cmConfig['ocr_provider'] = 'frellmapi';
-assert_same('openai', TimetableOcr::resolveProvider(), 'resolveProvider alias frellmapi -> openai');
+$cmConfig['ocr_provider'] = 'ai';
+assert_same('ai', TimetableOcr::resolveProvider(), 'resolveProvider override esplicito ai');
 $cmConfig = $origConfig;
 
 assert_same('http://localhost:3001/v1/chat/completions', TimetableOcr::buildOpenAiEndpoint('http://localhost:3001/v1'), 'buildOpenAiEndpoint aggiunge /chat/completions');
@@ -323,23 +318,23 @@ PHP;
             'target_class' => '4 BINF',
         ]);
 
-        assert_true(($openAiRes['success'] ?? false) === true, 'OpenAI/FreeLLMAPI scanFromInput success');
-        assert_same('openrouter/llama-4-scout', $openAiRes['meta']['model_used'] ?? null, 'OpenAI/FreeLLMAPI cattura header x-routed-via');
-        assert_same('Lunedì', $openAiRes['timetable']['giorni'][0]['giorno'] ?? null, 'OpenAI/FreeLLMAPI normalizza giorno');
-        assert_same(2, count($openAiRes['timetable']['giorni'][0]['lezioni'] ?? []), 'OpenAI/FreeLLMAPI splitta blocco 2h');
+        assert_true(($openAiRes['success'] ?? false) === true, 'OpenAI-compatible scanFromInput success');
+        assert_same('openrouter/llama-4-scout', $openAiRes['meta']['model_used'] ?? null, 'OpenAI-compatible cattura header x-routed-via');
+        assert_same('Lunedì', $openAiRes['timetable']['giorni'][0]['giorno'] ?? null, 'OpenAI-compatible normalizza giorno');
+        assert_same(2, count($openAiRes['timetable']['giorni'][0]['lezioni'] ?? []), 'OpenAI-compatible splitta blocco 2h');
 
         $mockLines = array_values(array_filter(explode("\n", (string) @file_get_contents($mockLog))));
-        assert_same(3, count($mockLines), 'OpenAI/FreeLLMAPI failover 429 + retry senza response_format');
+        assert_same(3, count($mockLines), 'OpenAI-compatible failover 429 + retry senza response_format');
         $lastReq = json_decode($mockLines[2] ?? '{}', true);
-        assert_same('/v1/chat/completions', $lastReq['uri'] ?? null, 'OpenAI/FreeLLMAPI endpoint /v1/chat/completions');
-        assert_same('Bearer test-unified-key', $lastReq['auth'] ?? null, 'OpenAI/FreeLLMAPI header Bearer unificato');
-        assert_same(false, $lastReq['has_rf'] ?? true, 'OpenAI/FreeLLMAPI rimuove response_format al retry 400');
-        assert_same(['text', 'image_url'], $lastReq['part_types'] ?? [], 'OpenAI/FreeLLMAPI invia image_url base64');
+        assert_same('/v1/chat/completions', $lastReq['uri'] ?? null, 'OpenAI-compatible endpoint /v1/chat/completions');
+        assert_same('Bearer test-unified-key', $lastReq['auth'] ?? null, 'OpenAI-compatible header Bearer unificato');
+        assert_same(false, $lastReq['has_rf'] ?? true, 'OpenAI-compatible rimuove response_format al retry 400');
+        assert_same(['text', 'image_url'], $lastReq['part_types'] ?? [], 'OpenAI-compatible invia image_url base64');
 
-        // Secondo test con le chiavi esatte di Alessandro (frellmapi_link + frellmapi_api_key + default model auto)
+        // Secondo test con le chiavi api_base_url + ocr_api_key + default model auto
         $cmConfig = $origConfig;
-        $cmConfig['frellmapi_link'] = "127.0.0.1:{$mockPort}/v1";
-        $cmConfig['frellmapi_api_key'] = 'test-unified-key';
+        $cmConfig['ocr_api_base_url'] = "http://127.0.0.1:{$mockPort}/v1";
+        $cmConfig['ocr_api_key'] = 'test-unified-key';
         $uAle = get_or_create_user('S_ALESSANDRO_KEYS');
         $fakePng2 = "\x89PNG\r\n\x1a\n" . str_repeat('B', 64);
         $aleRes = TimetableOcr::scanFromInput((int) $uAle['id'], [
@@ -347,10 +342,10 @@ PHP;
             'mime_type' => 'image/png',
             'target_class' => '4 BINF',
         ]);
-        assert_true(($aleRes['success'] ?? false) === true, 'FreeLLMAPI con frellmapi_link + frellmapi_api_key (default auto)');
+        assert_true(($aleRes['success'] ?? false) === true, 'OpenAI-compatible con ocr_api_base_url + ocr_api_key (default auto)');
         $mockLines2 = array_values(array_filter(explode("\n", (string) @file_get_contents($mockLog))));
         $lastAleReq = json_decode($mockLines2[count($mockLines2) - 1] ?? '{}', true);
-        assert_same('auto', $lastAleReq['model'] ?? null, 'FreeLLMAPI usa modello default auto');
+        assert_same('auto', $lastAleReq['model'] ?? null, 'OpenAI-compatible usa modello default auto');
 
         proc_terminate($mockProc);
         proc_close($mockProc);
@@ -367,9 +362,9 @@ if ($runE2e) {
     $sampleImg = 'd:\\Antigravity\\OrarioScuola\\scripts\\.cache\\latest_4_BINF.png';
     if (!is_file($sampleImg)) {
         echo "[SKIP] Immagine sample non trovata: {$sampleImg}\n";
-    } elseif (trim((string) cm_config('gemini_api_key', '')) === '') {
+    } elseif (trim((string) cm_config('ai_api_key', '')) === '') {
         $failed++;
-        echo "[FAIL] --e2e richiesto ma GEMINI_API_KEY non impostata\n";
+        echo "[FAIL] --e2e richiesto ma AI_API_KEY non impostata\n";
     } else {
         $bytes = file_get_contents($sampleImg);
         $e2eRes = TimetableOcr::scanFromInput((int) $u2['id'], [
@@ -378,7 +373,7 @@ if ($runE2e) {
             'target_class' => '4 BINF',
             'force' => true,
         ]);
-        assert_true(($e2eRes['success'] ?? false) === true, 'E2E Gemini scanFromInput success');
+        assert_true(($e2eRes['success'] ?? false) === true, 'E2E AI scanFromInput success');
         assert_same(false, $e2eRes['cached'], 'E2E prima scansione non da cache');
         $tt = $e2eRes['timetable'] ?? [];
         assert_true(str_contains(strtoupper((string) ($tt['classe'] ?? '')), '4') && str_contains(strtoupper((string) ($tt['classe'] ?? '')), 'BINF'), 'E2E classe rilevata contiene 4 BINF');
@@ -386,7 +381,7 @@ if ($runE2e) {
         $days = array_map(static fn(array $d): string => (string) ($d['giorno'] ?? ''), $tt['giorni']);
         assert_true(in_array('Lunedì', $days, true) && in_array('Venerdì', $days, true), 'E2E giorni Lunedì e Venerdì presenti');
 
-        // Seconda chiamata con altro utente -> deve colpire la cache SHA-256 senza chiamare Gemini
+        // Seconda chiamata con altro utente -> deve colpire la cache SHA-256 senza chiamare AI
         $u3 = get_or_create_user('S100003');
         $cachedRes = TimetableOcr::scanFromInput((int) $u3['id'], [
             'bytes' => $bytes,

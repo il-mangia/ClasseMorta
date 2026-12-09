@@ -1,10 +1,10 @@
-# OCR Orario Scolastico (PHP + FreeLLMAPI / Gemini Vision)
+# OCR Orario Scolastico (PHP + OpenAI-compatible / AI Vision)
 
 Modulo PHP puro (zero dipendenze esterne, solo estensioni `curl`, `json`, `pdo_sqlite`, `openssl`) per estrarre l'orario settimanale da immagini (`PNG`, `JPEG`, `WebP`) o `PDF` (incluse circolari/fascicoli multi-classe) e mantenerlo in cache settimanale su SQLite.
 
 Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
-1. **FreeLLMAPI / OpenAI-compatible** (`/v1/chat/completions` con host e chiave Bearer unificata)
-2. **Google Gemini Vision API nativa** (`generateContent` con JSON Schema nativo)
+1. **OpenAI-compatible** (`/v1/chat/completions` con host e chiave Bearer unificata)
+2. **AI Vision API** (Gemini-compatible, `generateContent` con JSON Schema nativo)
 
 ---
 
@@ -12,33 +12,33 @@ Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
 
 Aggiungi le chiavi nel `config.php` sul server (fuori dal repository Git).
 
-### Opzione A — FreeLLMAPI / Proxy OpenAI-style (consigliata con host e chiave unificata)
+### Opzione A — OpenAI-compatible / Proxy (consigliata con host e chiave unificata)
 
-Con `ocr_provider => 'auto'` (default), basta impostare `frellmapi_link` e `frellmapi_api_key` perché il modulo usi automaticamente FreeLLMAPI con il modello `auto`:
+Con `ocr_provider => 'auto'` (default), basta impostare `ocr_api_base_url` e `ocr_api_key` perché il modulo usi automaticamente OpenAI-compatible con il modello `auto`:
 
 ```php
-// --- OCR Orario (FreeLLMAPI / OpenAI-compatible) ---
-'frellmapi_link' => 'HOSTFREELLMAPI', // es. 'https://tuo-host/v1' oppure '127.0.0.1/v1'
-'frellmapi_api_key' => 'LA_TUA_CHIAVE',
+// --- OCR Orario (OpenAI-compatible) ---
+'ocr_api_base_url' => 'HOST_API', // es. 'https://tuo-host/v1' oppure '127.0.0.1/v1'
+'ocr_api_key' => 'LA_TUA_CHIAVE',
 // Opzionali:
-// 'ocr_provider' => 'auto',        // 'auto', 'openai' (freellmapi) oppure 'gemini'
-// 'ocr_main_model' => 'auto',      // default 'auto' (usa il routing automatico FreeLLMAPI)
+// 'ocr_provider' => 'auto',        // 'auto', 'openai' oppure 'ai'
+// 'ocr_main_model' => 'auto',      // default 'auto' (usa il routing automatico)
 // 'ocr_fallback_models' => [],
 'timetable_cache_ttl_days' => 7,    // 7 = scadenza automatica al lunedì alle 06:00 Europe/Rome
 ```
 
-> Sono supportati anche gli alias `freellmapi_link` / `freellmapi_api_key`, `ocr_api_base_url` / `ocr_api_key`, e le variabili d'ambiente `FRELLMAPI_LINK`, `FRELLMAPI_API_KEY`, `OCR_PROVIDER`, `OCR_API_BASE_URL`, `OCR_API_KEY`, `OCR_MAIN_MODEL`.
+> Sono supportati anche le chiavi `ai_api_base_url` / `ai_api_key`, `ocr_api_base_url` / `ocr_api_key`, e le variabili d'ambiente `OCR_API_BASE_URL`, `OCR_API_KEY`, `OCR_PROVIDER`, `AI_API_KEY`.
 
-### Opzione B — Gemini Vision API diretta
+### Opzione B — AI Vision API (Gemini-compatible)
 
-Se `frellmapi_link` / `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'gemini'`), usa l'endpoint diretto di Google:
+Se `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'ai'`), usa l'endpoint diretto Gemini-compatible:
 
 ```php
-// --- OCR Orario (Gemini Vision API nativa) ---
-'ocr_provider' => 'gemini',
-'gemini_api_key' => 'LA_TUA_CHIAVE_GEMINI', // oppure variabile d'ambiente GEMINI_API_KEY
-'gemini_main_model' => 'gemini-3.8-flash',
-'gemini_fallback_models' => [
+// --- OCR Orario (AI Vision API) ---
+'ocr_provider' => 'ai',
+'ai_api_key' => 'LA_TUA_CHIAVE_AI', // oppure variabile d'ambiente AI_API_KEY o GEMINI_API_KEY
+'ai_main_model' => 'gemini-3.8-flash',
+'ai_fallback_models' => [
     'gemini-3.5-flash-lite',
     'gemini-4-hydrogen',
     'gemini-3.6-flash',
