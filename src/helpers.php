@@ -58,7 +58,10 @@ function lezioni_url(
     ?string $section = null,
     ?string $month = null,
     ?string $filter = null,
-    ?int $page = null
+    ?int $page = null,
+    ?string $docente = null,
+    ?string $materia = null,
+    ?string $data = null
 ): string {
     $params = [];
     if ($section !== null && $section !== '') {
@@ -69,6 +72,15 @@ function lezioni_url(
     }
     if ($filter !== null && $filter !== '') {
         $params['filtro'] = $filter;
+    }
+    if ($docente !== null && $docente !== '') {
+        $params['docente'] = $docente;
+    }
+    if ($materia !== null && $materia !== '') {
+        $params['materia'] = $materia;
+    }
+    if ($data !== null && $data !== '') {
+        $params['data'] = $data;
     }
     if ($page !== null && $page > 0) {
         $params['pagina'] = $page;
