@@ -208,9 +208,9 @@ $statuses = [
 
         <?php if ($page_count > 1): ?>
         <nav aria-label="Pagine del registro" class="flex items-center justify-between gap-3 border-t border-neutral-200 p-4 text-sm dark:border-neutral-800 sm:px-6">
-            <?php if ($page > 1): ?><a class="font-semibold text-blush-700 underline dark:text-blush-300" href="<?= e(lezioni_url($section, $month, $selected_filter, $page - 1)) ?>">Precedente</a><?php else: ?><span></span><?php endif ?>
+            <?php if ($page > 1): ?><a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page - 1)) ?>">&larr; Precedente</a><?php else: ?><span></span><?php endif ?>
             <span class="text-slate-600 dark:text-slate-400">Pagina <?= e($page) ?> di <?= e($page_count) ?></span>
-            <?php if ($page < $page_count): ?><a class="font-semibold text-blush-700 underline dark:text-blush-300" href="<?= e(lezioni_url($section, $month, $selected_filter, $page + 1)) ?>">Successiva</a><?php else: ?><span></span><?php endif ?>
+            <?php if ($page < $page_count): ?><a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page + 1)) ?>">Successiva &rarr;</a><?php else: ?><span></span><?php endif ?>
         </nav>
         <?php endif ?>
     </section>
