@@ -48,11 +48,11 @@ $account = $account ?? '';
     <header class="cm-header sticky mt-4 z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
             <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
-                <div class="flex self-start gap-3">
+                <div class="flex items-center gap-3">
                     <div class="relative">
-                        <a href="<?= e(url('/dashboard')) ?>">
-                            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" />
-                            <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" />
+                        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
+                            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" style="transform: translateY(-3px)" />
+                            <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" style="transform: translateY(-3px)" />
                         </a>
                     </div>
                 </div>
