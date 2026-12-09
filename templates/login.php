@@ -99,6 +99,10 @@ ob_start();
                     </span>
                 </button>
             </form>
+            <nav aria-label="Informative" class="mt-5 flex flex-wrap justify-center gap-4 text-sm">
+                <a class="underline underline-offset-2" href="<?= e(url('/privacy.html')) ?>">Privacy</a>
+                <a class="underline underline-offset-2" href="<?= e(url('/cookie.html')) ?>">Cookie</a>
+            </nav>
 
             <!-- Disclaimer -->
             <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
