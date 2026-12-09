@@ -29,12 +29,13 @@ $username = $username ?? '';
         @media (prefers-color-scheme: dark) {
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
-        /* Header fluttuante: pill staccata; a scroll tocca la cima, va a piena larghezza e mantiene angoli arrotondati */
-        .cm-header { top: 1rem; transition: top .2s ease; }
-        .cm-header-wrap { max-width: 80rem; }
-        .cm-header-card { transition: border-radius .2s ease, padding .2s ease; }
-        .cm-header.is-scrolled { top: 0; }
-        .cm-header.is-scrolled .cm-header-wrap { max-width: none; padding-inline: 0; }
+        /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
+           fino a toccare il bordo e scivola a piena larghezza.
+           Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
+        .cm-header { top: 0; }
+        .cm-header-wrap { max-width: 80rem; transition: max-width .35s ease, padding .35s ease; }
+        .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
+        .cm-header.is-scrolled .cm-header-wrap { max-width: 100%; padding-inline: 0; }
         .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
     </style>
     <?= $head ?>
