@@ -549,8 +549,12 @@ function sql_delete_timetable(string $userKey): bool
 
 function db_sessions_cleanup(): void
 {
-    $stmt = db()->prepare('DELETE FROM app_sessions WHERE expires_at <= ?');
+    $pdo = db();
+    $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE expires_at <= ?');
     $stmt->execute([time()]);
+
+    $stmt = $pdo->prepare("DELETE FROM cache_entries WHERE key GLOB 'display_name:*' AND expires_at <= ?");
+    $stmt->execute([cm_datetime()]);
 }
 
 function db_session_get(?string $token): ?array
