@@ -36,9 +36,9 @@ $username = $username ?? '';
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
-    <header class="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-40">
+    <header class="sticky top-4 mt-4 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
+            <div class="flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
                 <div class="flex items-center gap-3">
                     <div class="relative">
                         <a href="<?= e(url('/dashboard')) ?>">
