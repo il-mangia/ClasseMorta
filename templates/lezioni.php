@@ -165,7 +165,7 @@ $statuses = [
                     <?php foreach ($group['rows'] as $row): ?>
                     <div class="rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-900">
                         <?php if ($row['author'] ?? null): ?>
-                        <p class="mb-1 flex items-center gap-1.5 text-xs font-semibold text-blush-700 dark:text-blush-200">
+                        <p class="mb-1 flex items-center gap-2 text-xs font-semibold text-blush-700 dark:text-blush-200">
                             <i class="fa-solid fa-user" aria-hidden="true"></i><?= e($row['author']) ?>
                         </p>
                         <?php endif ?>
