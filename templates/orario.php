@@ -269,15 +269,27 @@ ob_start();
             <i class="fas fa-spinner fa-spin mr-2"></i>Caricamento orario dal database...
         </div>
 
+        <!-- Stato scansione automatica -->
+        <div x-show="!loading && !hasTimetable && !timetableImage && scanning" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
+            <div class="text-slate-500 dark:text-slate-400 mb-4">
+                <i class="fas fa-spinner fa-spin mr-2 text-2xl"></i>
+                <span class="text-lg font-medium">Scansione automatica...</span>
+            </div>
+            <p class="text-sm text-slate-400 dark:text-slate-500 mb-4">
+                L'app sta scaricando e analizzando il tuo orario tramite AI Vision.
+            </p>
+        </div>
+
         <!-- Nessun orario salvato: invito a caricare -->
-        <div x-show="!loading && !hasTimetable && !timetableImage" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
+        <div x-show="!loading && !hasTimetable && !timetableImage && !scanning" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
             <div class="text-slate-500 dark:text-slate-400 mb-4">
                 <i class="fas fa-exclamation-circle mr-2 text-3xl"></i>
-                <span class="text-lg font-medium">Orario non compatibile/non trovato</span>
+                <span class="text-lg font-medium">Orario non trovato</span>
             </div>
             <p class="text-sm text-slate-400 dark:text-slate-500 mb-4">
                 Non hai ancora salvato un orario.<br>
-                Puoi caricare un'immagine o un PDF tramite lo scanner qui sotto.
+                L'app proverà a scaricare automaticamente l'orario dalla tua scuola.<br>
+                Puoi anche caricare un'immagine o PDF manuale qui sotto.
             </p>
         </div>
 
@@ -427,9 +439,54 @@ function orarioApp() {
         async init() {
             await Promise.all([
                 this.loadTimetable(false),
-                this.loadTimetableImage()
+                this.loadTimetableImage(),
+                this.autoscanTimetable()
             ]);
             this.loading = false;
+        },
+
+        async autoscanTimetable() {
+            if (this.hasTimetable || this.scanning) return;
+
+            try {
+                const res = await fetch(CM_BASE + '/api/school-info', { credentials: 'include' });
+                if (!res.ok) return;
+
+                const data = await res.json();
+                if (data.success && data.timetable_image && !this.hasTimetable) {
+                    this.scanning = true;
+                    this.errorMsg = '';
+
+                    const scanRes = await fetch(CM_BASE + '/api/timetable/scan', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            source_url: data.timetable_image,
+                            target_class: data.class || '',
+                            school_code: data.school_code || ''
+                        })
+                    });
+
+                    if (scanRes.ok) {
+                        const scanData = await scanRes.json();
+                        if (scanData.success && scanData.timetable) {
+                            this.hasTimetable = true;
+                            this.timetable = scanData.timetable;
+                            this.meta = scanData.meta || {};
+                            this.wasCached = scanData.cached || false;
+                            this.selectDefaultDay();
+                        }
+                    }
+                } else if (data.success && !data.timetable_image && !this.hasTimetable) {
+                    // Nessun timetable_image disponibile: l'utente deve caricare manualmente
+                    this.errorMsg = 'Nessun orario automatico disponibile. Carica un\'immagine manuale.';
+                }
+            } catch (err) {
+                // Ignore errors silently - user can manually upload
+            } finally {
+                this.scanning = false;
+            }
         },
 
         async loadTimetable(refresh = false) {
