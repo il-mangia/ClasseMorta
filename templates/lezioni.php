@@ -135,13 +135,19 @@ $statuses = [
         <?php else: ?>
         <ul class="space-y-3 p-4 sm:p-6">
             <?php if ($section === 'lezioni'): ?>
-            <?php foreach ($groups as $group): ?>
+            <?php $groupCount = count($groups); ?>
+            <?php foreach ($groups as $i => $group): ?>
             <?php
                 $subjects = array_values(array_filter(array_unique(array_map(
                     static fn(array $r): string => trim((string) ($r['title'] ?? '')),
                     $group['rows']
                 ))));
             ?>
+            <?php if ($i === 0 || ($groups[$i - 1]['date'] ?? null) !== ($group['date'] ?? null)): ?>
+            <li class="mt-4 mb-3 flex items-center gap-2 text-2xl font-bold text-slate-700 dark:text-slate-100">
+                <?php if ($group['date'] ?? null): ?><time datetime="<?= e($group['date']) ?>"><?= e(format_record_date($group['date'])) ?></time><?php else: ?>Data non disponibile<?php endif ?>
+            </li>
+            <?php endif ?>
             <li class="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950 sm:p-5">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div class="min-w-0">
