@@ -13,7 +13,7 @@ $statuses = [
 ];
 ?>
 <main class="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-    <nav aria-label="Sezioni di Lezioni" class="mt-2 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
+    <nav aria-label="Sezioni di Lezioni" class="mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-4">
         <?php foreach ($sections as $key => $activeSection): ?>
         <a href="<?= e(lezioni_url($key)) ?>"
            <?php if ($key === $section): ?>aria-current="page"<?php endif ?>
@@ -31,7 +31,7 @@ $statuses = [
         <?php endforeach ?>
     </nav>
 
-    <section aria-labelledby="record-heading" class="rounded-3xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+    <section aria-labelledby="record-heading" class="mt-4 rounded-3xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:mt-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 p-5 dark:border-neutral-800 sm:p-6">
             <div>
                 <h2 id="record-heading" class="text-xl font-semibold tracking-tight"><?= e($active[2]) ?></h2>
