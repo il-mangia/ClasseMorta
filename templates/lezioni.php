@@ -19,7 +19,7 @@ $statuses = [
            <?php if ($key === $section): ?>aria-current="page"<?php endif ?>
            class="group flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:p-4 sm:text-left
                    <?php if ($key === $section): ?>border-blush-400 bg-blush-100 text-blush-800 dark:border-blush-600 dark:bg-blush-900 dark:text-blush-100
-                   <?php else: ?>border-neutral-200 bg-white text-slate-700 hover:border-blush-300 hover:bg-blush-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-slate-200 dark:hover:border-blush-700<?php endif ?>">
+                   <?php else: ?>border-neutral-200 bg-white text-slate-700 hover:border-blush-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-slate-200 dark:hover:border-blush-700 dark:hover:bg-neutral-800<?php endif ?>">
             <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-blush-600 shadow-sm dark:bg-neutral-800 dark:text-blush-300">
                 <i class="fa-solid <?= e($activeSection[1]) ?>" aria-hidden="true"></i>
             </span>
@@ -73,7 +73,7 @@ $statuses = [
                     <?php if ($libretto_direct): ?>Accedi con l’utenza abilitata per giustificare.<?php else: ?>Su ClasseViva, apri Assenze e poi Libretto Web con l’utenza abilitata.<?php endif ?>
                 </p>
             </div>
-            <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-blush-300 bg-white px-4 py-2 font-semibold text-blush-800 hover:bg-blush-100 dark:border-blush-700 dark:bg-neutral-900 dark:text-blush-200">
+            <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-blush-300 bg-white px-4 py-2 font-semibold text-blush-800 hover:bg-neutral-100 dark:border-blush-700 dark:bg-neutral-900 dark:text-blush-200 dark:hover:bg-neutral-800">
                 <?= $libretto_direct ? 'Apri Libretto Web' : 'Apri ClasseViva' ?>
                 <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
             </a>
@@ -190,7 +190,7 @@ $statuses = [
                 <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300"><?= e(($row['description'] ?? null) ?: ($section === 'assenze' ? 'Nessuna motivazione indicata' : 'Nessuna descrizione inserita')) ?></p>
                 <?php if ($row['author'] ?? null): ?><p class="mt-2 break-words text-xs font-medium text-slate-600 dark:text-slate-400"><?= e($row['author']) ?></p><?php endif ?>
                 <?php if ($section === 'assenze' && ($row['status'] ?? null) === 'unjustified'): ?>
-                <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blush-700 underline decoration-blush-300 underline-offset-4 hover:text-blush-900 dark:text-blush-300">
+                <a href="<?= e($libretto_url) ?>" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blush-700 underline decoration-blush-300 underline-offset-4 hover:text-blush-900 dark:text-blush-300 dark:hover:text-blush-200">
                     Giustifica su ClasseViva <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
                 </a>
                 <?php endif ?>
