@@ -19,6 +19,9 @@ final class Routes
 
     public const ABSENCE_TYPES = ['A' => 'Assenza', 'R' => 'Ritardo', 'U' => 'Uscita anticipata'];
 
+    private const ABSENCE_DETAILS_NOTICE_VERSION = '2';
+    private const ABSENCE_DETAILS_MINIMUM_AGE = 14;
+
     public static function run(): void
     {
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
@@ -89,6 +92,10 @@ final class Routes
 
     private static function page_route(string $method, string $path): void
     {
+        if ($method === 'POST' && $path === '/assenze/motivazioni') {
+            self::update_absence_consent();
+            return;
+        }
         if ($method !== 'GET') {
             json_error('Metodo non consentito', 405);
         }
@@ -136,6 +143,7 @@ final class Routes
         $error = false;
         $rows = [];
         $groups = [];
+        $absenceDetailsAvailable = false;
         try {
             $client = current_client();
             if ($section === 'lezioni') {
@@ -171,7 +179,9 @@ final class Routes
                 }
                 usort($rows, static fn(array $a, array $b): int => strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? '')));
             } else {
-                $rows = $client->getAbsences();
+                $absenceDetails = self::load_absence_details(static fn(): array => $client->getAbsences());
+                $absenceDetailsAvailable = $absenceDetails !== null;
+                $rows = $absenceDetails ?? [];
                 if ($selectedFilter !== null) {
                     $rows = array_values(array_filter($rows, static fn(array $r): bool => ($r['status'] ?? null) === $selectedFilter));
                 }
@@ -189,9 +199,10 @@ final class Routes
         $librettoUrl = 'https://web.spaggiari.eu/';
         $librettoDirect = false;
         if ($section === 'assenze') {
-            $parts = parse_url((string) cm_config('libretto_web_url', 'https://web.spaggiari.eu/'));
+            $configuredLibrettoUrl = (string) cm_config('libretto_web_url', $librettoUrl);
+            $parts = parse_url($configuredLibrettoUrl);
             if (is_array($parts) && ($parts['scheme'] ?? '') === 'https' && ($parts['host'] ?? '') === 'web.spaggiari.eu') {
-                $librettoUrl = (string) cm_config('libretto_web_url');
+                $librettoUrl = $configuredLibrettoUrl;
                 $librettoDirect = isset($parts['path']) && $parts['path'] !== '' && $parts['path'] !== '/';
             }
         }
@@ -220,7 +231,95 @@ final class Routes
             'absence_types' => self::ABSENCE_TYPES,
             'libretto_url' => $librettoUrl,
             'libretto_direct' => $librettoDirect,
+            'absence_details_available' => $absenceDetailsAvailable,
+            'absence_consent_active' => $section === 'assenze' && self::active_absence_consent() !== null,
+            'absence_consent_enabled' => cm_config('absence_details_enabled', false) === true,
+            'absence_consent_version' => self::ABSENCE_DETAILS_NOTICE_VERSION,
+            'absence_consent_csrf' => $section === 'assenze' ? self::absence_consent_csrf() : '',
+            'absence_consent_unavailable' => $section === 'assenze' && query_param('motivazioni') === 'non-disponibili',
         ]);
+    }
+
+    private static function update_absence_consent(): void
+    {
+        $session = current_session();
+        if ($session === null) {
+            redirect_to('/login', 303);
+        }
+        $data = request_body();
+        if (!is_string($data['csrf'] ?? null) || !hash_equals(self::absence_consent_csrf(), $data['csrf'])) {
+            json_error('Riapri la pagina Assenze e riprova', 403);
+        }
+        $choice = $data['choice'] ?? null;
+        if ($choice === 'withdraw') {
+            db_revoke_absence_consent((string) $session['token']);
+        } elseif ($choice === 'grant') {
+            if (cm_config('absence_details_enabled', false) !== true) {
+                json_error('Consultazione delle motivazioni non disponibile', 403);
+            }
+            $version = self::ABSENCE_DETAILS_NOTICE_VERSION;
+            if (($data['confirmed'] ?? null) !== 'yes' || ($data['version'] ?? null) !== $version) {
+                json_error('Riapri la pagina Assenze e conferma la tua scelta', 400);
+            }
+            try {
+                $profile = current_client()->getProfile();
+            } catch (AuthException $e) {
+                redirect_to('/login', 303);
+            } catch (Throwable $e) {
+                redirect_to('/lezioni?sezione=assenze&motivazioni=non-disponibili', 303);
+            }
+            if (!self::birth_date_meets_absence_minimum($profile['data_nascita'] ?? null)
+                || !db_grant_absence_consent((string) $session['token'], $version)) {
+                redirect_to('/lezioni?sezione=assenze&motivazioni=non-disponibili', 303);
+            }
+        } else {
+            json_error('Scelta non valida', 400);
+        }
+        redirect_to('/lezioni?sezione=assenze', 303);
+    }
+
+    private static function active_absence_consent(): ?string
+    {
+        $session = current_session();
+        if ($session === null) {
+            return null;
+        }
+        return db_absence_consent_id((string) $session['token'], self::ABSENCE_DETAILS_NOTICE_VERSION);
+    }
+
+    private static function absence_consent_csrf(): string
+    {
+        return hash_hmac('sha256', 'absence-details-consent', (string) (current_session()['token'] ?? ''));
+    }
+
+    private static function birth_date_meets_absence_minimum(mixed $value): bool
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+        $value = trim($value);
+        $zone = new DateTimeZone('Europe/Rome');
+        $today = new DateTimeImmutable('today', $zone);
+        foreach (['Y-m-d', 'd/m/Y'] as $format) {
+            $birth = DateTimeImmutable::createFromFormat('!' . $format, $value, $zone);
+            if ($birth !== false && $birth->format($format) === $value && $birth <= $today) {
+                return $birth->diff($today)->y >= self::ABSENCE_DETAILS_MINIMUM_AGE;
+            }
+        }
+        return false;
+    }
+
+    private static function load_absence_details(callable $load): ?array
+    {
+        if (cm_config('absence_details_enabled', false) !== true) {
+            return null;
+        }
+        $grantId = self::active_absence_consent();
+        if ($grantId === null) {
+            return null;
+        }
+        $details = $load();
+        return self::active_absence_consent() === $grantId ? $details : null;
     }
 
     private static function lesson_months(DateTimeImmutable $today): array
@@ -371,7 +470,6 @@ final class Routes
 
             $client = new ClasseVivaClient($username, $password);
             $client->login();
-            get_or_create_user($username);
 
             // Al primo login l'utente si ottiene la sua tabella to-do SQL.
             if (db_sql_enabled()) {
@@ -554,20 +652,22 @@ final class Routes
         $to = $last->format('Y-m-d');
 
         $client = current_client();
-        $safe = static function (callable $fn): array {
+        $safe = static function (callable $fn): ?array {
             try {
                 $result = $fn();
-                return is_array($result) ? $result : [];
+                return is_array($result) ? $result : null;
             } catch (AuthException $e) {
                 throw $e;
             } catch (Throwable $e) {
-                return [];
+                return null;
             }
         };
         try {
-            $agenda = $safe(static fn(): array => $client->getAgendaRange($from, $to));
-            $absences = $safe(static fn(): array => $client->getAbsencesRange($from, $to));
-            $homeworkAll = $safe(static fn(): array => $client->getHomework());
+            $agenda = $safe(static fn(): array => $client->getAgendaRange($from, $to)) ?? [];
+            $homeworkAll = $safe(static fn(): array => $client->getHomework()) ?? [];
+            $absences = self::load_absence_details(
+                static fn(): ?array => $safe(static fn(): array => $client->getAbsencesRange($from, $to))
+            );
         } catch (AuthException $e) {
             json_error('Sessione scaduta', 401);
         }
@@ -578,6 +678,7 @@ final class Routes
 
         json_response([
             'month' => sprintf('%04d-%02d', $year, $month),
+            'attendance_available' => $absences !== null,
             'days' => self::build_calendar_days($year, $month, $agenda, $homework, $absences, $today),
         ]);
     }
@@ -587,7 +688,7 @@ final class Routes
         int $month,
         array $agenda,
         array $homework,
-        array $absences,
+        ?array $absences,
         DateTimeImmutable $today
     ): array {
         $eventsByDay = [];
@@ -605,7 +706,7 @@ final class Routes
             }
         }
         $absencesByDay = [];
-        foreach ($absences as $absence) {
+        foreach ($absences ?? [] as $absence) {
             $date = $absence['date'] ?? null;
             if ($date) {
                 $absencesByDay[$date][] = $absence;
@@ -626,7 +727,7 @@ final class Routes
                 'day' => (int) $current->format('j'),
                 'weekday' => $weekday,
                 'is_today' => $key === $todayString,
-                'attendance' => self::attendance_for_day($dayAbsences, $isPastWeekday),
+                'attendance' => $absences === null ? null : self::attendance_for_day($dayAbsences, $isPastWeekday),
                 'events' => $eventsByDay[$key] ?? [],
                 'homework' => $homeworkByDay[$key] ?? [],
             ];
@@ -721,7 +822,7 @@ final class Routes
     }
 
     /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
-    private static function timetable_user_key(): string|int
+    private static function timetable_user_key(bool $create = false): string|int|null
     {
         $username = current_username();
         if ($username === null || $username === '') {
@@ -735,8 +836,10 @@ final class Routes
             }
             return $key;
         }
-        $user = get_or_create_user($username);
-        return (int) $user['id'];
+        if ($create) {
+            return (int) get_or_create_user($username)['id'];
+        }
+        return find_local_user_id($username);
     }
 
     private static function api_get_timetable(): void
@@ -745,7 +848,7 @@ final class Routes
             $userKey = self::timetable_user_key();
             $refreshParam = strtolower((string) (query_param('refresh', '0') ?? '0'));
             $forceRefresh = in_array($refreshParam, ['1', 'true', 'yes'], true);
-            $result = TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
+            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
             if ($result === null) {
                 json_response([
                     'success' => true,
@@ -777,7 +880,7 @@ final class Routes
     private static function api_scan_timetable(): void
     {
         try {
-            $userKey = self::timetable_user_key();
+            $userKey = self::timetable_user_key(true);
             $input = [];
 
             if (isset($_FILES['file']) && is_array($_FILES['file'])) {
@@ -834,7 +937,7 @@ final class Routes
     {
         try {
             $userKey = self::timetable_user_key();
-            $deleted = TimetableOcr::deleteUserTimetable($userKey);
+            $deleted = $userKey !== null && TimetableOcr::deleteUserTimetable($userKey);
             json_response(['success' => true, 'deleted' => $deleted]);
         } catch (DatabaseUnavailable $e) {
             json_error('Archivio locale non disponibile', 503);
@@ -850,7 +953,7 @@ final class Routes
     {
         try {
             $userKey = self::timetable_user_key();
-            $result = TimetableOcr::getOrRefreshUserTimetable($userKey);
+            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey);
             if ($result === null || !isset($result['timetable'])) {
                 json_response(['success' => true, 'has_timetable' => false, 'class' => null, 'timetable' => null]);
                 return;

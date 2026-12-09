@@ -89,6 +89,13 @@ CREATE TABLE IF NOT EXISTS app_sessions (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON app_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS absence_consents (
+    account_key TEXT PRIMARY KEY NOT NULL,
+    grant_id TEXT NOT NULL,
+    notice_version TEXT NOT NULL,
+    granted_at INTEGER NOT NULL,
+    revoked_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS login_attempts (
     scope TEXT NOT NULL,
     name TEXT NOT NULL,
@@ -156,6 +163,14 @@ function get_user_by_id(int $id): array
         throw new RuntimeException('Utente non trovato');
     }
     return $row;
+}
+
+function find_local_user_id(string $username): ?int
+{
+    $stmt = db()->prepare('SELECT id FROM users WHERE username = ?');
+    $stmt->execute([$username]);
+    $id = $stmt->fetchColumn();
+    return $id === false ? null : (int) $id;
 }
 
 /**
@@ -588,6 +603,74 @@ function db_session_revoke(?string $token): ?array
     $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE token = ?');
     $stmt->execute([$token]);
     return $row ?: null;
+}
+
+/** Identifica la scelta tra sessioni senza creare una riga in users. */
+function db_absence_consent_key(string $token): ?string
+{
+    $stmt = db()->prepare(
+        "SELECT username, COALESCE('ident:' || NULLIF(cv_ident, ''), 'uid:' || NULLIF(cv_uid, '')) AS profile
+         FROM app_sessions WHERE token = ? AND expires_at > ?"
+    );
+    $stmt->execute([$token, time()]);
+    $row = $stmt->fetch();
+    if (!$row || $row['profile'] === null) {
+        return null;
+    }
+    return hash('sha256', "absence-consent\0" . $row['username'] . "\0" . $row['profile']);
+}
+
+function db_absence_consent_id(string $token, string $version): ?string
+{
+    $key = db_absence_consent_key($token);
+    if ($key === null) {
+        return null;
+    }
+    $stmt = db()->prepare(
+        'SELECT grant_id FROM absence_consents
+         WHERE account_key = ? AND notice_version = ? AND revoked_at IS NULL'
+    );
+    $stmt->execute([$key, $version]);
+    $id = $stmt->fetchColumn();
+    return is_string($id) ? $id : null;
+}
+
+function db_grant_absence_consent(string $token, string $version): bool
+{
+    $key = db_absence_consent_key($token);
+    if ($key === null) {
+        return false;
+    }
+    $now = time();
+    $stmt = db()->prepare(
+        'INSERT INTO absence_consents (account_key, grant_id, notice_version, granted_at)
+         SELECT ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM app_sessions WHERE token = ? AND expires_at > ?)
+         ON CONFLICT(account_key) DO UPDATE SET
+             grant_id = excluded.grant_id,
+             notice_version = excluded.notice_version,
+             granted_at = excluded.granted_at,
+             revoked_at = NULL
+         WHERE absence_consents.revoked_at IS NOT NULL
+            OR absence_consents.notice_version <> excluded.notice_version'
+    );
+    $stmt->execute([$key, random_token(), $version, $now, $token, $now]);
+    return db_absence_consent_id($token, $version) !== null;
+}
+
+function db_revoke_absence_consent(string $token): void
+{
+    $key = db_absence_consent_key($token);
+    if ($key === null) {
+        return;
+    }
+    $stmt = db()->prepare(
+        'UPDATE absence_consents SET revoked_at = ?
+         WHERE account_key = ? AND revoked_at IS NULL
+           AND EXISTS (SELECT 1 FROM app_sessions WHERE token = ? AND expires_at > ?)'
+    );
+    $now = time();
+    $stmt->execute([$now, $key, $token, $now]);
 }
 
 /* --- Throttling login --- */
