@@ -18,6 +18,16 @@ $statuses = [
 ];
 ?>
 <main class="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <!-- Bottone torna indietro -->
+    <div class="mb-6 flex items-center gap-2">
+        <button onclick="history.back()" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium flex items-center gap-1 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Torna indietro
+        </button>
+    </div>
+
     <nav aria-label="Sezioni di Lezioni" class="mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-4">
         <?php foreach ($sections as $key => $activeSection): ?>
         <a href="<?= e(lezioni_url($key)) ?>"
@@ -252,17 +262,42 @@ $statuses = [
 
         <?php if ($page_count > 1): ?>
         <nav aria-label="Pagine del registro" class="flex items-center justify-between gap-3 border-t border-neutral-200 p-4 text-sm dark:border-neutral-800 sm:px-6">
-            <?php if ($page > 1): ?><a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page - 1)) ?>">&larr; Precedente</a><?php else: ?><span></span><?php endif ?>
+            <?php if ($page > 1): ?>
+            <a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page - 1)) ?>">&larr; Precedente</a>
+            <?php else: ?>
+            <span></span>
+            <?php endif ?>
             <div class="flex gap-1">
-                <?php for ($i = 1; $i <= $page_count; $i++): ?>
-                    <?php if ($i === $page): ?>
-                        <span class="px-3 py-2 rounded-lg bg-blush-100 text-blush-800 font-medium text-sm dark:bg-blush-900 dark:text-blush-200"><?= e($i) ?></span>
-                    <?php else: ?>
-                        <a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $i)) ?>"><?= e($i) ?></a>
-                    <?php endif ?>
+                <?php
+                $visibleCount = 5;
+                $half = (int) floor($visibleCount / 2);
+                $start = max(1, $page - $half);
+                $end = min($page_count, $start + $visibleCount - 1);
+                if ($end - $start + 1 < $visibleCount) {
+                    $start = max(1, $end - $visibleCount + 1);
+                }
+                $nextPage = min($page_count, $end + 1);
+                $prevPage = max(1, $start - $visibleCount);
+                ?>
+                <?php if ($start > 1): ?>
+                <a class="px-2 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium flex-none" href="<?= e(lezioni_url($section, $month, $selected_filter, $prevPage)) ?>">&laquo;</a>
+                <?php endif; ?>
+                <?php for ($i = $start; $i <= $end; $i++): ?>
+                <?php if ($i === $page): ?>
+                <span class="px-3 py-2 rounded-lg bg-blush-100 text-blush-800 font-medium text-sm dark:bg-blush-900 dark:text-blush-200 flex-none"><?= e($i) ?></span>
+                <?php else: ?>
+                <a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium flex-none" href="<?= e(lezioni_url($section, $month, $selected_filter, $i)) ?>"><?= e($i) ?></a>
+                <?php endif; ?>
                 <?php endfor; ?>
+                <?php if ($end < $page_count): ?>
+                <a class="px-2 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium flex-none" href="<?= e(lezioni_url($section, $month, $selected_filter, $nextPage)) ?>">&raquo;</a>
+                <?php endif; ?>
             </div>
-            <?php if ($page < $page_count): ?><a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page + 1)) ?>">Successiva &rarr;</a><?php else: ?><span></span><?php endif ?>
+            <?php if ($page < $page_count): ?>
+            <a class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-medium" href="<?= e(lezioni_url($section, $month, $selected_filter, $page + 1)) ?>">Successiva &rarr;</a>
+            <?php else: ?>
+            <span></span>
+            <?php endif ?>
         </nav>
         <?php endif ?>
     </section>
