@@ -7,7 +7,7 @@ $active = $sections[$section] ?? ['Lezioni', 'fa-book-open', 'Argomenti svolti']
 $page_url = lezioni_url($section, $month, $selected_filter, $page);
 $statuses = [
     'justified' => ['Giustificata', 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'],
-    'pending' => ['In attesa', 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200'],
+    'pending' => ['In approvazione', 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200'],
     'unjustified' => ['Da giustificare', 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'],
     'unknown' => ['Stato non disponibile', 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200'],
 ];
