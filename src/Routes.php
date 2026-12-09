@@ -131,8 +131,8 @@ final class Routes
         $today = new DateTimeImmutable('now', new DateTimeZone('Europe/Rome'));
         $months = $section === 'lezioni' ? self::lesson_months($today) : [];
         $month = query_param('mese');
-        $month = is_string($month) ? $month : null;
-        if ($months && !isset($months[$month])) {
+        $month = is_string($month) && $month !== '' ? $month : null;
+        if ($month !== null && $months && !isset($months[$month])) {
             $month = array_key_last($months);
         }
 
@@ -159,9 +159,18 @@ final class Routes
         try {
             $client = current_client();
             if ($section === 'lezioni') {
-                $range = $months[$month] ?? null;
-                if ($range !== null) {
+                if ($month !== null && isset($months[$month])) {
+                    $range = $months[$month];
                     $rows = $client->getLessons($range[0], $range[1]);
+                } elseif (!empty($months)) {
+                    $allDates = [];
+                    foreach ($months as $m) {
+                        $allDates[] = $m[0];
+                        $allDates[] = $m[1];
+                    }
+                    $from = min($allDates);
+                    $to = max($allDates);
+                    $rows = $client->getLessons($from, $to);
                 }
                 // Più docenti nella stessa ora = co-docenza della stessa lezione.
                 $bySlot = [];
