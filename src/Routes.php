@@ -113,7 +113,19 @@ final class Routes
                 self::handle_orario_page();
                 return;
             }
-            self::render($pages[$path], ['username' => current_display_name() ?? '', 'account' => current_username() ?? '']);
+            $vars = ['username' => current_display_name() ?? '', 'account' => current_username() ?? ''];
+            if ($path === '/agenda') {
+                // Consenso identico a quello della sezione Assenze: il grant copre
+                // sia le motivazioni in Assenze sia i dati di presenza in Agenda.
+                $vars += [
+                    'absence_consent_active' => self::active_absence_consent() !== null,
+                    'absence_consent_enabled' => cm_config('absence_details_enabled', false) === true,
+                    'absence_consent_version' => self::ABSENCE_DETAILS_NOTICE_VERSION,
+                    'absence_consent_csrf' => self::absence_consent_csrf(),
+                    'absence_consent_unavailable' => query_param('motivazioni') === 'non-disponibili',
+                ];
+            }
+            self::render($pages[$path], $vars);
             return;
         }
         if ($path === '/lezioni') {

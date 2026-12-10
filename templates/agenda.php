@@ -34,9 +34,9 @@ ob_start();
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
-        <button onclick="history.back()" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium flex items-center gap-1 transition-colors">
+        <a href="/" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium inline-flex items-center gap-1 transition-colors">
             <i class="fas fa-arrow-left mr-1"></i> Torna indietro
-        </button>
+        </a>
     </div>
 
     <!-- Month navigation -->
@@ -70,9 +70,39 @@ ob_start();
             </div>
         </div>
 
-        <p x-show="attendanceAvailable === false" x-cloak class="mb-4 text-sm text-slate-600 dark:text-slate-400">
-            Dati di presenza non disponibili. <a class="underline" href="<?= e(lezioni_url('assenze')) ?>">Vai ad Assenze</a>
+        <?php if ($absence_consent_active || $absence_consent_enabled): ?>
+        <aside class="mx-4 mt-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
+            <h2 id="absence-consent-title" class="font-semibold">Dettagli e motivazioni delle assenze</h2>
+            <?php if ($absence_consent_active): ?>
+            <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
+            <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>">
+                <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <button name="choice" value="withdraw" class="rounded-xl border border-neutral-300 px-4 py-2 font-semibold dark:border-neutral-600">Revoca il consenso</button>
+            </form>
+            <?php else: ?>
+            <p class="text-slate-700 dark:text-slate-300">
+                ClasseViva invia al server di ClasseMorta lo stato delle assenze insieme alle motivazioni.
+                Il testo può contenere informazioni sulla salute. La scelta resta attiva per questo profilo.
+                Puoi attivarla dai 14 anni e revocarla qui in ogni momento. Il Libretto Web è sempre disponibile.
+                <a class="underline" href="<?= e(url('/privacy.html')) ?>">Informativa privacy</a>
+            </p>
+            <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>" class="space-y-3">
+                <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <input type="hidden" name="version" value="<?= e($absence_consent_version) ?>">
+                <label class="flex items-start gap-2">
+                    <input type="checkbox" name="confirmed" value="yes" required class="mt-1 h-4 w-4 shrink-0">
+                    <span>Acconsento che ClasseMorta riceva e mostri le mie motivazioni nella sezione Assenze e usi i dati di presenza nell’Agenda.</span>
+                </label>
+                <button name="choice" value="grant" class="rounded-xl bg-blush-600 px-4 py-2 font-semibold text-white hover:bg-blush-700">Mostra le motivazioni</button>
+            </form>
+            <?php endif ?>
+        </aside>
+        <?php endif ?>
+        <?php if ($absence_consent_unavailable): ?>
+        <p role="alert" class="mx-4 mt-4 text-sm text-slate-700 dark:text-slate-300 sm:mx-6">
+            La funzione richiede almeno 14 anni e una data di nascita disponibile nel profilo ClasseViva. Puoi consultare le motivazioni nel Libretto Web.
         </p>
+        <?php endif ?>
 
         <!-- Error -->
         <div x-show="error" x-cloak class="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm" x-text="error"></div>
@@ -100,13 +130,13 @@ ob_start();
                         <!-- Day cells Mon..Sun -->
                         <template x-for="(day, ci) in row" :key="'cell-' + wi + '-' + ci">
                             <div class="border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[7.5rem] p-2 relative"
-                                 :class="day && day.is_today ? 'bg-primary-50 dark:bg-primary-950/30' : (day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
+                                 :class="day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
                                 <template x-if="day">
                                     <div>
                                         <!-- Day number + attendance badge -->
                                         <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-sm font-semibold"
-                                                  :class="day.is_today ? 'text-primary-600 dark:text-primary-400' : (day.weekday >= 5 ? 'text-slate-400 dark:text-neutral-500' : 'text-slate-900 dark:text-white')"
+                                            <span class="text-sm font-bold"
+                                                  :class="day.is_today ? 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-blush-600 text-white shadow-sm' : (day.weekday >= 5 ? 'text-slate-400 dark:text-neutral-500' : 'text-slate-900 dark:text-white')"
                                                   x-text="day.day"></span>
                                             <span x-show="day.attendance" x-cloak
                                                   class="w-5 h-5 rounded text-[11px] font-bold inline-flex items-center justify-center"
