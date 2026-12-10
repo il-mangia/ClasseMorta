@@ -339,6 +339,12 @@ final class Routes
             json_error('Riapri la pagina Assenze e riprova', 403);
         }
         $choice = $data['choice'] ?? null;
+        // Il form può nascere dall'Agenda: il consenso torna sulla pagina di origine.
+        $from_agenda = ($data['return_to'] ?? null) === 'agenda';
+        $home = $from_agenda ? '/agenda' : '/lezioni?sezione=assenze';
+        $unavailable = $from_agenda
+            ? '/agenda?motivazioni=non-disponibili'
+            : '/lezioni?sezione=assenze&motivazioni=non-disponibili';
         if ($choice === 'withdraw') {
             db_revoke_absence_consent((string) $session['token']);
         } elseif ($choice === 'grant') {
@@ -354,16 +360,16 @@ final class Routes
             } catch (AuthException $e) {
                 redirect_to('/login', 303);
             } catch (Throwable $e) {
-                redirect_to('/lezioni?sezione=assenze&motivazioni=non-disponibili', 303);
+                redirect_to($unavailable, 303);
             }
             if (!self::birth_date_meets_absence_minimum($profile['data_nascita'] ?? null)
                 || !db_grant_absence_consent((string) $session['token'], $version)) {
-                redirect_to('/lezioni?sezione=assenze&motivazioni=non-disponibili', 303);
+                redirect_to($unavailable, 303);
             }
         } else {
             json_error('Scelta non valida', 400);
         }
-        redirect_to('/lezioni?sezione=assenze', 303);
+        redirect_to($home, 303);
     }
 
     private static function active_absence_consent(): ?string

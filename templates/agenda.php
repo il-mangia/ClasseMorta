@@ -58,14 +58,20 @@ ob_start();
                 </button>
             </div>
 
-            <!-- Legend -->
-            <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Legenda:</p>
-                <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400">
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
+            <!-- Colonna destra: pulsante assenze + legenda -->
+            <div class="flex flex-col items-end gap-3">
+                <a href="<?= e(lezioni_url('assenze')) ?>"
+                   class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800">
+                    <i class="fas fa-clipboard-check" aria-hidden="true"></i> Controlla le assenze
+                </a>
+                <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Legenda:</p>
+                    <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400">
+                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
+                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
+                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
+                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -77,6 +83,7 @@ ob_start();
             <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
             <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>">
                 <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <input type="hidden" name="return_to" value="agenda">
                 <button name="choice" value="withdraw" class="rounded-xl border border-neutral-300 px-4 py-2 font-semibold dark:border-neutral-600">Revoca il consenso</button>
             </form>
             <?php else: ?>
@@ -88,6 +95,7 @@ ob_start();
             </p>
             <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>" class="space-y-3">
                 <input type="hidden" name="csrf" value="<?= e($absence_consent_csrf) ?>">
+                <input type="hidden" name="return_to" value="agenda">
                 <input type="hidden" name="version" value="<?= e($absence_consent_version) ?>">
                 <label class="flex items-start gap-2">
                     <input type="checkbox" name="confirmed" value="yes" required class="mt-1 h-4 w-4 shrink-0">
