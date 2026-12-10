@@ -71,7 +71,7 @@ ob_start();
         </div>
 
         <?php if ($absence_consent_active || $absence_consent_enabled): ?>
-        <aside class="mx-4 mt-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
+        <aside class="mx-4 mt-4 mb-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
             <h2 id="absence-consent-title" class="font-semibold">Dettagli e motivazioni delle assenze</h2>
             <?php if ($absence_consent_active): ?>
             <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
