@@ -15,6 +15,7 @@ Le route protette richiedono il cookie `cm_session`; senza sessione le API rispo
 | `/agenda` | GET | Calendario mensile | Sì |
 | `/orario` | GET | Orario scolastico OCR e cache settimanale | Sì |
 | `/bacheca` | GET | Circolari | Sì |
+| `/materiali` | GET | Materiali di didattica (file dei docenti) | Sì |
 | `/lezioni` | GET | Lezioni, note, assenze (`?sezione=`, `?mese=`, `?filtro=`, `?pagina=`) | Sì |
 | `/valutazioni`, `/scrutini` | GET | Pagine placeholder | Sì |
 | `/ping` | GET | `pong` | No |
@@ -88,6 +89,8 @@ oppure `404` se il To-Do non esiste.
 | `/api/classeviva/noticeboard` | GET | — | Circolari |
 | `/api/classeviva/noticeboard/read` | POST | JSON `notice_id`, `evt_code` | Segna come letta |
 | `/api/classeviva/noticeboard/<id>/download` | GET | `?evtCode=CF` | Allegato PDF |
+| `/api/classeviva/didactics` | GET | — | Materiali di didattica, ordinati per docente e cartella |
+| `/api/classeviva/didactics/<id>/download` | GET | — | Download di un file della didattica (`<id>` = `objectId`) |
 
 Formati normalizzati dal client PHP:
 
@@ -101,6 +104,11 @@ Formati normalizzati dal client PHP:
   `has_attachment`, `attachments`.
 - **Calendario**: `{"month": "YYYY-MM", "days": [...]}` con `attendance` (`P`, `A`,
   `R`, `U` o `null`), `events` e `homework` per giorno.
+- **Materiali di didattica**: array di docenti, ognuno con `teacher_name` e `folders`
+  (`name`, `contents`); ogni contenuto ha `id` (`objectId`, da usare nel download),
+  `name`, `type` (`file` o `link`) e `share_dt`. Array vuoto se non ci sono materiali.
+  Il download risponde con `application/octet-stream` e `Content-Disposition: attachment`
+  (404 se il file non è più disponibile).
 
 Una sessione ClasseViva scaduta restituisce `401 {"detail": "Sessione scaduta"}`;
 errori di comunicazione restituiscono `500`.

@@ -368,6 +368,61 @@ class ClasseVivaClient
         return is_string($result) && $result !== '' ? $result : null;
     }
 
+    /**
+     * Materiali di didattica condivisi dai docenti: docenti → cartelle → contenuti.
+     * L'API restituisce la chiave "didacticts" (refuso originale di ClasseViva).
+     */
+    public function getDidactics(): array
+    {
+        $result = $this->api($this->student('/didactics'));
+        $items = is_array($result) ? ($result['didacticts'] ?? $result['didactics'] ?? []) : [];
+        if (!is_array($items)) {
+            return [];
+        }
+        $formatted = [];
+        foreach ($items as $t) {
+            $t = is_array($t) ? $t : [];
+            $folders = [];
+            foreach (($t['folders'] ?? []) as $f) {
+                $f = is_array($f) ? $f : [];
+                $contents = [];
+                foreach (($f['contents'] ?? []) as $c) {
+                    $c = is_array($c) ? $c : [];
+                    $id = $c['objectId'] ?? $c['contentId'] ?? null;
+                    if ($id === null) {
+                        continue;
+                    }
+                    $contents[] = [
+                        'id' => $id,
+                        'name' => $c['contentName'] ?? null,
+                        'type' => $c['objectType'] ?? 'file',
+                        'share_dt' => $c['shareDT'] ?? null,
+                    ];
+                }
+                $folders[] = [
+                    'name' => $f['folderName'] ?? null,
+                    'contents' => $contents,
+                ];
+            }
+            $formatted[] = [
+                'teacher_name' => $t['teacherName'] ?? $t['teacherLastName'] ?? null,
+                'folders' => $folders,
+            ];
+        }
+        return $formatted;
+    }
+
+    public function getDidacticItem(int $id): ?string
+    {
+        $result = $this->api(
+            $this->student('/didactics/item/' . $id),
+            'GET',
+            null,
+            true
+        );
+        return is_string($result) && $result !== '' ? $result : null;
+    }
+
     public function getSubjects(): array
     {
         $result = $this->api($this->student('/subjects'));
