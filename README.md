@@ -1,6 +1,6 @@
 <div align="center">
 
-![ClasseMorta Banner](static/banner.png)
+![ClasseMorta Banner](static/logo-light.png)
 
 # ClasseMorta
 
