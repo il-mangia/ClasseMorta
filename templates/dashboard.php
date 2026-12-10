@@ -53,12 +53,12 @@ ob_start();
 
                     <!-- Compiti in scandeza -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Compiti in scadenza</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.pending_homework"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.pending_homework"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                 </svg>
@@ -68,12 +68,12 @@ ob_start();
 
                     <!-- Eventi in agenda -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Eventi in agenda</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.agenda_count"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.agenda_count"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
@@ -83,12 +83,12 @@ ob_start();
 
                     <!-- Circolari Nuove -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.unread_notices"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.unread_notices"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                 </svg>
