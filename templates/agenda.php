@@ -34,9 +34,9 @@ ob_start();
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
-        <button onclick="history.back()" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium flex items-center gap-1 transition-colors">
+        <a href="/" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium inline-flex items-center gap-1 transition-colors">
             <i class="fas fa-arrow-left mr-1"></i> Torna indietro
-        </button>
+        </a>
     </div>
 
     <!-- Month navigation -->
@@ -100,13 +100,13 @@ ob_start();
                         <!-- Day cells Mon..Sun -->
                         <template x-for="(day, ci) in row" :key="'cell-' + wi + '-' + ci">
                             <div class="border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[7.5rem] p-2 relative"
-                                 :class="day && day.is_today ? 'bg-primary-50 dark:bg-primary-950/30' : (day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
+                                 :class="day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
                                 <template x-if="day">
                                     <div>
                                         <!-- Day number + attendance badge -->
                                         <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-sm font-semibold"
-                                                  :class="day.is_today ? 'text-primary-600 dark:text-primary-400' : (day.weekday >= 5 ? 'text-slate-400 dark:text-neutral-500' : 'text-slate-900 dark:text-white')"
+                                            <span class="text-sm font-bold"
+                                                  :class="day.is_today ? 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-blush-600 text-white shadow-sm' : (day.weekday >= 5 ? 'text-slate-400 dark:text-neutral-500' : 'text-slate-900 dark:text-white')"
                                                   x-text="day.day"></span>
                                             <span x-show="day.attendance" x-cloak
                                                   class="w-5 h-5 rounded text-[11px] font-bold inline-flex items-center justify-center"
