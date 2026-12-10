@@ -388,12 +388,13 @@ class ClasseVivaClient
                 $contents = [];
                 foreach (($f['contents'] ?? []) as $c) {
                     $c = is_array($c) ? $c : [];
-                    $id = $c['objectId'] ?? $c['contentId'] ?? null;
+                    $id = $c['contentId'] ?? $c['objectId'] ?? null;
                     if ($id === null) {
                         continue;
                     }
                     $contents[] = [
                         'id' => $id,
+                        'object_id' => $c['objectId'] ?? null,
                         'name' => $c['contentName'] ?? null,
                         'type' => $c['objectType'] ?? 'file',
                         'share_dt' => $c['shareDT'] ?? null,
