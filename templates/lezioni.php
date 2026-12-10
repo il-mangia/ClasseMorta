@@ -16,6 +16,13 @@ $statuses = [
     'unjustified' => ['Da giustificare', 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'],
     'unknown' => ['Stato non disponibile', 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200'],
 ];
+// Badge "logo" per tipo di assenza: A = Assenza (rosso), U = Uscita anticipata (blu), R/Rb = Ritardo / Ritardo breve (arancio).
+$absence_badge = [
+    'A'  => 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-100 text-xs font-bold text-red-800 dark:bg-red-950 dark:text-red-200',
+    'R'  => 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    'Rb' => 'inline-flex h-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 px-2 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    'U'  => 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
+];
 ?>
 <main class="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
     <!-- Bottone torna indietro -->
@@ -188,6 +195,16 @@ $statuses = [
         </div>
         <?php else: ?>
         <ul class="space-y-3 p-4 sm:p-6">
+            <?php if ($section === 'assenze'): ?>
+            <li class="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900 sm:p-4" aria-label="Legenda dei tipi di assenza">
+                <?php foreach (['A', 'R', 'Rb', 'U'] as $badgeType): ?>
+                <span class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <span class="<?= e($absence_badge[$badgeType]) ?>" aria-hidden="true"><?= e($badgeType) ?></span>
+                    <?= e($absence_types[$badgeType] ?? $badgeType) ?>
+                </span>
+                <?php endforeach ?>
+            </li>
+            <?php endif ?>
             <?php if ($section === 'lezioni'): ?>
             <?php $groupCount = count($groups); ?>
             <?php foreach ($groups as $i => $group): ?>
@@ -238,7 +255,12 @@ $statuses = [
                             <span><i class="fa-regular fa-calendar mr-1" aria-hidden="true"></i><?php if ($row['date'] ?? null): ?><time datetime="<?= e($row['date']) ?>"><?= e(format_record_date($row['date'])) ?></time><?php else: ?>Data non disponibile<?php endif ?></span>
                             <?php if ($row['hour'] ?? null): ?><span><?= e($row['hour']) ?>ª ora</span><?php endif ?>
                         </p>
-                        <h3 class="break-words font-semibold"><?= e($section === 'assenze' ? ($absence_types[$row['type']] ?? 'Evento di presenza') : ($row['title'] ?? null)) ?></h3>
+                        <h3 class="flex flex-wrap items-center gap-2 font-semibold">
+                            <?php if ($section === 'assenze' && ($row['type'] ?? null) !== null && isset($absence_badge[$row['type']])): ?>
+                            <span class="<?= e($absence_badge[$row['type']]) ?>" title="<?= e($absence_types[$row['type']] ?? $row['type']) ?>" aria-hidden="true"><?= e($row['type']) ?></span>
+                            <?php endif ?>
+                            <span class="break-words"><?= e($section === 'assenze' ? ($absence_types[$row['type']] ?? 'Evento di presenza') : ($row['title'] ?? null)) ?></span>
+                        </h3>
                     </div>
                     <?php if ($section === 'assenze'): ?>
                     <?php $status = $statuses[$row['status']] ?? $statuses['unknown']; ?>
