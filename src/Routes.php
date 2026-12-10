@@ -131,8 +131,8 @@ final class Routes
         $today = new DateTimeImmutable('now', new DateTimeZone('Europe/Rome'));
         $months = $section === 'lezioni' ? self::lesson_months($today) : [];
         $month = query_param('mese');
-        $month = is_string($month) ? $month : null;
-        if ($months && !isset($months[$month])) {
+        $month = is_string($month) && $month !== '' ? $month : null;
+        if ($month !== null && $months && !isset($months[$month])) {
             $month = array_key_last($months);
         }
 
@@ -144,6 +144,14 @@ final class Routes
         $selectedFilter = query_param('filtro');
         $selectedFilter = is_string($selectedFilter) && isset($filters[$selectedFilter]) ? $selectedFilter : null;
 
+        // Parametri filtri per lezioni
+        $filtroDocente = query_param('docente');
+        $filtroDocente = is_string($filtroDocente) && $filtroDocente !== '' ? $filtroDocente : null;
+        $filtroMateria = query_param('materia');
+        $filtroMateria = is_string($filtroMateria) && $filtroMateria !== '' ? $filtroMateria : null;
+        $filtroData = query_param('data');
+        $filtroData = is_string($filtroData) && $filtroData !== '' ? $filtroData : null;
+
         $error = false;
         $rows = [];
         $groups = [];
@@ -151,9 +159,18 @@ final class Routes
         try {
             $client = current_client();
             if ($section === 'lezioni') {
-                $range = $months[$month] ?? null;
-                if ($range !== null) {
+                if ($month !== null && isset($months[$month])) {
+                    $range = $months[$month];
                     $rows = $client->getLessons($range[0], $range[1]);
+                } elseif (!empty($months)) {
+                    $allDates = [];
+                    foreach ($months as $m) {
+                        $allDates[] = $m[0];
+                        $allDates[] = $m[1];
+                    }
+                    $from = min($allDates);
+                    $to = max($allDates);
+                    $rows = $client->getLessons($from, $to);
                 }
                 // Più docenti nella stessa ora = co-docenza della stessa lezione.
                 $bySlot = [];
@@ -176,6 +193,33 @@ final class Routes
                     }
                     return (int) ($a['hour'] ?? 0) <=> (int) ($b['hour'] ?? 0);
                 });
+
+                // Filtra per docente, materia, data
+                if ($filtroDocente !== null) {
+                    $groups = array_values(array_filter($groups, static function (array $g) use ($filtroDocente): bool {
+                        foreach ($g['rows'] ?? [] as $r) {
+                            if (($r['author'] ?? '') === $filtroDocente) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }));
+                }
+                if ($filtroMateria !== null) {
+                    $groups = array_values(array_filter($groups, static function (array $g) use ($filtroMateria): bool {
+                        foreach ($g['rows'] ?? [] as $r) {
+                            if (($r['title'] ?? '') === $filtroMateria) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }));
+                }
+                if ($filtroData !== null) {
+                    $groups = array_values(array_filter($groups, static function (array $g) use ($filtroData): bool {
+                        return ($g['date'] ?? '') === $filtroData;
+                    }));
+                }
             } elseif ($section === 'note') {
                 $rows = $client->getNotes();
                 if ($selectedFilter !== null) {
@@ -213,6 +257,26 @@ final class Routes
 
         $pageSize = 12;
         $items = $section === 'lezioni' ? $groups : $rows;
+
+        // Raccogli insegnanti, materie e date per i filtri dei dropdown
+        $filterTeachers = [];
+        $filterSubjects = [];
+        $filterDates = [];
+        if ($section === 'lezioni') {
+            foreach ($groups as $g) {
+                foreach ($g['rows'] ?? [] as $r) {
+                    if (isset($r['author'])) {
+                        $filterTeachers[$r['author']] = $r['author'];
+                    }
+                    if (isset($r['title'])) {
+                        $filterSubjects[$r['title']] = $r['title'];
+                    }
+                }
+                if (isset($g['date'])) {
+                    $filterDates[$g['date']] = $g['date'];
+                }
+            }
+        }
         $pageCount = max(1, (int) ceil(count($items) / $pageSize));
         $page = (int) (query_param('pagina', 1) ?? 1);
         $page = min($pageCount, max(1, $page));
@@ -242,6 +306,12 @@ final class Routes
             'absence_consent_version' => self::ABSENCE_DETAILS_NOTICE_VERSION,
             'absence_consent_csrf' => $section === 'assenze' ? self::absence_consent_csrf() : '',
             'absence_consent_unavailable' => $section === 'assenze' && query_param('motivazioni') === 'non-disponibili',
+            'filter_teachers' => $filterTeachers,
+            'filter_subjects' => $filterSubjects,
+            'filter_dates' => $filterDates,
+            'filtroDocente' => $filtroDocente,
+            'filtroMateria' => $filtroMateria,
+            'filtroData' => $filtroData,
         ]);
     }
 

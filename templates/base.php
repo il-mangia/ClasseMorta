@@ -34,9 +34,16 @@ $account = $account ?? '';
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
         .cm-header { top: 0; }
-        .cm-header-wrap { max-width: 80rem; transition: max-width .35s ease, padding .35s ease; }
+        .cm-header-wrap { max-width: 80rem; transition: width .35s ease, max-width .35s ease, padding .35s ease; }
         .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
-        .cm-header.is-scrolled .cm-header-wrap { max-width: 100%; padding-inline: 0; }
+        /* A riposo (fluttua) la pilla si stringe al contenuto (fit-content) con un
+           poco di respiro (padding 0.75rem); allo scroll torna a piena larghezza
+           con padding 1.5rem. */
+        .cm-header:not(.is-scrolled) .cm-header-wrap { width: fit-content; }
+        .cm-header:not(.is-scrolled) .cm-header-card { padding-inline: 0.75rem; }
+        /* A riposo la pilla è stretta: +5px tra logo e prima voce nav (Agenda) */
+        .cm-header:not(.is-scrolled) .cm-header-card nav { margin-left: 5px; }
+        .cm-header.is-scrolled .cm-header-wrap { width: 100%; max-width: 100%; padding-inline: 0; }
         .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
     </style>
     <?= $head ?>
