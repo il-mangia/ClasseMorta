@@ -106,6 +106,7 @@ final class Routes
             '/orario' => 'orario.php',
             '/bacheca' => 'bacheca.php',
             '/scrutini' => 'scrutini.php',
+            '/materiali' => 'materiali.php',
         ];
         if (isset($pages[$path])) {
             if ($path === '/orario') {
@@ -689,6 +690,9 @@ final class Routes
             case '/api/classeviva/noticeboard':
                 self::cv('getNoticeboard');
                 return;
+            case '/api/classeviva/didactics':
+                self::cv('getDidactics');
+                return;
             case '/api/classeviva/calendar':
                 self::api_calendar();
                 return;
@@ -699,6 +703,10 @@ final class Routes
         }
         if (preg_match('#^/api/classeviva/noticeboard/(\d+)/download$#', $path, $m)) {
             self::api_notice_download((int) $m[1]);
+            return;
+        }
+        if (preg_match('#^/api/classeviva/didactics/(\d+)/download$#', $path, $m)) {
+            self::api_didactic_download((int) $m[1]);
             return;
         }
         json_error('Endpoint non trovato', 404);
@@ -1076,6 +1084,28 @@ final class Routes
             }
             header('Content-Type: application/octet-stream');
             header('Content-Disposition: attachment; filename="circolare_' . $noticeId . '.pdf"');
+            echo $content;
+            exit;
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /** Download di un file della didattica (id = objectId dal listing /didactics). */
+    private static function api_didactic_download(int $id): void
+    {
+        if ($id <= 0) {
+            json_error('Materiale non valido', 400);
+        }
+        try {
+            $content = current_client()->getDidacticItem($id);
+            if ($content === null) {
+                json_error('Materiale non disponibile', 404);
+            }
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="materiale_' . $id . '"');
             echo $content;
             exit;
         } catch (AuthException $e) {

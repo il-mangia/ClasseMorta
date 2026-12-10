@@ -68,7 +68,7 @@ $account = $account ?? '';
                     <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock mr-1"></i>Orario</a>
                     <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
                     <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
-                    <a href="<?= e(url('/scrutini')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clipboard-list mr-1"></i>Scrutini</a>
+                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file mr-1"></i>Materiali</a>
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
                 </nav>
                 <div class="flex items-center gap-4">
