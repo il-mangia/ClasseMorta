@@ -78,9 +78,11 @@ ob_start();
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Orario Scolastico</h1>
+            <?php if (!empty($class)): ?>
             <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                <?= htmlspecialchars($class ?? '4 DINF', ENT_QUOTES, 'UTF-8') ?>
+                <?= e($class) ?>
             </span>
+            <?php endif; ?>
         </div>
 
         <?php if ($error): ?>
