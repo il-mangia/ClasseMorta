@@ -273,100 +273,41 @@ ob_start();
     [x-cloak] { display: none !important; }
 
     /* Glow di evidenziazione del voto arrivato dalla Dashboard:
-       solo il bordo ESTERNO della riga si illumina per 3s nel colore del voto
+       l'alone colorato avvolge il bordo ESTERNO dell'intera riga per 3s
        (verde ≥6 / arancio 5-5.5 / rosso <5), senza linee interne.
        NB: box-shadow non viene renderizzato su <tr> (display: table-row),
-       quindi l'animazione va sui <td>; --cm-glow-color è impostato sul <tr>
-       dal JS e ereditato dalle celle.
-       Inset: strisce da 2px su top/bottom di ogni cella; il primo <td>
-       aggiunge la striscia sinistra, l'ultima la destra → riquadro continuo. */
-    /* Riquadro interno: solo strisce inset (top/bottom su tutte le celle;
-       sinistra sul primo, destra sull'ultimo) → bordo continuo, nessun bordo interno. */
-    @keyframes cm-glow-tb {
-        0%, 30% {
-            box-shadow:
-                inset 0 2px 0 0 var(--cm-glow-color),
-                inset 0 -2px 0 0 var(--cm-glow-color);
-        }
-        100% {
-            box-shadow:
-                inset 0 2px 0 0 transparent,
-                inset 0 -2px 0 0 transparent;
-        }
-    }
-    @keyframes cm-glow-first {
-        0%, 30% {
-            box-shadow:
-                inset 0 2px 0 0 var(--cm-glow-color),
-                inset 0 -2px 0 0 var(--cm-glow-color),
-                inset 2px 0 0 0 var(--cm-glow-color);
-        }
-        100% {
-            box-shadow:
-                inset 0 2px 0 0 transparent,
-                inset 0 -2px 0 0 transparent,
-                inset 2px 0 0 0 transparent;
-        }
-    }
-    @keyframes cm-glow-last {
-        0%, 30% {
-            box-shadow:
-                inset 0 2px 0 0 var(--cm-glow-color),
-                inset 0 -2px 0 0 var(--cm-glow-color),
-                inset -2px 0 0 0 var(--cm-glow-color);
-        }
-        100% {
-            box-shadow:
-                inset 0 2px 0 0 transparent,
-                inset 0 -2px 0 0 transparent,
-                inset -2px 0 0 0 transparent;
-        }
-    }
-    /* Alone esterno del voto arrivato dalla Dashboard:
-       i keyframe cm-glow-* (sopra) disegnano il riquadro interno continuo
-       (inset top/bottom + sinistra sul primo td, destra sull'ultimo).
-       L'alone va su un overlay ::before (inset: -8px) e NON sulla stessa
-       cella: due animazioni su box-shadow confliggerebbero (l'ultima vince).
-       L'overlay è già più largo della cella su tutti i lati, quindi basta
-       un keyframe solo e la sagoma abbraccia l'intera riga.
-       --cm-glow-glow è impostato dal JS con alpha (0.55) per la visibilità
-       in entrambi i temi; z-index:2 sul td tiene l'alone sopra le righe
-       adiacenti statiche. */
-    @keyframes cm-glow-pulse {
-        0%, 30% { box-shadow: 0 0 20px 2px var(--cm-glow-glow); }
-        50% { box-shadow: 0 0 20px 2px transparent; }
-        65%, 80% { box-shadow: 0 0 20px 2px var(--cm-glow-glow); }
-        100% { box-shadow: 0 0 20px 2px transparent; }
-    }
-    /* Riquadro interno: solo strisce inset (top/bottom su tutte le celle;
-       sinistra sul primo, destra sull'ultimo) → bordo continuo, nessun bordo interno. */
-    tr.cm-grade-glow > td {
-        position: relative;
-        z-index: 2;
-        animation: cm-glow-tb 3s ease-out;
-    }
-    tr.cm-grade-glow > td:first-child {
-        animation: cm-glow-first 3s ease-out;
-    }
-    tr.cm-grade-glow > td:last-child {
-        animation: cm-glow-last 3s ease-out;
-    }
-    /* Alone esterno: un solo elemento ::before sulla prima cella,
-       con inset: -8px per avvolgere tutta la riga. L'alone è visibile
-       grazie a z-index:2 e position:relative sulla riga stessa. */
-    tr.cm-grade-glow {
-        position: relative;
-        z-index: 2;
-    }
-    tr.cm-grade-glow > td:first-child::before {
-        content: '';
-        position: absolute;
-        inset: -8px;
-        border-radius: 6px;
+       quindi l'alone vive su un overlay a grandezza di riga creato dal JS
+       (#cm-grade-glow-overlay, position: fixed) e riposizionato allo scroll:
+       così l'ombra spande attorno all'intera riga come un unico bordo.
+       --cm-glow-glow (colore con alpha) è impostato dal JS sull'overlay. */
+    #cm-grade-glow-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        z-index: 9999;
         pointer-events: none;
-        animation: cm-glow-pulse 3s ease-out;
+        border-radius: 4px;
+        opacity: 0;
     }
-
+    #cm-grade-glow-overlay.cm-grade-glow-overlay {
+        opacity: 1;
+        animation: cm-glow-overlay 3s ease-out;
+    }
+    @keyframes cm-glow-overlay {
+        0%, 30% {
+            box-shadow:
+                0 0 18px 2px var(--cm-glow-glow),
+                0 0 8px 1px var(--cm-glow-glow);
+        }
+        100% {
+            box-shadow:
+                0 0 18px 2px transparent,
+                0 0 8px 1px transparent;
+        }
+    }
+    
     </style>
 
 <script nonce="<?= $nonce ?>">
@@ -423,8 +364,10 @@ function votiPage() {
             }
         },
 
-        // Scorrimento automatico alla tabella + glow del bordo riga (3s)
-        // nel colore del voto (verde ≥6, arancio 5-5.5, rosso <5)
+        // Scorrimento automatico alla tabella + glow del bordo ESTERNO
+        // dell'intera riga (3s) nel colore del voto (verde ≥6, arancio 5-5.5,
+        // rosso <5). L'alone vive su un overlay a grandezza di riga creato qui,
+        // posizionato in coordinate di documento e riposizionato allo scroll.
         highlightPendingGrade() {
             const id = this.pendingGradeId;
             this.pendingGradeId = '';
@@ -434,21 +377,44 @@ function votiPage() {
             const el = document.getElementById('grade-row-' + id);
             if (!el) return;
             // stesso colore del badge del voto (classi .grade-badge-*);
-            // --cm-glow-glow = versione con alpha per l'alone esterno (visibile in tema chiaro e scuro)
+            // --cm-glow-glow = versione con alpha per l'alone esterno
             const num = parseFloat(grade.value);
-            const glow = isNaN(num)
-                ? { solid: '#64748b', glow: 'rgba(100,116,139,0.55)' }
+            const glowColor = isNaN(num)
+                ? 'rgba(100,116,139,0.55)'
                 : num >= 6
-                ? { solid: '#22c55e', glow: 'rgba(34,197,94,0.55)' }
+                ? 'rgba(34,197,94,0.55)'
                 : num >= 5
-                ? { solid: '#f97316', glow: 'rgba(249,115,22,0.55)' }
-                : { solid: '#ef4444', glow: 'rgba(239,68,68,0.55)' };
-            el.style.setProperty('--cm-glow-color', glow.solid);
-            el.style.setProperty('--cm-glow-glow', glow.glow);
+                ? 'rgba(249,115,22,0.55)'
+                : 'rgba(239,68,68,0.55)';
+            // overlay a grandezza di riga (position: fixed, segue lo scroll)
+            let overlay = document.getElementById('cm-grade-glow-overlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'cm-grade-glow-overlay';
+                document.body.appendChild(overlay);
+            }
+            const positionOverlay = () => {
+                const r = el.getBoundingClientRect();
+                overlay.style.width = r.width + 'px';
+                overlay.style.height = r.height + 'px';
+                overlay.style.left = r.left + 'px';
+                overlay.style.top = r.top + 'px';
+                overlay.style.setProperty('--cm-glow-glow', glowColor);
+            };
+            positionOverlay();
+            const stopFollowing = () => {
+                window.removeEventListener('scroll', positionOverlay);
+                window.removeEventListener('resize', positionOverlay);
+            };
+            window.addEventListener('scroll', positionOverlay, { passive: true });
+            window.addEventListener('resize', positionOverlay, { passive: true });
             // scende automaticamente alla tabella, centrando la riga
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.add('cm-grade-glow');
-            setTimeout(() => el.classList.remove('cm-grade-glow'), 3000);
+            overlay.classList.add('cm-grade-glow-overlay');
+            setTimeout(() => {
+                overlay.classList.remove('cm-grade-glow-overlay');
+                stopFollowing();
+            }, 3000);
         },
 
         // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)
