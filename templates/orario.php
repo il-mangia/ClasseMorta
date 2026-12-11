@@ -5,6 +5,10 @@ $showHeader = true;
 $timetableDays = $timetable['days'] ?? [];
 $columns = $timetable['columns'] ?? [];
 $lastDay = $timetableDays ? (int) end(array_column($timetableDays, 'day')) : 0;
+// Glow sulla cella della lezione in corso oggi: ora corrente in minuti e
+// indice della colonna di oggi (0-4 = Lun-Ven; sabato/domenica: nessun glow).
+$nowMin = (int) date('G') * 60 + (int) date('i');
+$todayIdx = (int) date('N') - 1;
 
 ob_start();
 ?>
@@ -51,15 +55,6 @@ ob_start();
                 </thead>
                 <tbody>
                     <?php foreach ($timetableDays as $lessonRow): ?>
-                        <?php if ($lessonRow['day'] == 7): ?>
-                        <tr class="bg-amber-50 dark:bg-amber-950">
-                            <td colspan="<?= count($columns) + 1 ?>" class="px-4 py-1">
-                                <span class="inline-flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                                    <i class="fas fa-moon"></i> Pomeriggio (rientro)
-                                </span>
-                            </td>
-                        </tr>
-                        <?php endif; ?>
                     <?php $isLastRow = ((int) $lessonRow['day'] === $lastDay); ?>
                     <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
                         <td class="px-4 py-3">
@@ -67,23 +62,31 @@ ob_start();
                                 <?= (int) ($lessonRow['day'] ?? 0) ?>
                             </span>
                         </td>
-                        <?php foreach ($lessonRow['lessons'] ?? [] as $lesson): ?>
-                        <td class="px-3 py-3">
+                        <?php $colIdx = 0; foreach ($lessonRow['lessons'] ?? [] as $lesson): ?>
+                        <?php
+                            // Lezione in corso in questa cella? (glow)
+                            $active = false;
+                            if (!empty($lesson['subject']) && $colIdx === $todayIdx && $colIdx >= 0 && $colIdx < count($columns)) {
+                                if (preg_match('/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/', (string) ($lesson['time'] ?? ''), $m) === 1) {
+                                    $s = ((int) $m[1]) * 60 + (int) $m[2];
+                                    $e = ((int) $m[3]) * 60 + (int) $m[4];
+                                    $active = ($nowMin >= $s) && ($nowMin < $e);
+                                }
+                            }
+                        ?>
+                        <td class="px-3 py-3<?php if ($active): ?> ring shadow-lg bg-primary-50 dark:bg-primary-900/30<?php endif; ?>">
                             <?php if (!empty($lesson['subject'])): ?>
-                                <p class="font-medium text-slate-900 dark:text-white leading-tight">
-                                    <?= e($lesson['subject']) ?><?php if (!empty($lesson['is_lab'])): ?> <i class="fas fa-flask text-xs text-slate-400" title="Laboratorio"></i><?php endif; ?>
-                                </p>
-                                <?php if (!empty($lesson['time'])): ?>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><?= e($lesson['time']) ?></p>
-                                <?php endif; ?>
-                                <?php if (!empty($lesson['aula'])): ?>
-                                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1"></i><?= e($lesson['aula']) ?></p>
-                                <?php endif; ?>
+                                <p class="font-medium text-slate-900 dark:text-white leading-tight"><?= e($lesson['subject']) ?></p>
                             <?php else: ?>
                                 <span class="text-slate-400 dark:text-slate-500">—</span>
                             <?php endif; ?>
-                        </td>
-                        <?php endforeach; ?>
+                            <?php if (!empty($lesson['subject']) && !empty($lesson['time'])): ?>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><?= e($lesson['time']) ?></p>
+                            <?php endif; ?>
+                            <?php if (!empty($lesson['subject']) && !empty($lesson['aula'])): ?>
+                            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1"></i><?= e($lesson['aula']) ?></p>
+                            <?php endif; ?>
+                            <?php $colIdx++; endforeach; ?>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
