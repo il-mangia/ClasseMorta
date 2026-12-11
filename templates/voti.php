@@ -162,6 +162,33 @@ ob_start();
 
         <!-- Voti Table -->
         <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden mt-6">
+            <!-- Toolbar Legenda: pulsante a destra, pannello richiudibile che si apre sopra la tabella -->
+            <div x-show="!loading" x-cloak class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-neutral-200 dark:border-neutral-800">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Voti</p>
+                <button @click="legendOpen = !legendOpen"
+                        class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+                        :aria-expanded="legendOpen">
+                    <span x-text="legendOpen ? 'Chiudi' : 'Apri'"></span>
+                    Legenda
+                    <svg class="legend-chevron" :class="legendOpen ? 'is-open' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Pannello legenda: righe a 3 colonne (Sigla / Significato / Valore) -->
+            <div x-show="legendOpen" x-cloak class="bg-neutral-50 dark:bg-neutral-800/50 px-4 sm:px-6 py-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <template x-for="entry in gradeLegend" :key="entry.code">
+                        <div class="flex items-center gap-3">
+                            <span :class="getGradeColorClass(entry.code)" x-text="entry.code" class="shrink-0"></span>
+                            <span class="flex-1 min-w-0 truncate text-xs text-slate-700 dark:text-slate-300" x-text="entry.name"></span>
+                            <span class="shrink-0 text-xs text-slate-500 dark:text-slate-400" x-text="entry.value"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
             <div x-show="loading" class="p-8 text-center">
                 <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
@@ -254,11 +281,21 @@ ob_start();
     .grade-badge-red    { background-image:linear-gradient(to right,#ef4444,#dc2626); }   /* < 5 */
     .grade-badge-orange { background-image:linear-gradient(to right,#f97316,#ea580c); }   /* 5 - 5.5 */
     .grade-badge-green  { background-image:linear-gradient(to right,#22c55e,#16a34a); }   /* >= 6 */
-    .grade-badge-blue   { background-image:linear-gradient(to right,#3b82f6,#2563eb); }   /* non a voto: - + g nc es */
+    .grade-badge-blue   { background-image:linear-gradient(to right,#3b82f6,#2563eb); }   /* non a voto: - + g nc es cp */
     .dark .grade-badge-red    { background-image:linear-gradient(to right,#dc2626,#b91c1c); }
     .dark .grade-badge-orange { background-image:linear-gradient(to right,#ea580c,#c2410c); }
     .dark .grade-badge-green  { background-image:linear-gradient(to right,#16a34a,#15803d); }
     .dark .grade-badge-blue   { background-image:linear-gradient(to right,#2563eb,#1e40af); }
+
+    /* Chevron del pulsante "Legenda": la rotazione è via CSS nativo perché
+       rotate-180 / transition-transform non esistono nel CSS Tailwind compilato */
+    .legend-chevron {
+        width: 1rem;
+        height: 1rem;
+        color: currentColor;
+        transition: transform 0.2s ease;
+    }
+    .legend-chevron.is-open { transform: rotate(180deg); }
     .grade-value-red    { color:#dc2626; }
     .grade-value-orange { color:#ea580c; }
     .grade-value-green  { color:#16a34a; }
@@ -328,7 +365,25 @@ function votiPage() {
 
     // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
     // valutazione qualitativa, non un punteggio da media.
-    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es']);
+    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
+
+    // Legenda dei codici voto mostrata dal pannello "Legenda":
+    // { code, name (Significato), value (Valore / Funzione nel registro) }.
+    // L'ordine raggruppa i codici a voto (dal più alto) → insufficienti → senza voto.
+    const GRADE_LEGEND = [
+        { code: 'o',  name: 'Ottimo',          value: '9–10' },
+        { code: 'ds', name: 'Distinto',        value: '8–9' },
+        { code: 'b',  name: 'Buono',           value: '7–8' },
+        { code: 'dc', name: 'Discreto',        value: '6,5–7' },
+        { code: 's',  name: 'Sufficiente',     value: '6' },
+        { code: 'i',  name: 'Insufficiente',    value: '4–5' },
+        { code: 'np', name: 'Non preparato',   value: '2–4' },
+        { code: '+',  name: 'Più',             value: 'Nessun voto' },
+        { code: '-',  name: 'Meno',            value: 'Nessun voto' },
+        { code: 'g',  name: 'Giustifica',      value: 'Nessun voto' },
+        { code: 'nc', name: 'Non classificato', value: 'Nessun voto' },
+        { code: 'es', name: 'Esonerato',       value: 'Nessun voto' }
+    ];
 
     // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
     // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
@@ -372,6 +427,8 @@ function votiPage() {
         filterPeriods: [],
         descriptionExpanded: null,
         pendingGradeId: '',
+        legendOpen: false,
+        gradeLegend: GRADE_LEGEND,
 
         async init() {
             // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
