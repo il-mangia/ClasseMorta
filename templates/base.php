@@ -56,36 +56,6 @@ $account = $account ?? '';
         /* Logo: un filo più grande e con la scritta allineata al testo della nav
            (l'arco sopra "MORTA" occupa la metà alta dell'immagine). */
         .cm-logo { height: 2.25rem; width: auto; transform: translateY(-6px); }
-        /* Telefono/tablet (< lg): le voci non ci stanno, finiscono nel menu a
-           tendina aperto dal bottone ☰; la barra va a tutta larghezza. */
-        .cm-header-card { position: relative; }
-        .cm-burger { display: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: #0f172a; transition: background-color .15s; }
-        .cm-burger:hover { background: #f5f5f5; }
-        .cm-mobile-nav { position: absolute; left: 0; right: 0; top: calc(100% + .5rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .5rem; border-radius: 1rem; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
-        .cm-mobile-nav a { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: .75rem; font-weight: 500; color: #0f172a; }
-        .cm-mobile-nav a:hover { background: #f5f5f5; }
-        .cm-mobile-nav i { width: 1.25rem; text-align: center; color: #64748b; }
-        @media (prefers-color-scheme: dark) {
-            .cm-burger { color: #fff; }
-            .cm-burger:hover { background: #262626; }
-            .cm-mobile-nav { background: #171717; border-color: #262626; }
-            .cm-mobile-nav a { color: #fff; }
-            .cm-mobile-nav a:hover { background: #262626; }
-            .cm-mobile-nav i { color: #94a3b8; }
-        }
-        @media (max-width: 1023.98px) {
-            .cm-header-card .cm-nav { display: none; }
-            .cm-header:not(.is-scrolled) .cm-header-wrap { width: 100%; }
-            .cm-burger { display: inline-flex; }
-        }
-        @media (min-width: 1024px) {
-            .cm-mobile-nav { display: none !important; }
-        }
-        @media (max-width: 374px) {
-            .cm-logo { height: 2rem; transform: translateY(-5px); }
-            .cm-header-actions { gap: .5rem; }
-            .cm-mobile-nav { grid-template-columns: 1fr; }
-        }
     </style>
     <?= $head ?>
 </head>
@@ -95,7 +65,7 @@ $account = $account ?? '';
     <!-- Global Navbar -->
     <header class="cm-header sticky mt-4 z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5" x-data="{ navOpen: false }" @click.outside="navOpen = false" @keydown.escape.window="navOpen = false">
+            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
                 <div class="flex items-center shrink-0">
                     <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
                         <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="cm-logo dark:hidden" />
@@ -111,7 +81,7 @@ $account = $account ?? '';
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments"></i>Bacheca</a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>" @click="navOpen = false">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -134,20 +104,7 @@ $account = $account ?? '';
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
-                    <!-- Solo < lg: apre il menu con le voci della nav -->
-                    <button type="button" class="cm-burger" @click="navOpen = !navOpen" :aria-expanded="navOpen.toString()" aria-expanded="false" aria-controls="cm-mobile-nav" aria-label="Menu">
-                        <i class="fas fa-bars" x-show="!navOpen"></i>
-                        <i class="fas fa-xmark" x-show="navOpen" style="display: none"></i>
-                    </button>
                 </div>
-                <nav id="cm-mobile-nav" class="cm-mobile-nav z-50" x-show="navOpen" x-transition.opacity.duration.150ms style="display: none" aria-label="Navigazione">
-                    <a href="<?= e(url('/agenda')) ?>"><i class="fas fa-calendar-alt"></i>Agenda</a>
-                    <a href="<?= e(url('/orario')) ?>"><i class="fas fa-clock"></i>Orario</a>
-                    <a href="<?= e(url('/voti')) ?>"><i class="fas fa-star"></i>Valutazioni</a>
-                    <a href="<?= e(url('/lezioni')) ?>"><i class="fas fa-book"></i>Lezioni</a>
-                    <a href="<?= e(url('/materiali')) ?>"><i class="fas fa-file"></i>Materiali</a>
-                    <a href="<?= e(url('/bacheca')) ?>"><i class="fas fa-comments"></i>Bacheca</a>
-                </nav>
             </div>
         </div>
     </header>
