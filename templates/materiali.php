@@ -113,7 +113,7 @@ ob_start();
                     <i :class="'fas ' + itemIcon(preview.item)" class="text-lg"></i>
                 </div>
                 <p class="flex-1 min-w-0 text-sm font-medium text-slate-900 dark:text-white truncate"
-                   x-text="preview.item.name || ('Materiale ' + preview.item.id)"></p>
+                   x-text="preview.item ? (preview.item.name || ('Materiale ' + preview.item.id)) : ''"></p>
                 <button type="button" @click="closePreview()"
                         class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
                         aria-label="Chiudi anteprima">
@@ -160,7 +160,7 @@ function materialiPage() {
         teachers: [],
         loading: true,
         error: '',
-        preview: { visible: false, loading: false, error: '', item: null, kind: 'other', src: '', text: '', url: '' },
+        preview: { visible: false, loading: false, error: '', item: null, kind: 'none', src: '', text: '' },
         previewTimers: [],
         async init() {
             await this.load();
@@ -193,6 +193,7 @@ function materialiPage() {
             return i > 0 ? name.slice(i + 1).toLowerCase() : '';
         },
         itemIcon(item) {
+            if (!item) return 'fa-file';
             if (item.type === 'link') return 'fa-link';
             const ext = this.getExt(item.name);
             const map = {
@@ -221,15 +222,16 @@ function materialiPage() {
             const kind = this.previewKind(item);
             this.preview = {
                 visible: true, loading: kind !== 'other', error: '', item, kind,
-                src: '', text: '', url: ''
+                src: '', text: ''
             };
             if (kind === 'other') return;
             try {
                 const response = await fetch(CM_BASE + '/api/classeviva/didactics/' + item.id + '/download', { credentials: 'include' });
                 if (!response.ok) throw new Error('Anteprima non disponibile');
                 const blob = await response.blob();
-                this.preview.src = URL.createObjectURL(blob);
-                this.previewTimers.push(setTimeout(() => URL.revokeObjectURL(this.preview.src), 10 * 60 * 1000));
+                const objectUrl = URL.createObjectURL(blob);
+                this.preview.src = objectUrl;
+                this.previewTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));
                 if (kind === 'text') {
                     this.preview.text = await blob.text();
                 }
@@ -245,11 +247,11 @@ function materialiPage() {
             this.previewTimers.forEach(clearTimeout);
             this.previewTimers = [];
             if (this.preview.src) URL.revokeObjectURL(this.preview.src);
-            this.preview = { visible: false, loading: false, error: '', item: null, kind: 'other', src: '', text: '', url: '' };
+            this.preview = { visible: false, loading: false, error: '', item: null, kind: 'none', src: '', text: '' };
         },
         badgeCls(item) {
             const neutral = 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400';
-            if (item.type === 'link') return neutral;
+            if (!item || item.type === 'link') return neutral;
             const ext = this.getExt(item.name);
             if (ext === 'pdf') return 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400';
             if (ext === 'doc' || ext === 'docx') return 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400';
