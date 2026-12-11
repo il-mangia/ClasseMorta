@@ -182,8 +182,7 @@ ob_start();
                     <template x-for="entry in gradeLegend" :key="entry.code">
                         <div class="flex items-center gap-3">
                             <span :class="getGradeColorClass(entry.code)" x-text="entry.code" class="shrink-0"></span>
-                            <span class="flex-1 min-w-0 truncate text-xs text-slate-700 dark:text-slate-300" x-text="entry.name"></span>
-                            <span class="shrink-0 text-xs text-slate-500 dark:text-slate-400" x-text="entry.value"></span>
+                            <span class="text-xs text-slate-700 dark:text-slate-300" x-text="entry.label"></span>
                         </div>
                     </template>
                 </div>
@@ -368,21 +367,21 @@ function votiPage() {
     const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
 
     // Legenda dei codici voto mostrata dal pannello "Legenda":
-    // { code, name (Significato), value (Valore / Funzione nel registro) }.
+    // { code, label } → "Sigla (Significato valore)".
     // L'ordine raggruppa i codici a voto (dal più alto) → insufficienti → senza voto.
     const GRADE_LEGEND = [
-        { code: 'o',  name: 'Ottimo',          value: '9–10' },
-        { code: 'ds', name: 'Distinto',        value: '8–9' },
-        { code: 'b',  name: 'Buono',           value: '7–8' },
-        { code: 'dc', name: 'Discreto',        value: '6,5–7' },
-        { code: 's',  name: 'Sufficiente',     value: '6' },
-        { code: 'i',  name: 'Insufficiente',    value: '4–5' },
-        { code: 'np', name: 'Non preparato',   value: '2–4' },
-        { code: '+',  name: 'Più',             value: 'Nessun voto' },
-        { code: '-',  name: 'Meno',            value: 'Nessun voto' },
-        { code: 'g',  name: 'Giustifica',      value: 'Nessun voto' },
-        { code: 'nc', name: 'Non classificato', value: 'Nessun voto' },
-        { code: 'es', name: 'Esonerato',       value: 'Nessun voto' }
+        { code: 'o',  label: 'Ottimo (9-10)' },
+        { code: 'ds', label: 'Distinto (8-9)' },
+        { code: 'b',  label: 'Buono (7-8)' },
+        { code: 'dc', label: 'Discreto (6,5-7)' },
+        { code: 's',  label: 'Sufficiente (6)' },
+        { code: 'i',  label: 'Insufficiente (4-5)' },
+        { code: 'np', label: 'Non preparato (2-4)' },
+        { code: '+',  label: 'Più (nessun voto)' },
+        { code: '-',  label: 'Meno (nessun voto)' },
+        { code: 'g',  label: 'Giustifica (nessun voto)' },
+        { code: 'nc', label: 'Non classificato (nessun voto)' },
+        { code: 'es', label: 'Esonerato (nessun voto)' }
     ];
 
     // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
