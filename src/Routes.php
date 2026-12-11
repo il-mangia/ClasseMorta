@@ -1122,8 +1122,14 @@ final class Routes
             if ($content === null) {
                 json_error('Materiale non disponibile', 404);
             }
-            header('Content-Type: application/octet-stream');
-            header('Content-Disposition: attachment; filename="materiale_' . $id . '"');
+            $type = sniff_file_type($content);
+            $stem = 'materiale_' . $id;
+            $name = $type['ext'] === 'bin'
+                ? $stem
+                : $stem . '.' . $type['ext'];
+            header('Content-Type: ' . $type['mime']);
+            header('Content-Disposition: attachment; filename="' . $name . '"');
+            header('Content-Length: ' . strlen($content));
             echo $content;
             exit;
         } catch (AuthException $e) {

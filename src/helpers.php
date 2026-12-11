@@ -235,6 +235,60 @@ function random_token(int $bytes = 32): string
     return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '=');
 }
 
+/**
+ * Rileva estensione e MIME di un file dal suo contenuto binario (magic bytes).
+ * Usato dai download per consegnare il file "pronto all'uso" con estensione e
+ * Content-Type corretti. Sconosciuto -> bin/octet-stream.
+ */
+function sniff_file_type(string $content): array
+{
+    $bin = ['ext' => 'bin', 'mime' => 'application/octet-stream'];
+    if ($content === '') {
+        return $bin;
+    }
+    if (str_starts_with($content, '%PDF')) {
+        return ['ext' => 'pdf', 'mime' => 'application/pdf'];
+    }
+    if (str_starts_with($content, "\x89PNG\r\n\x1a\n")) {
+        return ['ext' => 'png', 'mime' => 'image/png'];
+    }
+    if (str_starts_with($content, "\xFF\xD8\xFF")) {
+        return ['ext' => 'jpg', 'mime' => 'image/jpeg'];
+    }
+    if (str_starts_with($content, 'GIF8')) {
+        return ['ext' => 'gif', 'mime' => 'image/gif'];
+    }
+    // Office legacy (OLE2): i nomi dei stream appaiono in chiaro nel file.
+    if (str_starts_with($content, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")) {
+        if (str_contains($content, 'PowerPoint')) {
+            return ['ext' => 'ppt', 'mime' => 'application/vnd.ms-powerpoint'];
+        }
+        if (str_contains($content, 'Workbook')) {
+            return ['ext' => 'xls', 'mime' => 'application/vnd.ms-excel'];
+        }
+        if (str_contains($content, 'WordDocument')) {
+            return ['ext' => 'doc', 'mime' => 'application/msword'];
+        }
+        return $bin;
+    }
+    // ZIP / OOXML moderno: la cartella radice (word/, xl/, ppt/) è nei
+    // local file header, vicini all'inizio dell'archivio.
+    if (str_starts_with($content, "PK\x03\x04")) {
+        $head = substr($content, 0, 4096);
+        if (str_contains($head, 'ppt/') || str_contains($head, 'ppt\\')) {
+            return ['ext' => 'pptx', 'mime' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+        }
+        if (str_contains($head, 'xl/') || str_contains($head, 'xl\\')) {
+            return ['ext' => 'xlsx', 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+        }
+        if (str_contains($head, 'word/') || str_contains($head, 'word\\')) {
+            return ['ext' => 'docx', 'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        }
+        return ['ext' => 'zip', 'mime' => 'application/zip'];
+    }
+    return $bin;
+}
+
 /** Headers di sicurezza; per HTML applica anche la CSP con nonce. */
 function security_headers(?string $nonce = null, bool $isHtml = false): void
 {
