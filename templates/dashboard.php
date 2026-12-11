@@ -21,9 +21,11 @@ ob_start();
             .grade-badge-red { background-image: linear-gradient(to right, #ef4444, #dc2626); }
             .grade-badge-orange { background-image: linear-gradient(to right, #f97316, #ea580c); }
             .grade-badge-green { background-image: linear-gradient(to right, #22c55e, #16a34a); }
+            .grade-badge-blue { background-image: linear-gradient(to right, #3b82f6, #2563eb); }
             .dark .grade-badge-red { background-image: linear-gradient(to right, #dc2626, #b91c1c); }
             .dark .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
             .dark .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
+            .dark .grade-badge-blue { background-image: linear-gradient(to right, #2563eb, #1e40af); }
         </style>
         <!-- Welcome Banner -->
         <div class="mb-6 rounded-2xl overflow-hidden relative hidden">
@@ -354,6 +356,40 @@ ob_start();
 
 <script nonce="<?= $nonce ?>">
 function dashboard() {
+    // Voti in lettere → valore numerico di riferimento, usato per i colori
+    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    const GRADE_CODE_VALUES = {
+        'o':  10,   // Ottimo (9–10)
+        'ds': 8.5,  // Distinto (8–9)
+        'b':  7.5,  // Buono (7–8)
+        'dc': 6.5,  // Discreto (6.5–7)
+        's':  6,    // Sufficiente (6)
+        'i':  4.5,  // Insufficiente (4–5)
+        'np': 3     // Non preparato (2–4, insufficienza grave)
+    };
+
+    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
+    // valutazione qualitativa, non un punteggio da media.
+    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
+
+    const gradeNumber = value => {
+        const num = parseFloat(value);
+        if (!isNaN(num)) return num;
+        const code = String(value || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
+            ? GRADE_CODE_VALUES[code] : NaN;
+    };
+
+    const gradeBand = value => {
+        const code = String(value || '').trim().toLowerCase();
+        if (GRADE_BLUE_CODES.has(code)) return 'blue';
+        const num = gradeNumber(value);
+        if (isNaN(num)) return null;
+        if (num >= 6) return 'green';
+        if (num >= 5) return 'orange';
+        return 'red';
+    };
+
     return {
         username: '',
         stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0 },
@@ -494,11 +530,13 @@ function dashboard() {
         },
 
         gradeBadgeClass(value) {
-            const num = parseFloat(value);
-            if (isNaN(num)) return 'grade-badge bg-neutral-200 text-slate-700';
-            if (num >= 6) return 'grade-badge grade-badge-green';
-            if (num >= 5) return 'grade-badge grade-badge-orange';
-            return 'grade-badge grade-badge-red';
+            switch (gradeBand(value)) {
+                case 'blue':   return 'grade-badge grade-badge-blue';
+                case 'green':  return 'grade-badge grade-badge-green';
+                case 'orange': return 'grade-badge grade-badge-orange';
+                case 'red':    return 'grade-badge grade-badge-red';
+                default:       return 'grade-badge bg-neutral-200 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
+            }
         },
 
         formatShortDate(value) {
