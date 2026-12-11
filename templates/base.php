@@ -26,35 +26,9 @@ $account = $account ?? '';
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
         :root { color-scheme: light dark; }
-        /* Sfondo unico per tutte le pagine: base quasi neutra (un filo di rosa),
-           due aloni rossi morbidi negli angoli e una griglia leggerissima che
-           sfuma verso il basso. Fisso al viewport, così non "scorre" né fa giunture. */
-        :root {
-            --cm-bg: #fbf4f4;
-            --cm-glow-a: rgb(248 113 113 / .22);
-            --cm-glow-b: rgb(239 68 68 / .16);
-            --cm-grid: rgb(220 38 38 / .04);
-        }
+        .bg-grid { background-image: linear-gradient(to right, #f5d0d1 1px, transparent 1px), linear-gradient(to bottom, #f5d0d1 1px, transparent 1px); background-size: 24px 24px; }
         @media (prefers-color-scheme: dark) {
-            :root {
-                --cm-bg: #1a0d0f;
-                --cm-glow-a: rgb(220 38 38 / .2);
-                --cm-glow-b: rgb(220 38 38 / .24);
-                --cm-grid: rgb(248 113 113 / .04);
-            }
-        }
-        body { background-color: var(--cm-bg); }
-        body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-        body::before {
-            background:
-                radial-gradient(42rem 32rem at 0% 0%, var(--cm-glow-a), transparent 70%),
-                radial-gradient(48rem 36rem at 100% 100%, var(--cm-glow-b), transparent 70%);
-        }
-        body::after {
-            background-image: linear-gradient(to right, var(--cm-grid) 1px, transparent 1px), linear-gradient(to bottom, var(--cm-grid) 1px, transparent 1px);
-            background-size: 24px 24px;
-            -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%);
-            mask-image: linear-gradient(to bottom, #000, transparent 85%);
+            .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
@@ -115,7 +89,7 @@ $account = $account ?? '';
     </style>
     <?= $head ?>
 </head>
-<body class="text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->

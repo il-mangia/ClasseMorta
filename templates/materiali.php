@@ -6,7 +6,7 @@ ob_start();
 <style>
 [x-cloak] { display: none !important; }
 </style>
-<div class="min-h-screen" x-data="materialiPage()">
+<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="materialiPage()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex items-center gap-3 mb-6">
             <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">

@@ -1,6 +1,6 @@
 :root {
     color-scheme: light dark;
-    --background: #fbf4f4;
+    --background: #fff5f5;
     --surface: #fff;
     --text: #291d24;
     --muted: #60525a;
@@ -12,7 +12,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --background: #1a0d0f;
+        --background: #160e14;
         --surface: #22171f;
         --text: #fff3f6;
         --muted: #e2cbd4;

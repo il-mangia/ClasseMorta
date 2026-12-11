@@ -519,8 +519,9 @@ function dashboard() {
         dueBadgeClass(value) {
             const days = this.daysUntil(value);
             if (days === null) return 'bg-neutral-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300';
-            if (days <= 0) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
-            if (days <= 2) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
+            // Rosso: scade tra < 4 giorni; Ambra: < 10 giorni; Verde: 10+ giorni
+            if (days < 4) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
+            if (days < 10) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
             return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
         },
 
