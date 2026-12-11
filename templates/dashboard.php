@@ -178,7 +178,14 @@ ob_start();
                     </div>
                     <div x-show="!loading && homework.length > 0" class="cm-strip flex w-full gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 py-6">
                         <template x-for="task in homework" :key="task.id">
-                            <article class="snap-start shrink-0 w-[200px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4">
+                            <article
+                                class="snap-start shrink-0 w-[200px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:opacity-80"
+                                :title="'Apri il compito in Agenda'"
+                                @click="openTask(task)"
+                                role="button"
+                                tabindex="0"
+                                @keydown.enter.prevent="openTask(task)"
+                            >
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" :class="dueBadgeClass(task.due_date)" x-text="dueLabel(task.due_date)"></span>
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500 truncate" x-text="shortText(task.subject || '', 14)"></span>
@@ -463,6 +470,16 @@ function dashboard() {
             if (grade.id) params.set('grade', String(grade.id));
             if (grade.subject) params.set('subject', grade.subject);
             window.location.href = CM_BASE + '/voti?' + params.toString();
+        },
+
+        // Compito in scadenza → Agenda: apre il mese della scadenza e la
+        // modale del compito (agenda.php legge ?task=<id>&due=<data>)
+        openTask(task) {
+            const params = new URLSearchParams();
+            if (task.id) params.set('task', String(task.id));
+            const due = String(task.due_date || '').slice(0, 10);
+            if (due) params.set('due', due);
+            window.location.href = CM_BASE + '/agenda?' + params.toString();
         },
 
         todayString() {

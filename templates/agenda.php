@@ -285,6 +285,7 @@ function agendaPage() {
         weekdays: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
         loading: false,
         error: null,
+        pendingTaskId: '',
         modalOpen: false,
         modalTitle: '',
         modalDescription: '',
@@ -326,7 +327,31 @@ function agendaPage() {
         init() {
             const now = new Date();
             this.month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            // Compito in scadenza arrivato dalla Dashboard: ?task=<id>&due=<YYYY-MM-DD>
+            const params = new URLSearchParams(window.location.search);
+            this.pendingTaskId = params.get('task') || '';
+            const due = params.get('due');
+            if (due && /^\d{4}-\d{2}/.test(due)) {
+                this.month = due.slice(0, 7); // apri il mese della data di scadenza
+            }
             this.load();
+        },
+
+        // Dopo il caricamento del calendario, apre la modale del compito
+        // in scadenza cliccato dalla Dashboard (se presente nel mese caricato)
+        openPendingTask() {
+            const id = this.pendingTaskId;
+            this.pendingTaskId = '';
+            if (!id) return;
+            for (const day of this.days) {
+                const hw = (day.homework || []).find(
+                    h => String(h.id) === String(id)
+                );
+                if (hw) {
+                    this.openModal(hw, 'homework');
+                    return;
+                }
+            }
         },
 
         shiftMonth(delta) {
@@ -354,6 +379,7 @@ function agendaPage() {
                 }
                 const data = await response.json();
                 this.days = data.days || [];
+                this.openPendingTask();
                 this.attendanceAvailable = data.attendance_available === true;
                 const [y, m] = data.month.split('-').map(Number);
                 const names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
