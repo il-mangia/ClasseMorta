@@ -80,7 +80,7 @@ ob_start();
                                 <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1"></i><?= e($lesson['aula']) ?></p>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <span class="text-slate-300 dark:text-slate-500">—</span>
+                                <span class="text-slate-400 dark:text-slate-500">—</span>
                             <?php endif; ?>
                         </td>
                         <?php endforeach; ?>
