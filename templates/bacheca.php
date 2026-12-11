@@ -5,6 +5,11 @@ ob_start();
 ?>
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="bacheca()">
+<div class="mb-6 flex items-center gap-2">
+    <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
+    </a>
+</div>
 <h1 class="text-2xl font-bold mb-6">Bacheca</h1>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Circolari non lette -->
