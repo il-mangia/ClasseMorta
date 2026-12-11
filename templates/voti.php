@@ -312,6 +312,29 @@ ob_start();
 
 <script nonce="<?= $nonce ?>">
 function votiPage() {
+    // Voti in lettere → valore numerico di riferimento, usato per i colori
+    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    const GRADE_CODE_VALUES = {
+        'o':  10,   // Ottimo (9–10)
+        'ds': 8.5,  // Distinto (8–9)
+        'b':  7.5,  // Buono (7–8)
+        'dc': 6.5,  // Discreto (6.5–7)
+        's':  6,    // Sufficiente (6)
+        'i':  4.5,  // Insufficiente (4–5)
+        'np': 3     // Non preparato (2–4, insufficienza grave)
+    };
+
+    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
+    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    const gradeNumber = value => {
+        const num = parseFloat(value);
+        if (!isNaN(num)) return num;
+        const code = String(value || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
+            ? GRADE_CODE_VALUES[code]
+            : NaN;
+    };
+
     return {
         username: '',
         grades: [],
@@ -378,7 +401,7 @@ function votiPage() {
             if (!el) return;
             // stesso colore del badge del voto (classi .grade-badge-*);
             // --cm-glow-glow = versione con alpha per l'alone esterno
-            const num = parseFloat(grade.value);
+            const num = gradeNumber(grade.value);
             const glowColor = isNaN(num)
                 ? 'rgba(100,116,139,0.55)'
                 : num >= 6
@@ -638,7 +661,7 @@ function votiPage() {
         },
 
         getGradeColorClass(value) {
-            const num = parseFloat(value);
+            const num = gradeNumber(value);
             if (isNaN(num)) return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
 
             // Color scheme: <5 = red, 5.0-5.5 = orange, >=6 = green
@@ -670,7 +693,7 @@ function votiPage() {
         },
 
         isFailing(value) {
-            const num = parseFloat(value);
+            const num = gradeNumber(value);
             // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
             return !isNaN(num) && num <= 5;
         },
