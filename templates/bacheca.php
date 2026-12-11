@@ -28,11 +28,18 @@ ob_start();
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in unread_list" :key="notice.id">
-                    <div @click="openNotice(notice)" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per leggere e scaricare la circolare">
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
-                        <i class="fas fa-download text-xs text-slate-400"></i>
+                        <div class="flex gap-2">
+                            <button @click="viewNotice(notice)" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Visualizza PDF">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Scarica PDF">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
                     </div>
                 </template>
             </div>
@@ -55,13 +62,55 @@ ob_start();
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <template x-for="notice in total_list" :key="notice.id">
-                    <div @click="openNotice(notice)" class="cursor-pointer flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" title="Clicca per leggere e scaricare la circolare">
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
                         <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
-                        <i class="fas fa-download text-xs text-slate-400"></i>
+                        <div class="flex gap-2">
+                            <button @click="viewNotice(notice)" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Visualizza PDF">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Scarica PDF">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
                     </div>
                 </template>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal PDF Viewer -->
+<div x-show="pdfViewer.visible" x-cloak @keydown.escape.window="closePDFViewer()"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,.6)">
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-lg w-full max-w-5xl overflow-hidden"
+         @click.outside="closePDFViewer()">
+        <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-red-100 dark:bg-red-900">
+                <i class="fas fa-file-pdf text-red-600 dark:text-red-400 text-lg"></i>
+            </div>
+            <p class="flex-1 min-w-0 text-sm font-medium text-slate-900 dark:text-white truncate" x-text="pdfViewer.title"></p>
+            <button type="button" @click="closePDFViewer()"
+                    class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
+                    aria-label="Chiudi">
+                <i class="fas fa-xmark"></i>
+            </button>
+        </div>
+        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800">
+            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento PDF...</div>
+            <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
+            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src">
+                <iframe :src="pdfViewer.src" class="w-full" style="height:72vh" title="Anteprima PDF"></iframe>
+            </template>
+            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src" class="py-6">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Nessun allegato disponibile.</p>
+            </div>
+            <div class="mt-4 flex justify-end gap-2">
+                <button @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
+                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800 transition-colors">
+                    <i class="fas fa-download"></i> Scarica
+                </button>
             </div>
         </div>
     </div>
@@ -79,6 +128,16 @@ function bacheca() {
         total_notices: 0,
         unread_list: [],
         total_list: [],
+        pdfViewerTimers: [],
+        pdfViewer: {
+            visible: false,
+            loading: false,
+            error: '',
+            src: '',
+            title: '',
+            noticeId: 0,
+            evtCode: 'CF'
+        },
 
         async init() {
             // Carica statistiche
@@ -102,16 +161,80 @@ function bacheca() {
             }
         },
 
-        downloadNotice(id, evtCode = 'CF') {
-            window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+        viewNotice(notice) {
+            // Segna come letta immediatamente
+            this.markAsRead(notice.id, notice.evtCode || 'CF');
+
+            // Se non ha allegato, chiudi subito
+            if (notice.has_attachment === false) {
+                this.pdfViewer = {
+                    visible: false,
+                    loading: false,
+                    error: 'Nessun allegato disponibile.',
+                    src: '',
+                    title: notice.title || '',
+                    noticeId: notice.id,
+                    evtCode: notice.evtCode || 'CF'
+                };
+                return;
+            }
+
+            // Apri il visualizzatore
+            this.pdfViewer = {
+                visible: true,
+                loading: true,
+                error: '',
+                src: '',
+                title: notice.title || '',
+                noticeId: notice.id,
+                evtCode: notice.evtCode || 'CF'
+            };
+
+            // Carica il PDF
+            this.loadPDF(notice);
         },
 
-        async openNotice(notice) {
-            const evtCode = notice.evtCode || 'CF';
-            await this.markAsRead(notice.id, evtCode);
-            if (notice.has_attachment !== false) {
-                this.downloadNotice(notice.id, evtCode);
+        async loadPDF(notice) {
+            try {
+                const response = await fetch(CM_BASE + '/api/classeviva/noticeboard/' + notice.id + '/download?evtCode=' + (notice.evtCode || 'CF'), {
+                    credentials: 'include'
+                });
+                if (!response.ok) {
+                    this.pdfViewer.error = 'Impossibile caricare il file.';
+                    this.pdfViewer.loading = false;
+                    return;
+                }
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                this.pdfViewer.src = objectUrl;
+                this.pdfViewerTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));
+            } catch (e) {
+                this.pdfViewer.error = 'Errore nel caricamento del PDF.';
+                console.error('Errore caricamento PDF:', e);
+            } finally {
+                this.pdfViewer.loading = false;
             }
+        },
+
+        closePDFViewer() {
+            if (this.pdfViewer.src) {
+                URL.revokeObjectURL(this.pdfViewer.src);
+            }
+            this.pdfViewerTimers.forEach(clearTimeout);
+            this.pdfViewerTimers = [];
+            this.pdfViewer = {
+                visible: false,
+                loading: false,
+                error: '',
+                src: '',
+                title: '',
+                noticeId: 0,
+                evtCode: 'CF'
+            };
+        },
+
+        downloadNotice(id, evtCode = 'CF') {
+            window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
         },
 
         async markAsRead(id, evtCode = 'CF') {
