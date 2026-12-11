@@ -581,11 +581,23 @@ final class Routes
             return ['columns' => $giorniNomi, 'days' => []];
         }
 
+        // Numero massimo di ore presenti nei dati (es. rientro pomeridiano:
+        // ore 7-8); fallback 6 per gli orari senza lezioni.
+        $maxOra = 6;
+        foreach ($timetableData['giorni'] ?? [] as $giorno) {
+            foreach ($giorno['lezioni'] ?? [] as $lezione) {
+                $ora = (int) ($lezione['ora'] ?? 0);
+                if ($ora > $maxOra) {
+                    $maxOra = $ora;
+                }
+            }
+        }
+
         // Crea struttura days: ogni elemento rappresenta un'ora (riga)
         // Ogni ora ha un array di lezioni per ogni giorno (colonne)
         $days = [];
 
-        for ($ora = 1; $ora <= 6; $ora++) {
+        for ($ora = 1; $ora <= $maxOra; $ora++) {
             $days[] = [
                 'day' => $ora, // Numero dell'ora
                 'lessons' => []
@@ -609,7 +621,7 @@ final class Routes
 
             foreach ($giorno['lezioni'] ?? [] as $lezione) {
                 $ora = (int) ($lezione['ora'] ?? 0);
-                if ($ora < 1 || $ora > 6) {
+                if ($ora < 1) {
                     continue;
                 }
 
