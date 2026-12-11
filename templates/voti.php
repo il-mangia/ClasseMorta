@@ -254,9 +254,11 @@ ob_start();
     .grade-badge-red    { background-image:linear-gradient(to right,#ef4444,#dc2626); }   /* < 5 */
     .grade-badge-orange { background-image:linear-gradient(to right,#f97316,#ea580c); }   /* 5 - 5.5 */
     .grade-badge-green  { background-image:linear-gradient(to right,#22c55e,#16a34a); }   /* >= 6 */
+    .grade-badge-blue   { background-image:linear-gradient(to right,#3b82f6,#2563eb); }   /* non a voto: - + g nc es */
     .dark .grade-badge-red    { background-image:linear-gradient(to right,#dc2626,#b91c1c); }
     .dark .grade-badge-orange { background-image:linear-gradient(to right,#ea580c,#c2410c); }
     .dark .grade-badge-green  { background-image:linear-gradient(to right,#16a34a,#15803d); }
+    .dark .grade-badge-blue   { background-image:linear-gradient(to right,#2563eb,#1e40af); }
     .grade-value-red    { color:#dc2626; }
     .grade-value-orange { color:#ea580c; }
     .grade-value-green  { color:#16a34a; }
@@ -324,6 +326,10 @@ function votiPage() {
         'np': 3     // Non preparato (2–4, insufficienza grave)
     };
 
+    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
+    // valutazione qualitativa, non un punteggio da media.
+    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es']);
+
     // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
     // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
     const gradeNumber = value => {
@@ -333,6 +339,18 @@ function votiPage() {
         return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
             ? GRADE_CODE_VALUES[code]
             : NaN;
+    };
+
+    // Fascia colore del voto: 'blue' (non a voto), 'green'/'orange'/'red'
+    // (dal valore numerico o dall'equivalente del codice), null (neutro).
+    const gradeBand = value => {
+        const code = String(value || '').trim().toLowerCase();
+        if (GRADE_BLUE_CODES.has(code)) return 'blue';
+        const num = gradeNumber(value);
+        if (isNaN(num)) return null;
+        if (num >= 6) return 'green';
+        if (num >= 5) return 'orange';
+        return 'red';
     };
 
     return {
@@ -401,14 +419,16 @@ function votiPage() {
             if (!el) return;
             // stesso colore del badge del voto (classi .grade-badge-*);
             // --cm-glow-glow = versione con alpha per l'alone esterno
-            const num = gradeNumber(grade.value);
-            const glowColor = isNaN(num)
-                ? 'rgba(100,116,139,0.55)'
-                : num >= 6
+            const band = gradeBand(grade.value);
+            const glowColor = band === 'green'
                 ? 'rgba(34,197,94,0.55)'
-                : num >= 5
+                : band === 'orange'
                 ? 'rgba(249,115,22,0.55)'
-                : 'rgba(239,68,68,0.55)';
+                : band === 'blue'
+                ? 'rgba(59,130,246,0.55)'
+                : band === 'red'
+                ? 'rgba(239,68,68,0.55)'
+                : 'rgba(100,116,139,0.55)'; // neutro (valore sconosciuto)
             // overlay a grandezza di riga (position: fixed, segue lo scroll)
             let overlay = document.getElementById('cm-grade-glow-overlay');
             if (!overlay) {
@@ -661,14 +681,14 @@ function votiPage() {
         },
 
         getGradeColorClass(value) {
-            const num = gradeNumber(value);
-            if (isNaN(num)) return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
-
-            // Color scheme: <5 = red, 5.0-5.5 = orange, >=6 = green
-            // CSS uses .dark parent selector, so no -dark suffix needed
-            if (num >= 6) return 'grade-badge grade-badge-green';
-            if (num >= 5) return 'grade-badge grade-badge-orange';
-            return 'grade-badge grade-badge-red';
+            // Classi badge sono CSS native (non Tailwind), valgono in entrambi i temi
+            switch (gradeBand(value)) {
+                case 'blue':   return 'grade-badge grade-badge-blue';
+                case 'green':  return 'grade-badge grade-badge-green';
+                case 'orange': return 'grade-badge grade-badge-orange';
+                case 'red':    return 'grade-badge grade-badge-red';
+                default:       return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
+            }
         },
 
         getRecoveryRowStyle() {
