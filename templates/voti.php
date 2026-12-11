@@ -4,7 +4,7 @@ $showHeader = true;
 ob_start();
 ?>
 
-<div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
+<div class="min-h-screen" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Page Header -->

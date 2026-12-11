@@ -5,11 +5,6 @@ ob_start();
 ?>
 
 <div class="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
-    <!-- Gradiente rosso a semicerchio dall'angolo in basso a destra -->
-    <div class="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-60 blur-[100px] pointer-events-none"></div>
-    <!-- Rete decorativa leggera su sfondo -->
-    <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-10 dark:opacity-20 pointer-events-none"></div>
-
     <div class="max-w-md mx-auto relative z-10">
         <!-- Logo/Brand -->
         <div class="text-center mb-10">

@@ -120,5 +120,5 @@ Vedi [INSTALL.md](INSTALL.md). In sintesi:
 
 - Configurare il database SQL esterno e spostare sessioni/todo fuori da SQLite.
 - Completare le pagine placeholder.
-- Dettaglio circolari e materiali didattici.
+- Dettaglio circolari.
 - Portare i test automatici in PHP.
