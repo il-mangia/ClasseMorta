@@ -2,139 +2,96 @@
 $title = 'Orario - ClasseMorta';
 $showHeader = true;
 
-$head = <<<'HTML'
-<style>
-    .tt-table {
-        width: 100%;
-        border-collapse: collapse;
-        background: white;
-        border-radius: 0.75rem;
-        overflow: hidden;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        border: 1px solid #e2e8f0;
-    }
-    .tt-table th, .tt-table td {
-        padding: 0.75rem 0.5rem;
-        text-align: left;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .tt-table th {
-        background: #f8fafc;
-        font-weight: 600;
-        color: #1e293b;
-        font-size: 0.875rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-    .tt-table tr:last-child td {
-        border-bottom: none;
-    }
-    .tt-table .tt-day {
-        font-weight: 600;
-        color: #0f172a;
-        background: #f1f5f9;
-    }
-    .tt-table .tt-lesson {
-        color: #334155;
-    }
-    .tt-table .tt-empty {
-        color: #94a3b8;
-        font-style: italic;
-    }
-    .tt-subject {
-        display: inline-block;
-    }
-    .tt-time {
-        color: #64748b;
-        font-size: 0.875rem;
-    }
-    @media (prefers-color-scheme: dark) {
-        .tt-table {
-            background: #1e1e1e;
-            border-color: #333;
-        }
-        .tt-table th {
-            background: #2d3748;
-            color: #e2e8f0;
-        }
-        .tt-table tr:last-child td {
-            border-bottom-color: #333;
-        }
-        .tt-table .tt-day {
-            color: #e2e8f0;
-            background: #1e293b;
-        }
-        .tt-table .tt-lesson {
-            color: #cbd5e1;
-        }
-    }
-</style>
-HTML;
+$timetableDays = $timetable['days'] ?? [];
+$columns = $timetable['columns'] ?? [];
+$lastDay = $timetableDays ? (int) end(array_column($timetableDays, 'day')) : 0;
 
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900">
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="flex items-center justify-between mb-6">
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
+            <i class="fas fa-school text-xl text-primary-700 dark:text-primary-300"></i>
+        </div>
+        <div class="min-w-0">
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Orario Scolastico</h1>
-            <?php if (!empty($class)): ?>
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                <?= e($class) ?>
-            </span>
-            <?php endif; ?>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <?php if (!empty($class)): ?>Classe <?= e($class) ?><?php else: ?>Distribuzione settimanale delle lezioni<?php endif; ?>
+            </p>
         </div>
+    </div>
 
-        <?php if ($error): ?>
-        <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-xl p-6 text-center">
-            <i class="fas fa-exclamation-circle text-red-500 text-2xl mb-2"></i>
-            <p class="text-red-700 dark:text-red-300 font-medium"><?= htmlspecialchars($error_message ?? 'Errore nel caricamento dell\'orario', ENT_QUOTES, 'UTF-8') ?></p>
+    <?php if ($error): ?>
+    <div class="bg-red-50 dark:bg-red-950 border border-red-200 rounded-xl p-8 text-center">
+        <i class="fas fa-triangle-exclamation text-2xl text-red-600 dark:text-red-400"></i>
+        <p class="mt-3 font-medium text-red-700 dark:text-red-400"><?= e($error_message ?? 'Errore nel caricamento dell\'orario') ?></p>
+    </div>
+    <?php elseif (!$has_timetable): ?>
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
+        <div class="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto">
+            <i class="fas fa-hourglass-half text-2xl text-neutral-600 dark:text-neutral-400"></i>
         </div>
-        <?php elseif (!$has_timetable): ?>
-        <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-900 rounded-xl p-6 text-center">
-            <i class="fas fa-question-circle text-yellow-500 text-2xl mb-2"></i>
-            <p class="text-yellow-700 dark:text-yellow-300 font-medium mb-2">
-                Nessun orario disponibile
-            </p>
-            <p class="text-yellow-600 dark:text-yellow-400 text-sm">
-                L'orario verrà generato automaticamente dal prossimo accesso a ClasseViva.
-            </p>
-        </div>
-        <?php else: ?>
-        <table class="tt-table">
-            <thead>
-                <tr>
-                    <th style="width: 80px;">Ora</th>
-                    <?php foreach ($timetable['columns'] ?? [] as $col): ?>
-                    <th style="width: calc((100% - 80px) / <?= count($timetable['columns'] ?? []) ?>)"><?=$col?></th>
-                    <?php endforeach; ?>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (!empty($timetable['days'])): ?>
-                <?php foreach ($timetable['days'] as $lessonRow): ?>
-                <tr>
-                    <td class="tt-day"><?= htmlspecialchars($lessonRow['day'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
-                    <?php foreach ($lessonRow['lessons'] ?? [] as $lesson): ?>
-                    <td class="<?= $lesson['is_break'] ? 'tt-empty' : '' ?>">
-                        <?php if (!empty($lesson['subject'])): ?>
-                            <div class="flex flex-col">
-                                <span class="tt-subject font-medium"><?= htmlspecialchars($lesson['subject'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="tt-time text-xs"><?= htmlspecialchars($lesson['time'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
-                            </div>
-                        <?php else: ?>
-                            <span class="tt-empty">—</span>
+        <p class="mt-4 font-semibold text-slate-900 dark:text-white">Nessun orario disponibile</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">L'orario verrà generato automaticamente dal prossimo accesso a ClasseViva.</p>
+    </div>
+    <?php else: ?>
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800">
+                        <th class="px-4 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs w-16">Ora</th>
+                        <?php foreach ($columns as $col): ?>
+                        <th class="px-3 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs">
+                            <?= e($col) ?>
+                        </th>
+                        <?php endforeach; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($timetableDays as $lessonRow): ?>
+                        <?php if ($lessonRow['day'] == 7): ?>
+                        <tr class="bg-amber-50 dark:bg-amber-950">
+                            <td colspan="<?= count($columns) + 1 ?>" class="px-4 py-1">
+                                <span class="inline-flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                                    <i class="fas fa-moon"></i> Pomeriggio (rientro)
+                                </span>
+                            </td>
+                        </tr>
                         <?php endif; ?>
-                    </td>
+                    <?php $isLastRow = ((int) $lessonRow['day'] === $lastDay); ?>
+                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-semibold">
+                                <?= (int) ($lessonRow['day'] ?? 0) ?>
+                            </span>
+                        </td>
+                        <?php foreach ($lessonRow['lessons'] ?? [] as $lesson): ?>
+                        <td class="px-3 py-3">
+                            <?php if (!empty($lesson['subject'])): ?>
+                                <p class="font-medium text-slate-900 dark:text-white leading-tight">
+                                    <?= e($lesson['subject']) ?><?php if (!empty($lesson['is_lab'])): ?> <i class="fas fa-flask text-xs text-slate-400" title="Laboratorio"></i><?php endif; ?>
+                                </p>
+                                <?php if (!empty($lesson['time'])): ?>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><?= e($lesson['time']) ?></p>
+                                <?php endif; ?>
+                                <?php if (!empty($lesson['aula'])): ?>
+                                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1"></i><?= e($lesson['aula']) ?></p>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="text-slate-300 dark:text-slate-500">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <?php endforeach; ?>
+                    </tr>
                     <?php endforeach; ?>
-                </tr>
-                <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-        <?php endif; ?>
-    </main>
-</div>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+</main>
 
 <?php
 $content = ob_get_clean();
