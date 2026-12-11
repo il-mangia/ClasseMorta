@@ -1113,8 +1113,10 @@ final class Routes
             if ($content === null) {
                 json_error('Allegato non disponibile', 404);
             }
-            header('Content-Type: application/octet-stream');
-            header('Content-Disposition: attachment; filename="circolare_' . $noticeId . '.pdf"');
+            $type = sniff_file_type($content);
+            header('Content-Type: ' . $type['mime']);
+            header('Content-Disposition: attachment; filename="circolare_' . $noticeId . '.' . $type['ext'] . '"');
+            header('Content-Length: ' . strlen($content));
             echo $content;
             exit;
         } catch (AuthException $e) {
