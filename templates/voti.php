@@ -272,13 +272,99 @@ ob_start();
     .tomb-egg[x-show] { opacity: 1; }
     [x-cloak] { display: none !important; }
 
-    /* Flash di evidenziazione del voto arrivato dalla Dashboard (1 secondo) */
-    @keyframes cm-grade-row-flash {
-        0%, 100% { background-color: transparent; }
-        20%, 50% { background-color: rgba(220, 38, 38, 0.18); }
+    /* Glow di evidenziazione del voto arrivato dalla Dashboard:
+       solo il bordo ESTERNO della riga si illumina per 3s nel colore del voto
+       (verde ≥6 / arancio 5-5.5 / rosso <5), senza linee interne.
+       NB: box-shadow non viene renderizzato su <tr> (display: table-row),
+       quindi l'animazione va sui <td>; --cm-glow-color è impostato sul <tr>
+       dal JS e ereditato dalle celle.
+       Inset: strisce da 2px su top/bottom di ogni cella; il primo <td>
+       aggiunge la striscia sinistra, l'ultima la destra → riquadro continuo. */
+    /* Riquadro interno: solo strisce inset (top/bottom su tutte le celle;
+       sinistra sul primo, destra sull'ultimo) → bordo continuo, nessun bordo interno. */
+    @keyframes cm-glow-tb {
+        0%, 30% {
+            box-shadow:
+                inset 0 2px 0 0 var(--cm-glow-color),
+                inset 0 -2px 0 0 var(--cm-glow-color);
+        }
+        100% {
+            box-shadow:
+                inset 0 2px 0 0 transparent,
+                inset 0 -2px 0 0 transparent;
+        }
     }
-    tr.cm-grade-flash {
-        animation: cm-grade-row-flash 1s ease;
+    @keyframes cm-glow-first {
+        0%, 30% {
+            box-shadow:
+                inset 0 2px 0 0 var(--cm-glow-color),
+                inset 0 -2px 0 0 var(--cm-glow-color),
+                inset 2px 0 0 0 var(--cm-glow-color);
+        }
+        100% {
+            box-shadow:
+                inset 0 2px 0 0 transparent,
+                inset 0 -2px 0 0 transparent,
+                inset 2px 0 0 0 transparent;
+        }
+    }
+    @keyframes cm-glow-last {
+        0%, 30% {
+            box-shadow:
+                inset 0 2px 0 0 var(--cm-glow-color),
+                inset 0 -2px 0 0 var(--cm-glow-color),
+                inset -2px 0 0 0 var(--cm-glow-color);
+        }
+        100% {
+            box-shadow:
+                inset 0 2px 0 0 transparent,
+                inset 0 -2px 0 0 transparent,
+                inset -2px 0 0 0 transparent;
+        }
+    }
+    /* Alone esterno del voto arrivato dalla Dashboard:
+       i keyframe cm-glow-* (sopra) disegnano il riquadro interno continuo
+       (inset top/bottom + sinistra sul primo td, destra sull'ultimo).
+       L'alone va su un overlay ::before (inset: -8px) e NON sulla stessa
+       cella: due animazioni su box-shadow confliggerebbero (l'ultima vince).
+       L'overlay è già più largo della cella su tutti i lati, quindi basta
+       un keyframe solo e la sagoma abbraccia l'intera riga.
+       --cm-glow-glow è impostato dal JS con alpha (0.55) per la visibilità
+       in entrambi i temi; z-index:2 sul td tiene l'alone sopra le righe
+       adiacenti statiche. */
+    @keyframes cm-glow-pulse {
+        0%, 30% { box-shadow: 0 0 20px 2px var(--cm-glow-glow); }
+        50% { box-shadow: 0 0 20px 2px transparent; }
+        65%, 80% { box-shadow: 0 0 20px 2px var(--cm-glow-glow); }
+        100% { box-shadow: 0 0 20px 2px transparent; }
+    }
+    /* Riquadro interno: solo strisce inset (top/bottom su tutte le celle;
+       sinistra sul primo, destra sull'ultimo) → bordo continuo, nessun bordo interno. */
+    tr.cm-grade-glow > td {
+        position: relative;
+        z-index: 2;
+        animation: cm-glow-tb 3s ease-out;
+    }
+    tr.cm-grade-glow > td:first-child {
+        animation: cm-glow-first 3s ease-out;
+    }
+    tr.cm-grade-glow > td:last-child {
+        animation: cm-glow-last 3s ease-out;
+    }
+    /* Alone esterno: un solo elemento ::before sulla prima cella,
+       con inset: -8px per avvolgere tutta la riga. L'alone è visibile
+       grazie a z-index:2 e position:relative sulla riga stessa. */
+    tr.cm-grade-glow {
+        position: relative;
+        z-index: 2;
+    }
+    tr.cm-grade-glow > td:first-child::before {
+        content: '';
+        position: absolute;
+        inset: -8px;
+        border-radius: 6px;
+        pointer-events: none;
+        animation: cm-glow-pulse 3s ease-out;
     }
 
     </style>
@@ -326,24 +412,43 @@ function votiPage() {
                 this.buildTrends();
                 this.buildFilterOptions();
                 this.applyFilters();
-                this.highlightPendingGrade();
             } catch (e) {
                 console.error('Errore caricamento voti:', e);
             } finally {
                 this.loading = false;
+                // attendo il tick di Alpine: solo allora la tabella (x-show="!loading")
+                // è visibile e scrollIntoView + glow funzionano
+                await this.$nextTick();
+                this.highlightPendingGrade();
             }
         },
 
-        // Scorrimento ed evidenziazione (1 secondo) del voto arrivato dalla Dashboard
+        // Scorrimento automatico alla tabella + glow del bordo riga (3s)
+        // nel colore del voto (verde ≥6, arancio 5-5.5, rosso <5)
         highlightPendingGrade() {
             const id = this.pendingGradeId;
             this.pendingGradeId = '';
             if (!id) return;
+            const grade = this.grades.find(g => String(g.id) === String(id));
+            if (!grade) return;
             const el = document.getElementById('grade-row-' + id);
             if (!el) return;
+            // stesso colore del badge del voto (classi .grade-badge-*);
+            // --cm-glow-glow = versione con alpha per l'alone esterno (visibile in tema chiaro e scuro)
+            const num = parseFloat(grade.value);
+            const glow = isNaN(num)
+                ? { solid: '#64748b', glow: 'rgba(100,116,139,0.55)' }
+                : num >= 6
+                ? { solid: '#22c55e', glow: 'rgba(34,197,94,0.55)' }
+                : num >= 5
+                ? { solid: '#f97316', glow: 'rgba(249,115,22,0.55)' }
+                : { solid: '#ef4444', glow: 'rgba(239,68,68,0.55)' };
+            el.style.setProperty('--cm-glow-color', glow.solid);
+            el.style.setProperty('--cm-glow-glow', glow.glow);
+            // scende automaticamente alla tabella, centrando la riga
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.add('cm-grade-flash');
-            setTimeout(() => el.classList.remove('cm-grade-flash'), 1000);
+            el.classList.add('cm-grade-glow');
+            setTimeout(() => el.classList.remove('cm-grade-glow'), 3000);
         },
 
         // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)
