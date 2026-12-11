@@ -3,7 +3,9 @@ $title = 'Materiali - ClasseMorta';
 $showHeader = true;
 ob_start();
 ?>
-
+<style>
+[x-cloak] { display: none !important; }
+</style>
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="materialiPage()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex items-center gap-3 mb-6">
@@ -66,12 +68,27 @@ ob_start();
                                                 <p class="text-sm font-medium text-slate-900 dark:text-white truncate" x-text="item.name || ('Materiale ' + item.id)"></p>
                                                 <p class="text-xs text-slate-500 dark:text-slate-400" x-text="meta(item)"></p>
                                             </div>
-                                            <a x-show="item.type !== 'link'"
-                                               :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
-                                               target="_blank" rel="noopener"
-                                               class="shrink-0 inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
-                                                <i class="fas fa-download"></i> Scarica
-                                            </a>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <button type="button" x-show="item.type !== 'link'"
+                                                        @click.prevent="preview(item)"
+                                                        :title="'Anteprima: ' + (item.name || item.id)"
+                                                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                                                    <i class="fas fa-eye"></i> Visualizza
+                                                </button>
+                                                <a x-show="item.type !== 'link'"
+                                                   :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                   target="_blank" rel="noopener"
+                                                   class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                                                    <i class="fas fa-download"></i> Scarica
+                                                </a>
+                                                <a x-show="item.type === 'link'"
+                                                   :href="item.url || CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                   target="_blank" rel="noopener"
+                                                   :title="item.url ? (item.name || 'Apri il collegamento') : 'Il collegamento non ha URL; scarica il file'"
+                                                   class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                                                    <i class="fas fa-external-link"></i> Apri collegamento
+                                                </a>
+                                            </div>
                                         </li>
                                     </template>
                                 </ul>
@@ -82,6 +99,59 @@ ob_start();
             </template>
         </div>
     </main>
+
+    <!-- Modal anteprima -->
+    <div x-show="preview.visible"
+         x-cloak
+         @keydown.escape.window="closePreview()"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style="background: rgba(0,0,0,.6)">
+        <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-lg w-full max-w-6xl overflow-hidden"
+             @click.outside="closePreview()">
+            <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(preview.item)">
+                    <i :class="'fas ' + itemIcon(preview.item)" class="text-lg"></i>
+                </div>
+                <p class="flex-1 min-w-0 text-sm font-medium text-slate-900 dark:text-white truncate"
+                   x-text="preview.item.name || ('Materiale ' + preview.item.id)"></p>
+                <button type="button" @click="closePreview()"
+                        class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
+                        aria-label="Chiudi anteprima">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 text-center">
+                <p x-show="preview.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento anteprima...</p>
+                <p x-show="!preview.loading && preview.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="preview.error"></p>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'pdf'">
+                    <iframe :src="preview.src" class="w-full" style="height:72vh" title="Anteprima PDF"></iframe>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'image'">
+                    <img :src="preview.src" :alt="preview.item.name || 'Anteprima'" class="mx-auto" style="max-height:72vh" />
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'video'">
+                    <video :src="preview.src" controls class="mx-auto" style="max-height:72vh"></video>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'audio'">
+                    <audio :src="preview.src" controls class="w-full" style="max-width:480px"></audio>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'text'">
+                    <pre class="text-left text-xs bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-800 rounded-lg p-4"
+                         style="max-height:72vh; overflow:auto; white-space:pre-wrap; word-break:break-word; font-family:monospace" x-text="preview.text"></pre>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'other'">
+                    <div class="py-6">
+                        <i :class="'fas ' + itemIcon(preview.item)" class="text-4xl text-neutral-600 dark:text-neutral-400"></i>
+                        <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Anteprima non disponibile per questo tipo di file.</p>
+                        <a :href="CM_BASE + '/api/classeviva/didactics/' + preview.item.id + '/download'" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-2 mt-4 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                            <i class="fas fa-download"></i> Scarica invece
+                        </a>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script nonce="<?= $nonce ?>">
@@ -90,6 +160,8 @@ function materialiPage() {
         teachers: [],
         loading: true,
         error: '',
+        preview: { visible: false, loading: false, error: '', item: null, kind: 'other', src: '', text: '', url: '' },
+        previewTimers: [],
         async init() {
             await this.load();
         },
@@ -135,6 +207,46 @@ function materialiPage() {
             };
             return map[ext] || 'fa-file';
         },
+        previewKind(item) {
+            const ext = this.getExt(item.name);
+            if (ext === 'pdf') return 'pdf';
+            if (['png','jpg','jpeg','gif','webp','svg','bmp'].includes(ext)) return 'image';
+            if (['mp4','mov','webm','avi'].includes(ext)) return 'video';
+            if (['mp3','wav','ogg','m4a','flac'].includes(ext)) return 'audio';
+            if (['txt','md','html','css','js','csv','log'].includes(ext)) return 'text';
+            return 'other';
+        },
+        async preview(item) {
+            this.closePreview();
+            const kind = this.previewKind(item);
+            this.preview = {
+                visible: true, loading: kind !== 'other', error: '', item, kind,
+                src: '', text: '', url: ''
+            };
+            if (kind === 'other') return;
+            try {
+                const response = await fetch(CM_BASE + '/api/classeviva/didactics/' + item.id + '/download', { credentials: 'include' });
+                if (!response.ok) throw new Error('Anteprima non disponibile');
+                const blob = await response.blob();
+                this.preview.src = URL.createObjectURL(blob);
+                this.previewTimers.push(setTimeout(() => URL.revokeObjectURL(this.preview.src), 10 * 60 * 1000));
+                if (kind === 'text') {
+                    this.preview.text = await blob.text();
+                }
+            } catch (e) {
+                this.preview.error = 'Impossibile caricare l\'anteprima. Prova a scaricare il file.';
+                console.error('Errore anteprima:', e);
+            } finally {
+                this.preview.loading = false;
+            }
+        },
+        closePreview() {
+            if (!this.preview.visible) return;
+            this.previewTimers.forEach(clearTimeout);
+            this.previewTimers = [];
+            if (this.preview.src) URL.revokeObjectURL(this.preview.src);
+            this.preview = { visible: false, loading: false, error: '', item: null, kind: 'other', src: '', text: '', url: '' };
+        },
         badgeCls(item) {
             const neutral = 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400';
             if (item.type === 'link') return neutral;
@@ -146,7 +258,7 @@ function materialiPage() {
             return neutral;
         },
         meta(item) {
-            if (item.type === 'link') return 'Collegamento';
+            if (item.type === 'link') return item.url ? 'Collegamento' : 'Collegamento (senza URL)';
             const label = this.getExt(item.name) || 'File';
             if (item.share_dt) return label.toUpperCase() + ' • Condiviso: ' + this.formatDate(item.share_dt);
             return label.toUpperCase();
