@@ -258,6 +258,28 @@ function sniff_file_type(string $content): array
     if (str_starts_with($content, 'GIF8')) {
         return ['ext' => 'gif', 'mime' => 'image/gif'];
     }
+    // WebP: RIFF container + "WEBP"
+    if (str_starts_with($content, 'RIFF') && str_contains(substr($content, 0, 12), 'WEBP')) {
+        return ['ext' => 'webp', 'mime' => 'image/webp'];
+    }
+    // HEIC/HEIF: ftyp box
+    if (strlen($content) >= 12) {
+        $ftyp = substr($content, 4, 8);
+        if (str_contains($ftyp, 'heic') || str_contains($ftyp, 'heix') || str_contains($ftyp, 'mif1') || str_contains($ftyp, 'msf1')) {
+            return ['ext' => 'heic', 'mime' => 'image/heic'];
+        }
+        if (str_contains($ftyp, 'avif')) {
+            return ['ext' => 'avif', 'mime' => 'image/avif'];
+        }
+    }
+    // BMP: BM
+    if (str_starts_with($content, 'BM')) {
+        return ['ext' => 'bmp', 'mime' => 'image/bmp'];
+    }
+    // TIFF: II (little-endian) or MM (big-endian) + magic 0x002A
+    if (str_starts_with($content, "II\x2A\x00") || str_starts_with($content, "MM\x00\x2A")) {
+        return ['ext' => 'tiff', 'mime' => 'image/tiff'];
+    }
     // Office legacy (OLE2): i nomi dei stream appaiono in chiaro nel file.
     if (str_starts_with($content, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")) {
         if (str_contains($content, 'PowerPoint')) {
@@ -286,6 +308,8 @@ function sniff_file_type(string $content): array
         }
         return ['ext' => 'zip', 'mime' => 'application/zip'];
     }
+    // Audio/video: semplici controlli estensione per i formati non sniffabili facilmente
+    // (servono parser container completi, qui ritorna bin come fallback)
     return $bin;
 }
 

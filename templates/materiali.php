@@ -202,19 +202,22 @@ function materialiPage() {
                 xls: 'fa-file-excel', xlsx: 'fa-file-excel',
                 ppt: 'fa-file-powerpoint', pptx: 'fa-file-powerpoint',
                 png: 'fa-file-image', jpg: 'fa-file-image', jpeg: 'fa-file-image', gif: 'fa-file-image', webp: 'fa-file-image', svg: 'fa-file-image',
-                mp4: 'fa-file-video', mov: 'fa-file-video', avi: 'fa-file-video', webm: 'fa-file-video',
-                mp3: 'fa-file-audio', wav: 'fa-file-audio', ogg: 'fa-file-audio', m4a: 'fa-file-audio', flac: 'fa-file-audio',
-                zip: 'fa-file-zipper', rar: 'fa-file-zipper', '7z': 'fa-file-zipper', tar: 'fa-file-zipper', gz: 'fa-file-zipper'
+                heic: 'fa-file-image', heif: 'fa-file-image', avif: 'fa-file-image', bmp: 'fa-file-image', tiff: 'fa-file-image', tif: 'fa-file-image',
+                mp4: 'fa-file-video', mov: 'fa-file-video', avi: 'fa-file-video', webm: 'fa-file-video', mkv: 'fa-file-video', m4v: 'fa-file-video',
+                mp3: 'fa-file-audio', wav: 'fa-file-audio', ogg: 'fa-file-audio', m4a: 'fa-file-audio', flac: 'fa-file-audio', aac: 'fa-file-audio',
+                zip: 'fa-file-zipper', rar: 'fa-file-zipper', '7z': 'fa-file-zipper', tar: 'fa-file-zipper', gz: 'fa-file-zipper',
+                txt: 'fa-file-lines', md: 'fa-file-lines', csv: 'fa-file-lines', log: 'fa-file-lines',
+                html: 'fa-file-code', css: 'fa-file-code', js: 'fa-file-code', json: 'fa-file-code', xml: 'fa-file-code'
             };
             return map[ext] || 'fa-file';
         },
         previewKind(item) {
             const ext = this.getExt(item.name);
             if (ext === 'pdf') return 'pdf';
-            if (['png','jpg','jpeg','gif','webp','svg','bmp'].includes(ext)) return 'image';
-            if (['mp4','mov','webm','avi'].includes(ext)) return 'video';
-            if (['mp3','wav','ogg','m4a','flac'].includes(ext)) return 'audio';
-            if (['txt','md','html','css','js','csv','log'].includes(ext)) return 'text';
+            if (['png','jpg','jpeg','gif','webp','svg','bmp','heic','heif','avif','tiff','tif'].includes(ext)) return 'image';
+            if (['mp4','mov','webm','avi','mkv','m4v'].includes(ext)) return 'video';
+            if (['mp3','wav','ogg','m4a','flac','aac'].includes(ext)) return 'audio';
+            if (['txt','md','html','css','js','csv','log','json','xml'].includes(ext)) return 'text';
             return 'other';
         },
         async preview(item) {
@@ -257,6 +260,10 @@ function materialiPage() {
             if (ext === 'doc' || ext === 'docx') return 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400';
             if (ext === 'xls' || ext === 'xlsx') return 'bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-400';
             if (ext === 'ppt' || ext === 'pptx') return 'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400';
+            if (['png','jpg','jpeg','gif','webp','svg','bmp','heic','heif','avif','tiff','tif'].includes(ext)) return 'bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-400';
+            if (['mp4','mov','webm','avi','mkv','m4v'].includes(ext)) return 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400';
+            if (['mp3','wav','ogg','m4a','flac','aac'].includes(ext)) return 'bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-400';
+            if (['txt','md','html','css','js','csv','log','json','xml'].includes(ext)) return 'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-400';
             return neutral;
         },
         meta(item) {
