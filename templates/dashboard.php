@@ -21,9 +21,11 @@ ob_start();
             .grade-badge-red { background-image: linear-gradient(to right, #ef4444, #dc2626); }
             .grade-badge-orange { background-image: linear-gradient(to right, #f97316, #ea580c); }
             .grade-badge-green { background-image: linear-gradient(to right, #22c55e, #16a34a); }
+            .grade-badge-blue { background-image: linear-gradient(to right, #3b82f6, #2563eb); }
             .dark .grade-badge-red { background-image: linear-gradient(to right, #dc2626, #b91c1c); }
             .dark .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
             .dark .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
+            .dark .grade-badge-blue { background-image: linear-gradient(to right, #2563eb, #1e40af); }
         </style>
         <!-- Welcome Banner -->
         <div class="mb-6 rounded-2xl overflow-hidden relative hidden">
@@ -52,49 +54,49 @@ ob_start();
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
 
                     <!-- Compiti in scandeza -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                    <a href="<?= e(url('/dashboard#compiti-in-scadenza')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Compiti in scadenza</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.pending_homework"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.pending_homework"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Eventi in agenda -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                    <a href="<?= e(url('/agenda')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Eventi in agenda</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.agenda_count"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.agenda_count"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Circolari Nuove -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                        <div class="flex items-center justify-between">
-                            <div>
+                    <a href="<?= e(url('/bacheca')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
-                                <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="stats.unread_notices"></p>
+                                <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.unread_notices"></p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Orologio analogico -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col items-center justify-center">
@@ -125,7 +127,7 @@ ob_start();
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ultimi Voti</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Gli ultimi 5, dal più recente</p>
                         </div>
-                        <a href="<?= e(url('/voti')) ?>" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
+                        <a href="<?= e(url('/voti')) ?>" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800">Vedi tutti <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 7l5 5-5 5" /></svg></a>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                         <svg class="animate-spin h-6 w-6 mx-auto text-primary-600" viewBox="0 0 24 24">
@@ -138,7 +140,14 @@ ob_start();
                     </div>
                     <div x-show="!loading && grades.length > 0" class="cm-strip flex w-full gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 py-6">
                         <template x-for="grade in grades" :key="grade.id">
-                            <article class="snap-start shrink-0 w-[180px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4">
+                            <article
+                                class="snap-start shrink-0 w-[180px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:opacity-80"
+                                :title="'Vedi i voti di ' + (grade.subject || '')"
+                                @click="openGrade(grade)"
+                                role="button"
+                                tabindex="0"
+                                @keydown.enter.prevent="openGrade(grade)"
+                            >
                                 <div class="flex items-start justify-between gap-2">
                                     <span :class="gradeBadgeClass(grade.value)" x-text="grade.value"></span>
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500" x-text="formatShortDate(grade.date)"></span>
@@ -153,7 +162,7 @@ ob_start();
                 </div>
 
                 <!-- Compiti in scadenza: da oggi in poi, a scorrimento -->
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                <div id="compiti-in-scadenza" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
@@ -171,14 +180,21 @@ ob_start();
                     </div>
                     <div x-show="!loading && homework.length > 0" class="cm-strip flex w-full gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 py-6">
                         <template x-for="task in homework" :key="task.id">
-                            <article class="snap-start shrink-0 w-[200px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4">
+                            <article
+                                class="snap-start shrink-0 w-[200px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:opacity-80"
+                                :title="'Apri il compito in Agenda'"
+                                @click="openTask(task)"
+                                role="button"
+                                tabindex="0"
+                                @keydown.enter.prevent="openTask(task)"
+                            >
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" :class="dueBadgeClass(task.due_date)" x-text="dueLabel(task.due_date)"></span>
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500 truncate" x-text="shortText(task.subject || '', 14)"></span>
                                 </div>
                                 <div class="min-w-0">
                                     <p class="truncate text-[13px] font-semibold text-slate-900 dark:text-white" x-text="shortText(task.title || 'Compito', 36)"></p>
-                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400" x-text="formatShortDate(task.due_date)"></p>
+                                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-400" x-text="formatShortDate(task.due_date)"></p>
                                 </div>
                             </article>
                         </template>
@@ -340,6 +356,40 @@ ob_start();
 
 <script nonce="<?= $nonce ?>">
 function dashboard() {
+    // Voti in lettere → valore numerico di riferimento, usato per i colori
+    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    const GRADE_CODE_VALUES = {
+        'o':  10,   // Ottimo (9–10)
+        'ds': 8.5,  // Distinto (8–9)
+        'b':  7.5,  // Buono (7–8)
+        'dc': 6.5,  // Discreto (6.5–7)
+        's':  6,    // Sufficiente (6)
+        'i':  4.5,  // Insufficiente (4–5)
+        'np': 3     // Non preparato (2–4, insufficienza grave)
+    };
+
+    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
+    // valutazione qualitativa, non un punteggio da media.
+    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
+
+    const gradeNumber = value => {
+        const num = parseFloat(value);
+        if (!isNaN(num)) return num;
+        const code = String(value || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
+            ? GRADE_CODE_VALUES[code] : NaN;
+    };
+
+    const gradeBand = value => {
+        const code = String(value || '').trim().toLowerCase();
+        if (GRADE_BLUE_CODES.has(code)) return 'blue';
+        const num = gradeNumber(value);
+        if (isNaN(num)) return null;
+        if (num >= 6) return 'green';
+        if (num >= 5) return 'orange';
+        return 'red';
+    };
+
     return {
         username: '',
         stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0 },
@@ -451,6 +501,23 @@ function dashboard() {
             }
         },
 
+        openGrade(grade) {
+            const params = new URLSearchParams();
+            if (grade.id) params.set('grade', String(grade.id));
+            if (grade.subject) params.set('subject', grade.subject);
+            window.location.href = CM_BASE + '/voti?' + params.toString();
+        },
+
+        // Compito in scadenza → Agenda: apre il mese della scadenza e la
+        // modale del compito (agenda.php legge ?task=<id>&due=<data>)
+        openTask(task) {
+            const params = new URLSearchParams();
+            if (task.id) params.set('task', String(task.id));
+            const due = String(task.due_date || '').slice(0, 10);
+            if (due) params.set('due', due);
+            window.location.href = CM_BASE + '/agenda?' + params.toString();
+        },
+
         todayString() {
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
@@ -463,11 +530,13 @@ function dashboard() {
         },
 
         gradeBadgeClass(value) {
-            const num = parseFloat(value);
-            if (isNaN(num)) return 'grade-badge bg-neutral-200 text-slate-700';
-            if (num >= 6) return 'grade-badge grade-badge-green';
-            if (num >= 5) return 'grade-badge grade-badge-orange';
-            return 'grade-badge grade-badge-red';
+            switch (gradeBand(value)) {
+                case 'blue':   return 'grade-badge grade-badge-blue';
+                case 'green':  return 'grade-badge grade-badge-green';
+                case 'orange': return 'grade-badge grade-badge-orange';
+                case 'red':    return 'grade-badge grade-badge-red';
+                default:       return 'grade-badge bg-neutral-200 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
+            }
         },
 
         formatShortDate(value) {
@@ -488,9 +557,10 @@ function dashboard() {
         dueBadgeClass(value) {
             const days = this.daysUntil(value);
             if (days === null) return 'bg-neutral-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300';
-            if (days <= 0) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
-            if (days <= 2) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
-            return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+            // Rosso: scade tra < 4 giorni; Ambra: < 10 giorni; Verde: 10+ giorni
+            if (days < 4) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
+            if (days < 10) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
+            return 'bg-green-600 text-white dark:bg-green-900/30 dark:text-green-300';
         },
 
         dueLabel(value) {

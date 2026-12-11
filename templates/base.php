@@ -37,14 +37,25 @@ $account = $account ?? '';
         .cm-header-wrap { max-width: 80rem; transition: width .35s ease, max-width .35s ease, padding .35s ease; }
         .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
         /* A riposo (fluttua) la pilla si stringe al contenuto (fit-content) con un
-           poco di respiro (padding 0.75rem); allo scroll torna a piena larghezza
-           con padding 1.5rem. */
+           poco di respiro; allo scroll torna a piena larghezza con padding 1.5rem.
+           Sinistra un filo più ampia: a destra il bottone utente ha già il suo p-2. */
         .cm-header:not(.is-scrolled) .cm-header-wrap { width: fit-content; }
-        .cm-header:not(.is-scrolled) .cm-header-card { padding-inline: 0.75rem; }
-        /* A riposo la pilla è stretta: +5px tra logo e prima voce nav (Agenda) */
-        .cm-header:not(.is-scrolled) .cm-header-card nav { margin-left: 5px; }
+        .cm-header:not(.is-scrolled) .cm-header-card { padding-left: 1.25rem; padding-right: 0.75rem; }
         .cm-header.is-scrolled .cm-header-wrap { width: 100%; max-width: 100%; padding-inline: 0; }
         .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
+        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
+        .cm-nav { gap: 1rem; margin-inline: 1rem; }
+        .cm-nav i { margin-right: .4rem; }
+        @media (min-width: 1024px) {
+            .cm-nav { gap: 1.25rem; margin-inline: 1.25rem; }
+            .cm-nav a { white-space: nowrap; }
+        }
+        @media (min-width: 1280px) {
+            .cm-nav { gap: 1.75rem; margin-inline: 2rem; }
+        }
+        /* Logo: un filo più grande e con la scritta allineata al testo della nav
+           (l'arco sopra "MORTA" occupa la metà alta dell'immagine). */
+        .cm-logo { height: 2.25rem; width: auto; transform: translateY(-6px); }
     </style>
     <?= $head ?>
 </head>
@@ -55,23 +66,21 @@ $account = $account ?? '';
     <header class="cm-header sticky mt-4 z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
             <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
-                <div class="flex items-center gap-3">
-                    <div class="relative">
-                        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
-                            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" style="transform: translateY(-3px)" />
-                            <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" style="transform: translateY(-3px)" />
-                        </a>
-                    </div>
+                <div class="flex items-center shrink-0">
+                    <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
+                        <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="cm-logo dark:hidden" />
+                        <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="cm-logo hidden dark:block" />
+                    </a>
                 </div>
-                <nav class="flex items-center gap-4">
-                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
-                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock mr-1"></i>Orario</a>
-                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
-                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
-                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file mr-1"></i>Materiali</a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
+                <nav class="cm-nav flex items-center">
+                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt"></i>Agenda</a>
+                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock"></i>Orario</a>
+                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star"></i>Valutazioni</a>
+                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book"></i>Lezioni</a>
+                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file"></i>Materiali</a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments"></i>Bacheca</a>
                 </nav>
-                <div class="flex items-center gap-4">
+                <div class="cm-header-actions flex items-center gap-4">
                     <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">

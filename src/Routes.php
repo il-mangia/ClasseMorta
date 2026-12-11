@@ -17,7 +17,7 @@ final class Routes
         'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre',
     ];
 
-    public const ABSENCE_TYPES = ['A' => 'Assenza', 'R' => 'Ritardo', 'U' => 'Uscita anticipata'];
+    public const ABSENCE_TYPES = ['A' => 'Assenza', 'R' => 'Ritardo', 'Rb' => 'Ritardo breve', 'U' => 'Uscita anticipata'];
 
     private const ABSENCE_DETAILS_NOTICE_VERSION = '2';
     private const ABSENCE_DETAILS_MINIMUM_AGE = 14;
@@ -1055,8 +1055,9 @@ final class Routes
     private static function absence_kind(array $absence): string
     {
         $type = strtoupper(trim((string) ($absence['type'] ?? '')));
-        if (in_array($type, ['R', 'U', 'A'], true)) {
-            return $type;
+        if (in_array($type, ['RB', 'R', 'U', 'A'], true)) {
+            // Il ritardo breve (Rb → RB) conta come ritardo (R) per il calendario dell'Agenda.
+            return $type === 'RB' ? 'R' : $type;
         }
         $description = cm_lowercase((string) ($absence['description'] ?? ''));
         if (str_contains($description, 'ritardo')) {

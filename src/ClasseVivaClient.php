@@ -512,8 +512,10 @@ class ClasseVivaClient
     public static function formatAbsence(array $absence): array
     {
         $code = strtoupper((string) ($absence['evtCode'] ?? ''));
+        $title = cm_lowercase((string) ($absence['evtText'] ?? $absence['evtDesc'] ?? ''));
         if (str_starts_with($code, 'ABR')) {
-            $kind = 'R';
+            // "Ritardo breve": il codice è lo stesso del ritardo (ABR*), lo distingue il titolo.
+            $kind = str_contains($title, 'breve') ? 'Rb' : 'R';
         } elseif (str_starts_with($code, 'ABU')) {
             $kind = 'U';
         } elseif (str_starts_with($code, 'ABA')) {

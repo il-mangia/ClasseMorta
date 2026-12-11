@@ -7,12 +7,19 @@ ob_start();
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Bottone torna indietro -->
+        <div class="mb-6 flex items-center gap-2">
+            <a href="/" class="inline-flex items-center gap-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Torna indietro
+            </a>
+        </div>
         <!-- Page Header -->
-        <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
-            </div>
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
         </div>
 
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
@@ -144,7 +151,7 @@ ob_start();
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Servono: ' + subject.gradeToTake + ' per recuperare'"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Per recuperare ti serve almeno un ' + subject.gradeToTake"></p>
                                 </div>
                             </div>
                         </template>
@@ -162,6 +169,32 @@ ob_start();
 
         <!-- Voti Table -->
         <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden mt-6">
+            <!-- Toolbar Legenda: pulsante a destra, pannello richiudibile che si apre sopra la tabella -->
+            <div x-show="!loading" x-cloak class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-neutral-200 dark:border-neutral-800">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Voti</p>
+                <button @click="legendOpen = !legendOpen"
+                        class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+                        :aria-expanded="legendOpen">
+                    <span x-text="legendOpen ? 'Chiudi' : 'Apri'"></span>
+                    Legenda
+                    <svg class="legend-chevron" :class="legendOpen ? 'is-open' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Pannello legenda: righe a 3 colonne (Sigla / Significato / Valore) -->
+            <div x-show="legendOpen" x-cloak class="bg-neutral-50 dark:bg-neutral-800/50 px-4 sm:px-6 py-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <template x-for="entry in gradeLegend" :key="entry.code">
+                        <div class="flex items-center gap-3">
+                            <span :class="getGradeColorClass(entry.code)" x-text="entry.code" class="shrink-0"></span>
+                            <span class="text-xs text-slate-700 dark:text-slate-300" x-text="entry.label"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
             <div x-show="loading" class="p-8 text-center">
                 <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
@@ -193,7 +226,7 @@ ob_start();
                     </thead>
                     <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                         <template x-for="grade in filteredGrades" :key="grade.id">
-                            <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
+                            <tr :id="'grade-row-' + grade.id" class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
                                 <td class="px-2 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
@@ -254,9 +287,21 @@ ob_start();
     .grade-badge-red    { background-image:linear-gradient(to right,#ef4444,#dc2626); }   /* < 5 */
     .grade-badge-orange { background-image:linear-gradient(to right,#f97316,#ea580c); }   /* 5 - 5.5 */
     .grade-badge-green  { background-image:linear-gradient(to right,#22c55e,#16a34a); }   /* >= 6 */
+    .grade-badge-blue   { background-image:linear-gradient(to right,#3b82f6,#2563eb); }   /* non a voto: - + g nc es cp */
     .dark .grade-badge-red    { background-image:linear-gradient(to right,#dc2626,#b91c1c); }
     .dark .grade-badge-orange { background-image:linear-gradient(to right,#ea580c,#c2410c); }
     .dark .grade-badge-green  { background-image:linear-gradient(to right,#16a34a,#15803d); }
+    .dark .grade-badge-blue   { background-image:linear-gradient(to right,#2563eb,#1e40af); }
+
+    /* Chevron del pulsante "Legenda": la rotazione è via CSS nativo perché
+       rotate-180 / transition-transform non esistono nel CSS Tailwind compilato */
+    .legend-chevron {
+        width: 1rem;
+        height: 1rem;
+        color: currentColor;
+        transition: transform 0.2s ease;
+    }
+    .legend-chevron.is-open { transform: rotate(180deg); }
     .grade-value-red    { color:#dc2626; }
     .grade-value-orange { color:#ea580c; }
     .grade-value-green  { color:#16a34a; }
@@ -272,10 +317,103 @@ ob_start();
     .tomb-egg[x-show] { opacity: 1; }
     [x-cloak] { display: none !important; }
 
+    /* Glow di evidenziazione del voto arrivato dalla Dashboard:
+       l'alone colorato avvolge il bordo ESTERNO dell'intera riga per 3s
+       (verde ≥6 / arancio 5-5.5 / rosso <5), senza linee interne.
+       NB: box-shadow non viene renderizzato su <tr> (display: table-row),
+       quindi l'alone vive su un overlay a grandezza di riga creato dal JS
+       (#cm-grade-glow-overlay, position: fixed) e riposizionato allo scroll:
+       così l'ombra spande attorno all'intera riga come un unico bordo.
+       --cm-glow-glow (colore con alpha) è impostato dal JS sull'overlay. */
+    #cm-grade-glow-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        z-index: 9999;
+        pointer-events: none;
+        border-radius: 4px;
+        opacity: 0;
+    }
+    #cm-grade-glow-overlay.cm-grade-glow-overlay {
+        opacity: 1;
+        animation: cm-glow-overlay 3s ease-out;
+    }
+    @keyframes cm-glow-overlay {
+        0%, 30% {
+            box-shadow:
+                0 0 18px 2px var(--cm-glow-glow),
+                0 0 8px 1px var(--cm-glow-glow);
+        }
+        100% {
+            box-shadow:
+                0 0 18px 2px transparent,
+                0 0 8px 1px transparent;
+        }
+    }
+    
     </style>
 
 <script nonce="<?= $nonce ?>">
 function votiPage() {
+    // Voti in lettere → valore numerico di riferimento, usato per i colori
+    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    const GRADE_CODE_VALUES = {
+        'o':  10,   // Ottimo (9–10)
+        'ds': 8.5,  // Distinto (8–9)
+        'b':  7.5,  // Buono (7–8)
+        'dc': 6.5,  // Discreto (6.5–7)
+        's':  6,    // Sufficiente (6)
+        'i':  4.5,  // Insufficiente (4–5)
+        'np': 3     // Non preparato (2–4, insufficienza grave)
+    };
+
+    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
+    // valutazione qualitativa, non un punteggio da media.
+    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
+
+    // Legenda dei codici voto mostrata dal pannello "Legenda":
+    // { code, label } → "Sigla (Significato valore)".
+    // L'ordine raggruppa i codici a voto (dal più alto) → insufficienti → senza voto.
+    const GRADE_LEGEND = [
+        { code: 'o',  label: 'Ottimo (9-10)' },
+        { code: 'ds', label: 'Distinto (8-9)' },
+        { code: 'b',  label: 'Buono (7-8)' },
+        { code: 'dc', label: 'Discreto (6,5-7)' },
+        { code: 's',  label: 'Sufficiente (6)' },
+        { code: 'i',  label: 'Insufficiente (4-5)' },
+        { code: 'np', label: 'Non preparato (2-4)' },
+        { code: '+',  label: 'Più (nessun voto)' },
+        { code: '-',  label: 'Meno (nessun voto)' },
+        { code: 'g',  label: 'Giustifica (nessun voto)' },
+        { code: 'nc', label: 'Non classificato (nessun voto)' },
+        { code: 'es', label: 'Esonerato (nessun voto)' }
+    ];
+
+    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
+    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    const gradeNumber = value => {
+        const num = parseFloat(value);
+        if (!isNaN(num)) return num;
+        const code = String(value || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
+            ? GRADE_CODE_VALUES[code]
+            : NaN;
+    };
+
+    // Fascia colore del voto: 'blue' (non a voto), 'green'/'orange'/'red'
+    // (dal valore numerico o dall'equivalente del codice), null (neutro).
+    const gradeBand = value => {
+        const code = String(value || '').trim().toLowerCase();
+        if (GRADE_BLUE_CODES.has(code)) return 'blue';
+        const num = gradeNumber(value);
+        if (isNaN(num)) return null;
+        if (num >= 6) return 'green';
+        if (num >= 5) return 'orange';
+        return 'red';
+    };
+
     return {
         username: '',
         grades: [],
@@ -294,8 +432,15 @@ function votiPage() {
         filterMonths: [],
         filterPeriods: [],
         descriptionExpanded: null,
+        pendingGradeId: '',
+        legendOpen: false,
+        gradeLegend: GRADE_LEGEND,
 
         async init() {
+            // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
+            const params = new URLSearchParams(window.location.search);
+            this.pendingGradeId = params.get('grade') || '';
+            if (params.get('subject')) this.filters.subject = params.get('subject');
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
@@ -316,7 +461,66 @@ function votiPage() {
                 console.error('Errore caricamento voti:', e);
             } finally {
                 this.loading = false;
+                // attendo il tick di Alpine: solo allora la tabella (x-show="!loading")
+                // è visibile e scrollIntoView + glow funzionano
+                await this.$nextTick();
+                this.highlightPendingGrade();
             }
+        },
+
+        // Scorrimento automatico alla tabella + glow del bordo ESTERNO
+        // dell'intera riga (3s) nel colore del voto (verde ≥6, arancio 5-5.5,
+        // rosso <5). L'alone vive su un overlay a grandezza di riga creato qui,
+        // posizionato in coordinate di documento e riposizionato allo scroll.
+        highlightPendingGrade() {
+            const id = this.pendingGradeId;
+            this.pendingGradeId = '';
+            if (!id) return;
+            const grade = this.grades.find(g => String(g.id) === String(id));
+            if (!grade) return;
+            const el = document.getElementById('grade-row-' + id);
+            if (!el) return;
+            // stesso colore del badge del voto (classi .grade-badge-*);
+            // --cm-glow-glow = versione con alpha per l'alone esterno
+            const band = gradeBand(grade.value);
+            const glowColor = band === 'green'
+                ? 'rgba(34,197,94,0.55)'
+                : band === 'orange'
+                ? 'rgba(249,115,22,0.55)'
+                : band === 'blue'
+                ? 'rgba(59,130,246,0.55)'
+                : band === 'red'
+                ? 'rgba(239,68,68,0.55)'
+                : 'rgba(100,116,139,0.55)'; // neutro (valore sconosciuto)
+            // overlay a grandezza di riga (position: fixed, segue lo scroll)
+            let overlay = document.getElementById('cm-grade-glow-overlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'cm-grade-glow-overlay';
+                document.body.appendChild(overlay);
+            }
+            const positionOverlay = () => {
+                const r = el.getBoundingClientRect();
+                overlay.style.width = r.width + 'px';
+                overlay.style.height = r.height + 'px';
+                overlay.style.left = r.left + 'px';
+                overlay.style.top = r.top + 'px';
+                overlay.style.setProperty('--cm-glow-glow', glowColor);
+            };
+            positionOverlay();
+            const stopFollowing = () => {
+                window.removeEventListener('scroll', positionOverlay);
+                window.removeEventListener('resize', positionOverlay);
+            };
+            window.addEventListener('scroll', positionOverlay, { passive: true });
+            window.addEventListener('resize', positionOverlay, { passive: true });
+            // scende automaticamente alla tabella, centrando la riga
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            overlay.classList.add('cm-grade-glow-overlay');
+            setTimeout(() => {
+                overlay.classList.remove('cm-grade-glow-overlay');
+                stopFollowing();
+            }, 3000);
         },
 
         // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)
@@ -540,14 +744,14 @@ function votiPage() {
         },
 
         getGradeColorClass(value) {
-            const num = parseFloat(value);
-            if (isNaN(num)) return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
-
-            // Color scheme: <5 = red, 5.0-5.5 = orange, >=6 = green
-            // CSS uses .dark parent selector, so no -dark suffix needed
-            if (num >= 6) return 'grade-badge grade-badge-green';
-            if (num >= 5) return 'grade-badge grade-badge-orange';
-            return 'grade-badge grade-badge-red';
+            // Classi badge sono CSS native (non Tailwind), valgono in entrambi i temi
+            switch (gradeBand(value)) {
+                case 'blue':   return 'grade-badge grade-badge-blue';
+                case 'green':  return 'grade-badge grade-badge-green';
+                case 'orange': return 'grade-badge grade-badge-orange';
+                case 'red':    return 'grade-badge grade-badge-red';
+                default:       return 'bg-neutral-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300';
+            }
         },
 
         getRecoveryRowStyle() {
@@ -572,7 +776,7 @@ function votiPage() {
         },
 
         isFailing(value) {
-            const num = parseFloat(value);
+            const num = gradeNumber(value);
             // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
             return !isNaN(num) && num <= 5;
         },
