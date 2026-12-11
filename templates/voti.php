@@ -193,7 +193,7 @@ ob_start();
                     </thead>
                     <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                         <template x-for="grade in filteredGrades" :key="grade.id">
-                            <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
+                            <tr :id="'grade-row-' + grade.id" class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white" x-text="formatDate(grade.date)"></td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-900 dark:text-white" x-text="grade.subject"></td>
                                 <td class="px-2 py-4 text-sm text-slate-500 dark:text-slate-400" x-text="grade.type || '—'"></td>
@@ -272,6 +272,15 @@ ob_start();
     .tomb-egg[x-show] { opacity: 1; }
     [x-cloak] { display: none !important; }
 
+    /* Flash di evidenziazione del voto arrivato dalla Dashboard (1 secondo) */
+    @keyframes cm-grade-row-flash {
+        0%, 100% { background-color: transparent; }
+        20%, 50% { background-color: rgba(220, 38, 38, 0.18); }
+    }
+    tr.cm-grade-flash {
+        animation: cm-grade-row-flash 1s ease;
+    }
+
     </style>
 
 <script nonce="<?= $nonce ?>">
@@ -294,8 +303,13 @@ function votiPage() {
         filterMonths: [],
         filterPeriods: [],
         descriptionExpanded: null,
+        pendingGradeId: '',
 
         async init() {
+            // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
+            const params = new URLSearchParams(window.location.search);
+            this.pendingGradeId = params.get('grade') || '';
+            if (params.get('subject')) this.filters.subject = params.get('subject');
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
@@ -312,11 +326,24 @@ function votiPage() {
                 this.buildTrends();
                 this.buildFilterOptions();
                 this.applyFilters();
+                this.highlightPendingGrade();
             } catch (e) {
                 console.error('Errore caricamento voti:', e);
             } finally {
                 this.loading = false;
             }
+        },
+
+        // Scorrimento ed evidenziazione (1 secondo) del voto arrivato dalla Dashboard
+        highlightPendingGrade() {
+            const id = this.pendingGradeId;
+            this.pendingGradeId = '';
+            if (!id) return;
+            const el = document.getElementById('grade-row-' + id);
+            if (!el) return;
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('cm-grade-flash');
+            setTimeout(() => el.classList.remove('cm-grade-flash'), 1000);
         },
 
         // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)

@@ -138,7 +138,14 @@ ob_start();
                     </div>
                     <div x-show="!loading && grades.length > 0" class="cm-strip flex w-full gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 py-6">
                         <template x-for="grade in grades" :key="grade.id">
-                            <article class="snap-start shrink-0 w-[180px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4">
+                            <article
+                                class="snap-start shrink-0 w-[180px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:opacity-80"
+                                :title="'Vedi i voti di ' + (grade.subject || '')"
+                                @click="openGrade(grade)"
+                                role="button"
+                                tabindex="0"
+                                @keydown.enter.prevent="openGrade(grade)"
+                            >
                                 <div class="flex items-start justify-between gap-2">
                                     <span :class="gradeBadgeClass(grade.value)" x-text="grade.value"></span>
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500" x-text="formatShortDate(grade.date)"></span>
@@ -449,6 +456,13 @@ function dashboard() {
             } catch (e) {
                 console.error('Errore caricamento riepiloghi:', e);
             }
+        },
+
+        openGrade(grade) {
+            const params = new URLSearchParams();
+            if (grade.id) params.set('grade', String(grade.id));
+            if (grade.subject) params.set('subject', grade.subject);
+            window.location.href = CM_BASE + '/voti?' + params.toString();
         },
 
         todayString() {
