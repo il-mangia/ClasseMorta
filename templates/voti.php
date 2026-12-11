@@ -144,7 +144,7 @@ ob_start();
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Servono: ' + subject.gradeToTake + ' per recuperare'"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Per recuperare ti serve almeno un ' + subject.gradeToTake"></p>
                                 </div>
                             </div>
                         </template>
