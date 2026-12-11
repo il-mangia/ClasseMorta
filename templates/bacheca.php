@@ -116,6 +116,17 @@ ob_start();
     </div>
 </div>
 
+<!-- Avviso download circolare (dopo il modal: a pari z-index resta sopra) -->
+<div class="fixed bottom-0 right-0 z-50 p-4 pointer-events-none" role="status" aria-live="polite">
+    <div x-show="downloading" x-transition.opacity style="display: none" class="flex items-center gap-3 max-w-xs px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-lg">
+        <i class="fas fa-download text-green-600 dark:text-green-400" aria-hidden="true"></i>
+        <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-900 dark:text-white">Download avviato</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate" x-text="downloading"></p>
+        </div>
+    </div>
+</div>
+
 <script nonce="<?= $nonce ?>">
 function bacheca() {
     return {
@@ -129,6 +140,8 @@ function bacheca() {
         unread_list: [],
         total_list: [],
         pdfViewerTimers: [],
+        downloading: '',
+        downloadTimer: null,
         pdfViewer: {
             visible: false,
             loading: false,
@@ -163,7 +176,7 @@ function bacheca() {
 
         viewNotice(notice) {
             // Segna come letta immediatamente
-            this.markAsRead(notice.id, notice.evtCode || 'CF');
+            const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
             // Se non ha allegato, chiudi subito
             if (notice.has_attachment === false) {
@@ -190,8 +203,8 @@ function bacheca() {
                 evtCode: notice.evtCode || 'CF'
             };
 
-            // Carica il PDF
-            this.loadPDF(notice);
+            // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
+            read.then(() => this.loadPDF(notice));
         },
 
         async loadPDF(notice) {
@@ -233,8 +246,13 @@ function bacheca() {
             };
         },
 
-        downloadNotice(id, evtCode = 'CF') {
+        async downloadNotice(id, evtCode = 'CF') {
+            // ClasseViva nega l'allegato (404 "item must first be read") finché la circolare non è letta
+            await this.markAsRead(id, evtCode);
             window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+            this.downloading = this.total_list.find(n => n.id === id)?.title || 'Circolare';
+            clearTimeout(this.downloadTimer);
+            this.downloadTimer = setTimeout(() => { this.downloading = ''; }, 4000);
         },
 
         async markAsRead(id, evtCode = 'CF') {
