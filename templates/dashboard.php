@@ -52,7 +52,7 @@ ob_start();
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
 
                     <!-- Compiti in scandeza -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+                    <a href="<?= e(url('/dashboard#compiti-in-scadenza')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-70 transition cursor-pointer">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Compiti in scadenza</p>
@@ -64,10 +64,10 @@ ob_start();
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Eventi in agenda -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+                    <a href="<?= e(url('/agenda')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-70 transition cursor-pointer">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Eventi in agenda</p>
@@ -79,10 +79,10 @@ ob_start();
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Circolari Nuove -->
-                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+                    <a href="<?= e(url('/bacheca')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-70 transition cursor-pointer">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
@@ -94,7 +94,7 @@ ob_start();
                                 </svg>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Orologio analogico -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col items-center justify-center">
@@ -125,7 +125,7 @@ ob_start();
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ultimi Voti</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Gli ultimi 5, dal più recente</p>
                         </div>
-                        <a href="<?= e(url('/voti')) ?>" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
+                        <a href="<?= e(url('/voti')) ?>" class="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800">Vedi tutti <svg class="inline w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 7l5 5-5 5" /></svg></a>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                         <svg class="animate-spin h-6 w-6 mx-auto text-primary-600" viewBox="0 0 24 24">
@@ -153,7 +153,7 @@ ob_start();
                 </div>
 
                 <!-- Compiti in scadenza: da oggi in poi, a scorrimento -->
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                <div id="compiti-in-scadenza" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
