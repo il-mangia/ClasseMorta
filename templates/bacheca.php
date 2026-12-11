@@ -11,6 +11,35 @@ ob_start();
     </a>
 </div>
 <h1 class="text-2xl font-bold mb-6">Bacheca</h1>
+
+<!-- Filtri circolari -->
+<div class="mb-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Cerca (numero o titolo)</span>
+            <input type="search" x-model="filters.q" placeholder="es. 343" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Dal</span>
+            <input type="date" x-model="filters.from" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Al</span>
+            <input type="date" x-model="filters.to" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Stato</span>
+            <select x-model="filters.read" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <option value="">Tutte</option>
+                <option value="unread">Da leggere</option>
+                <option value="read">Già lette</option>
+            </select>
+        </label>
+    </div>
+    <button type="button" x-show="filters.q || filters.from || filters.to || filters.read" @click="filters = { q: '', from: '', to: '', read: '' }" class="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+        <i class="fas fa-xmark" aria-hidden="true"></i> Azzera filtri
+    </button>
+</div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Circolari non lette -->
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
@@ -27,7 +56,8 @@ ob_start();
         </div>
         <div class="px-6 py-4">
             <div class="space-y-3">
-                <template x-for="notice in unread_list" :key="notice.id">
+                <p x-show="!filtered(unread_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
+                <template x-for="notice in filtered(unread_list)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
@@ -61,7 +91,8 @@ ob_start();
         </div>
         <div class="px-6 py-4">
             <div class="space-y-3">
-                <template x-for="notice in total_list" :key="notice.id">
+                <p x-show="!filtered(total_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
+                <template x-for="notice in filtered(total_list)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
@@ -142,6 +173,7 @@ function bacheca() {
         pdfViewerTimers: [],
         downloading: '',
         downloadTimer: null,
+        filters: { q: '', from: '', to: '', read: '' },
         pdfViewer: {
             visible: false,
             loading: false,
@@ -155,6 +187,18 @@ function bacheca() {
         async init() {
             // Carica statistiche
             await this.loadStats();
+        },
+
+        // Date come 'YYYY-MM-DD' (API e <input type="date">): il confronto tra stringhe basta
+        filtered(list) {
+            const q = this.filters.q.trim().toLowerCase();
+            const { from, to, read } = this.filters;
+            return list.filter(n =>
+                (!q || (n.title || '').toLowerCase().includes(q))
+                && (!from || (n.date && n.date >= from))
+                && (!to || (n.date && n.date <= to))
+                && (!read || n.read === (read === 'read'))
+            );
         },
 
         formatDate(dateStr) {
