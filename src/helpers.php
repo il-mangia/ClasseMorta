@@ -300,9 +300,11 @@ function security_headers(?string $nonce = null, bool $isHtml = false): void
         header('Strict-Transport-Security: max-age=31536000');
     }
     if ($isHtml && $nonce !== null && $nonce !== '') {
+        // blob: serve all'anteprima inline di /materiali (fetch→Blob→objectURL).
         header(
             "Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
-            . "form-action 'self'; object-src 'none'; img-src 'self' data:; "
+            . "form-action 'self'; object-src 'none'; img-src 'self' data: blob:; "
+            . "frame-src 'blob:'; media-src 'self' blob:; "
             . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'"
         );
     }
