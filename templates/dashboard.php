@@ -192,7 +192,7 @@ ob_start();
                                 </div>
                                 <div class="min-w-0">
                                     <p class="truncate text-[13px] font-semibold text-slate-900 dark:text-white" x-text="shortText(task.title || 'Compito', 36)"></p>
-                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400" x-text="formatShortDate(task.due_date)"></p>
+                                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-400" x-text="formatShortDate(task.due_date)"></p>
                                 </div>
                             </article>
                         </template>
@@ -522,7 +522,7 @@ function dashboard() {
             // Rosso: scade tra < 4 giorni; Ambra: < 10 giorni; Verde: 10+ giorni
             if (days < 4) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
             if (days < 10) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
-            return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+            return 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300';
         },
 
         dueLabel(value) {
