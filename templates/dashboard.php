@@ -4,13 +4,7 @@ $showHeader = true;
 ob_start();
 ?>
 
-<div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative overflow-hidden" x-data="dashboard()">
-    <!-- Decorazioni di sfondo: restano dietro ai contenuti -->
-    <div class="absolute bottom-0 right-0 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-25 blur-[100px] pointer-events-none z-0"></div>
-    <div class="absolute top-0 left-0 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-25 blur-[100px] pointer-events-none z-0"></div>
-    <div class="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-red-500 opacity-10 blur-[50px] pointer-events-none z-0"></div>
-    <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-[0.06] dark:opacity-10 pointer-events-none z-0"></div>
-
+<div class="min-h-screen w-full relative overflow-hidden" x-data="dashboard()">
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <style>
             .cm-strip { scrollbar-width: thin; scrollbar-color: #f87171 transparent; }
@@ -21,9 +15,21 @@ ob_start();
             .grade-badge-red { background-image: linear-gradient(to right, #ef4444, #dc2626); }
             .grade-badge-orange { background-image: linear-gradient(to right, #f97316, #ea580c); }
             .grade-badge-green { background-image: linear-gradient(to right, #22c55e, #16a34a); }
-            .dark .grade-badge-red { background-image: linear-gradient(to right, #dc2626, #b91c1c); }
-            .dark .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
-            .dark .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
+            .grade-badge-neutral { background: #e5e5e5; color: #334155; }
+            /* Il dark mode qui è via media query (non classe .dark) */
+            @media (prefers-color-scheme: dark) {
+                .grade-badge-red { background-image: linear-gradient(to right, #dc2626, #b91c1c); }
+                .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
+                .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
+                .grade-badge-neutral { background: #404040; color: #e5e5e5; }
+            }
+            /* Ultimi Voti: card tutte uguali, snap allo scorrimento e sfumatura
+               ai bordi per far capire che la striscia scorre. */
+            .cm-grade-strip { scroll-snap-type: x mandatory; -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); }
+            .cm-grade-card { width: 200px; scroll-snap-align: start; scroll-margin-inline: 1.5rem; }
+            .cm-grade-card .cm-grade-date { font-size: 12px; font-variant-numeric: tabular-nums; }
+            .cm-grade-card .cm-grade-subject { font-size: 14px; line-height: 1.25rem; }
+            .cm-grade-card .cm-grade-desc { font-size: 12px; }
         </style>
         <!-- Welcome Banner -->
         <div class="mb-6 rounded-2xl overflow-hidden relative hidden">
@@ -125,7 +131,7 @@ ob_start();
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ultimi Voti</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Gli ultimi 5, dal più recente</p>
                         </div>
-                        <a href="<?= e(url('/voti')) ?>" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Vedi tutti</a>
+                        <a href="<?= e(url('/voti')) ?>" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">Vedi tutti <i class="fas fa-arrow-right text-xs"></i></a>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                         <svg class="animate-spin h-6 w-6 mx-auto text-primary-600" viewBox="0 0 24 24">
@@ -136,16 +142,16 @@ ob_start();
                     <div x-show="!loading && grades.length === 0" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                         Nessun voto recente
                     </div>
-                    <div x-show="!loading && grades.length > 0" class="cm-strip flex w-full gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-6 py-6">
+                    <div x-show="!loading && grades.length > 0" class="cm-strip cm-grade-strip flex w-full gap-4 overflow-x-auto scroll-smooth px-6 py-6">
                         <template x-for="grade in grades" :key="grade.id">
-                            <article class="snap-start shrink-0 w-[180px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-5 flex flex-col justify-between gap-4">
-                                <div class="flex items-start justify-between gap-2">
+                            <article class="cm-grade-card shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-4 flex flex-col justify-between gap-4">
+                                <div class="flex items-center justify-between gap-2">
                                     <span :class="gradeBadgeClass(grade.value)" x-text="grade.value"></span>
-                                    <span class="text-[11px] text-slate-400 dark:text-slate-500" x-text="formatShortDate(grade.date)"></span>
+                                    <span class="cm-grade-date text-slate-500 dark:text-slate-400" x-text="formatShortDate(grade.date)"></span>
                                 </div>
                                 <div class="min-w-0">
-                                    <p class="truncate text-[13px] font-semibold text-slate-900 dark:text-white" x-text="shortText(grade.subject || 'Materia', 24)"></p>
-                                    <p class="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400" x-text="shortText(grade.description || grade.type || '—', 38)"></p>
+                                    <p class="cm-grade-subject truncate font-semibold text-slate-900 dark:text-white" :title="grade.subject || ''" x-text="grade.subject || 'Materia'"></p>
+                                    <p class="cm-grade-desc mt-1 truncate text-slate-500 dark:text-slate-400" :title="grade.description || grade.type || ''" x-text="grade.description || grade.type || '—'"></p>
                                 </div>
                             </article>
                         </template>
@@ -464,7 +470,7 @@ function dashboard() {
 
         gradeBadgeClass(value) {
             const num = parseFloat(value);
-            if (isNaN(num)) return 'grade-badge bg-neutral-200 text-slate-700';
+            if (isNaN(num)) return 'grade-badge grade-badge-neutral';
             if (num >= 6) return 'grade-badge grade-badge-green';
             if (num >= 5) return 'grade-badge grade-badge-orange';
             return 'grade-badge grade-badge-red';

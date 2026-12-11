@@ -26,9 +26,35 @@ $account = $account ?? '';
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
         :root { color-scheme: light dark; }
-        .bg-grid { background-image: linear-gradient(to right, #f5d0d1 1px, transparent 1px), linear-gradient(to bottom, #f5d0d1 1px, transparent 1px); background-size: 24px 24px; }
+        /* Sfondo unico per tutte le pagine: base quasi neutra (un filo di rosa),
+           due aloni rossi morbidi negli angoli e una griglia leggerissima che
+           sfuma verso il basso. Fisso al viewport, così non "scorre" né fa giunture. */
+        :root {
+            --cm-bg: #fbf4f4;
+            --cm-glow-a: rgb(248 113 113 / .22);
+            --cm-glow-b: rgb(239 68 68 / .16);
+            --cm-grid: rgb(220 38 38 / .04);
+        }
         @media (prefers-color-scheme: dark) {
-            .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
+            :root {
+                --cm-bg: #1a0d0f;
+                --cm-glow-a: rgb(220 38 38 / .2);
+                --cm-glow-b: rgb(220 38 38 / .24);
+                --cm-grid: rgb(248 113 113 / .04);
+            }
+        }
+        body { background-color: var(--cm-bg); }
+        body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+        body::before {
+            background:
+                radial-gradient(42rem 32rem at 0% 0%, var(--cm-glow-a), transparent 70%),
+                radial-gradient(48rem 36rem at 100% 100%, var(--cm-glow-b), transparent 70%);
+        }
+        body::after {
+            background-image: linear-gradient(to right, var(--cm-grid) 1px, transparent 1px), linear-gradient(to bottom, var(--cm-grid) 1px, transparent 1px);
+            background-size: 24px 24px;
+            -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%);
+            mask-image: linear-gradient(to bottom, #000, transparent 85%);
         }
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
@@ -37,42 +63,81 @@ $account = $account ?? '';
         .cm-header-wrap { max-width: 80rem; transition: width .35s ease, max-width .35s ease, padding .35s ease; }
         .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
         /* A riposo (fluttua) la pilla si stringe al contenuto (fit-content) con un
-           poco di respiro (padding 0.75rem); allo scroll torna a piena larghezza
-           con padding 1.5rem. */
+           poco di respiro; allo scroll torna a piena larghezza con padding 1.5rem.
+           Sinistra un filo più ampia: a destra il bottone utente ha già il suo p-2. */
         .cm-header:not(.is-scrolled) .cm-header-wrap { width: fit-content; }
-        .cm-header:not(.is-scrolled) .cm-header-card { padding-inline: 0.75rem; }
-        /* A riposo la pilla è stretta: +5px tra logo e prima voce nav (Agenda) */
-        .cm-header:not(.is-scrolled) .cm-header-card nav { margin-left: 5px; }
+        .cm-header:not(.is-scrolled) .cm-header-card { padding-left: 1.25rem; padding-right: 0.75rem; }
         .cm-header.is-scrolled .cm-header-wrap { width: 100%; max-width: 100%; padding-inline: 0; }
         .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
+        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
+        .cm-nav { gap: 1rem; margin-inline: 1rem; }
+        .cm-nav i { margin-right: .4rem; }
+        @media (min-width: 1024px) {
+            .cm-nav { gap: 1.25rem; margin-inline: 1.25rem; }
+            .cm-nav a { white-space: nowrap; }
+        }
+        @media (min-width: 1280px) {
+            .cm-nav { gap: 1.75rem; margin-inline: 2rem; }
+        }
+        /* Logo: un filo più grande e con la scritta allineata al testo della nav
+           (l'arco sopra "MORTA" occupa la metà alta dell'immagine). */
+        .cm-logo { height: 2.25rem; width: auto; transform: translateY(-6px); }
+        /* Telefono/tablet (< lg): le voci non ci stanno, finiscono nel menu a
+           tendina aperto dal bottone ☰; la barra va a tutta larghezza. */
+        .cm-header-card { position: relative; }
+        .cm-burger { display: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: #0f172a; transition: background-color .15s; }
+        .cm-burger:hover { background: #f5f5f5; }
+        .cm-mobile-nav { position: absolute; left: 0; right: 0; top: calc(100% + .5rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .5rem; border-radius: 1rem; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
+        .cm-mobile-nav a { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: .75rem; font-weight: 500; color: #0f172a; }
+        .cm-mobile-nav a:hover { background: #f5f5f5; }
+        .cm-mobile-nav i { width: 1.25rem; text-align: center; color: #64748b; }
+        @media (prefers-color-scheme: dark) {
+            .cm-burger { color: #fff; }
+            .cm-burger:hover { background: #262626; }
+            .cm-mobile-nav { background: #171717; border-color: #262626; }
+            .cm-mobile-nav a { color: #fff; }
+            .cm-mobile-nav a:hover { background: #262626; }
+            .cm-mobile-nav i { color: #94a3b8; }
+        }
+        @media (max-width: 1023.98px) {
+            .cm-header-card .cm-nav { display: none; }
+            .cm-header:not(.is-scrolled) .cm-header-wrap { width: 100%; }
+            .cm-burger { display: inline-flex; }
+        }
+        @media (min-width: 1024px) {
+            .cm-mobile-nav { display: none !important; }
+        }
+        @media (max-width: 374px) {
+            .cm-logo { height: 2rem; transform: translateY(-5px); }
+            .cm-header-actions { gap: .5rem; }
+            .cm-mobile-nav { grid-template-columns: 1fr; }
+        }
     </style>
     <?= $head ?>
 </head>
-<body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
     <header class="cm-header sticky mt-4 z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
-                <div class="flex items-center gap-3">
-                    <div class="relative">
-                        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
-                            <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="h-8 w-auto dark:hidden" style="transform: translateY(-3px)" />
-                            <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="hidden h-8 w-auto dark:block" style="transform: translateY(-3px)" />
-                        </a>
-                    </div>
+            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5" x-data="{ navOpen: false }" @click.outside="navOpen = false" @keydown.escape.window="navOpen = false">
+                <div class="flex items-center shrink-0">
+                    <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
+                        <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="cm-logo dark:hidden" />
+                        <img src="<?= e(asset('logo-light.png')) ?>" alt="" aria-hidden="true" class="cm-logo hidden dark:block" />
+                    </a>
                 </div>
-                <nav class="flex items-center gap-4">
-                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt mr-1"></i>Agenda</a>
-                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock mr-1"></i>Orario</a>
-                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star mr-1"></i>Valutazioni</a>
-                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book mr-1"></i>Lezioni</a>
-                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file mr-1"></i>Materiali</a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments mr-1"></i>Bacheca</a>
+                <nav class="cm-nav flex items-center">
+                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt"></i>Agenda</a>
+                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock"></i>Orario</a>
+                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star"></i>Valutazioni</a>
+                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book"></i>Lezioni</a>
+                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file"></i>Materiali</a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments"></i>Bacheca</a>
                 </nav>
-                <div class="flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
+                <div class="cm-header-actions flex items-center gap-4">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>" @click="navOpen = false">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -95,7 +160,20 @@ $account = $account ?? '';
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>
                     </div>
+                    <!-- Solo < lg: apre il menu con le voci della nav -->
+                    <button type="button" class="cm-burger" @click="navOpen = !navOpen" :aria-expanded="navOpen.toString()" aria-expanded="false" aria-controls="cm-mobile-nav" aria-label="Menu">
+                        <i class="fas fa-bars" x-show="!navOpen"></i>
+                        <i class="fas fa-xmark" x-show="navOpen" style="display: none"></i>
+                    </button>
                 </div>
+                <nav id="cm-mobile-nav" class="cm-mobile-nav z-50" x-show="navOpen" x-transition.opacity.duration.150ms style="display: none" aria-label="Navigazione">
+                    <a href="<?= e(url('/agenda')) ?>"><i class="fas fa-calendar-alt"></i>Agenda</a>
+                    <a href="<?= e(url('/orario')) ?>"><i class="fas fa-clock"></i>Orario</a>
+                    <a href="<?= e(url('/voti')) ?>"><i class="fas fa-star"></i>Valutazioni</a>
+                    <a href="<?= e(url('/lezioni')) ?>"><i class="fas fa-book"></i>Lezioni</a>
+                    <a href="<?= e(url('/materiali')) ?>"><i class="fas fa-file"></i>Materiali</a>
+                    <a href="<?= e(url('/bacheca')) ?>"><i class="fas fa-comments"></i>Bacheca</a>
+                </nav>
             </div>
         </div>
     </header>
