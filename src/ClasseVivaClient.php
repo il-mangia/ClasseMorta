@@ -398,6 +398,9 @@ class ClasseVivaClient
                         'name' => $c['contentName'] ?? null,
                         'type' => $c['objectType'] ?? 'file',
                         'share_dt' => $c['shareDT'] ?? null,
+                        // I link puntano a un URL esterno: il nome del campo
+                        // varia per version/API, quindi si provano i candidati.
+                        'url' => $c['contentUrl'] ?? $c['objectUrl'] ?? $c['linkUrl'] ?? $c['url'] ?? null,
                     ];
                 }
                 $folders[] = [

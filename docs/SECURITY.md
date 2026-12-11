@@ -24,7 +24,10 @@ finestra di 5 minuti; oltre il limite restituisce `429` con `Retry-After: 300`.
 Ogni risposta imposta `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 `X-Frame-Options: DENY` e `Cache-Control: no-store`. Su HTTPS viene aggiunto HSTS.
 Le pagine HTML usano una Content Security Policy con nonce per gli script inline;
-`unsafe-eval` è necessario al motore di espressioni di Alpine.js.
+`unsafe-eval` è necessario al motore di espressioni di Alpine.js. La policy include
+`blob:` in `img-src`, `frame-src` e `media-src` per consentire le anteprime locali
+(PDF, immagini, video, audio) generate via `URL.createObjectURL` senza consentire
+il framing esterno dell'applicazione (`frame-ancestors 'none'`).
 
 ## Dati
 

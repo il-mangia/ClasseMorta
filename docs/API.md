@@ -90,7 +90,7 @@ oppure `404` se il To-Do non esiste.
 | `/api/classeviva/noticeboard/read` | POST | JSON `notice_id`, `evt_code` | Segna come letta |
 | `/api/classeviva/noticeboard/<id>/download` | GET | `?evtCode=CF` | Allegato PDF |
 | `/api/classeviva/didactics` | GET | — | Materiali di didattica, ordinati per docente e cartella |
-| `/api/classeviva/didactics/<id>/download` | GET | — | Download di un file della didattica (`<id>` = `objectId`) |
+| `/api/classeviva/didactics/<id>/download` | GET | — | Download di un file della didattica (`<id>` = `contentId`) |
 
 Formati normalizzati dal client PHP:
 
@@ -106,9 +106,14 @@ Formati normalizzati dal client PHP:
   `R`, `U` o `null`), `events` e `homework` per giorno.
 - **Materiali di didattica**: array di docenti, ognuno con `teacher_name` e `folders`
   (`name`, `contents`); ogni contenuto ha `id` (`contentId`, da usare nel download),
-  `object_id`, `name`, `type` (`file` o `link`) e `share_dt`. Array vuoto se non ci sono
-  materiali. Il download risponde con `application/octet-stream` e `Content-Disposition:
-  attachment` (404 se il file non è più disponibile).
+  `object_id`, `name`, `type` (`file` o `link`), `url` (solo per i collegamenti,
+  `null` se assente) e `share_dt`. Array vuoto se non ci sono
+  materiali. Il download rileva il tipo di file dai byte (magic bytes) e risponde con
+  il `Content-Type` e il nome file corretti (es. `materiale_12.pdf`); file sconosciuti
+  restano `application/octet-stream` con estensione `.bin`. `Content-Disposition:
+  attachment` (404 se il file non è più disponibile). La pagina `/materiali` usa
+  questi dati per l'anteprima (PDF, immagini, video, audio, testo) e l'apertura
+  dei collegamenti in una nuova scheda.
 
 Una sessione ClasseViva scaduta restituisce `401 {"detail": "Sessione scaduta"}`;
 errori di comunicazione restituiscono `500`.

@@ -161,7 +161,8 @@ Vedi [docs/SECURITY.md](docs/SECURITY.md).
 - [x] Dashboard, voti, agenda, bacheca, lezioni con co-docenza
 - [ ] Migrazione della persistenza al database SQL esterno
 - [ ] Completamento pagine placeholder (`valutazioni`, `scrutini`)
-- [ ] Dettaglio circolari e materiali didattici
+- [x] Anteprima, download (tipo esteso) e collegamenti dei materiali didattici
+- [ ] Dettaglio circolari
 
 ## 📚 Documentazione
 
