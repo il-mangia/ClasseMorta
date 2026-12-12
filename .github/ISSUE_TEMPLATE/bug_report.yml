@@ -1,0 +1,52 @@
+name: "🐛 Bug"
+description: "Qualcosa non funziona come dovrebbe"
+title: "Bug: "
+labels: ["bug"]
+assignees: []
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      options:
+        - Dashboard
+        - Voti / Valutazioni / Scrutini
+        - Orario / OCR
+        - Agenda
+        - Bacheca / Circolari
+        - Lezioni
+        - Login / sessione
+        - Materiali / Didattica
+        - Altro
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "Cosa succede"
+      description: "In 1-2 righe: cosa hai fatto e cosa è andato storto."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Passaggi per riprodurlo"
+      placeholder: "1. Vai in ...\n2. Clicca ...\n3. Vedi ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Cosa dovrebbe succedere"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Screenshot / messaggi d'errore (se ce li hai)"
+      description: "Incolla screenshot o testo dell'errore. NON incollare credenziali ClasseViva o chiavi API."
+  - type: input
+    id: device
+    attributes:
+      label: "Browser e dispositivo"
+      placeholder: "es. Chrome Windows, Safari iPhone"
