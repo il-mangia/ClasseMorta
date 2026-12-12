@@ -34,14 +34,38 @@ function isoDay(offset) {
         {},                                            // senza data -> escluso
     ];
 
+    const grades = [
+        { subject: 'Matematica', value: '7' },
+        { subject: 'Matematica', value: '5' },
+        { subject: 'Italiano', value: '8' },
+        { subject: 'Storia', value: 'x' }, // non numerico: escluso dalle medie
+    ];
+
     global.fetch = async (url) => ({
         ok: true,
-        json: async () => (String(url).includes('/agenda') ? agenda : []),
+        json: async () => {
+            const u = String(url);
+            if (u.includes('/agenda')) return agenda;
+            if (u.includes('/grades')) return grades;
+            if (u.includes('/preferences')) return { clock: 'digital', media: 'subjects' };
+            return [];
+        },
     });
 
     const page = dashboard();
     await page.loadStats();
     assert.strictEqual(page.stats.agenda_count, 3, `attesi 3 eventi futuri, ottenuti ${page.stats.agenda_count}`);
+
+    // Issue #34: medie calcolate e preferenze caricate (orologio/media).
+    assert.strictEqual(page.stats.media_votes, '6.67', `media voti attesa 6.67, ottenuta ${page.stats.media_votes}`);
+    assert.deepStrictEqual(
+        page.stats.media_subjects,
+        [{ subject: 'Italiano', average: '8.00' }, { subject: 'Matematica', average: '6.00' }],
+        'medie per materia ordinate per nome',
+    );
+    await page.loadPreferences();
+    assert.strictEqual(page.prefs.clock, 'digital', 'preferenza orologio digitale caricata');
+    assert.strictEqual(page.prefs.media, 'subjects', 'preferenza media materie caricata');
 
     console.log('test_dashboard_agenda_count.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });

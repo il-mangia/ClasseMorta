@@ -12,10 +12,12 @@ $scripts = $scripts ?? '';
 $nonce = $nonce ?? '';
 $username = $username ?? '';
 $account = $account ?? '';
+$cm_theme = $cm_theme ?? 'auto';
 ?>
 <!DOCTYPE html>
 <html lang="it">
 <head>
+    <script nonce="<?= e($nonce) ?>">(function(){var t=<?= json_encode($cm_theme) ?>;var d=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="<?= e(asset('favicon.png')) ?>">
@@ -30,6 +32,7 @@ $account = $account ?? '';
         @media (prefers-color-scheme: dark) {
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
+        .dark .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
@@ -103,6 +106,7 @@ $account = $account ?? '';
                                 </template>
                                 <p x-show="!classInfo()" class="text-sm text-slate-700 dark:text-slate-300">Profilo non disponibile</p>
                             </div>
+                            <a href="<?= e(url('/impostazioni')) ?>" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800">Impostazioni</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>

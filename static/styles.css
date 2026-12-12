@@ -30,6 +30,14 @@
     }
 }
 
+.dark ::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
 /* Focus visible per accessibilità */
 :focus-visible {
     outline: 2px solid #64748b;
@@ -57,6 +65,10 @@
     .cm-now {
         background: rgba(239, 68, 68, 0.18);
     }
+}
+
+.dark .cm-now {
+    background: rgba(239, 68, 68, 0.18);
 }
 
 /* Utility per testi troncati */
