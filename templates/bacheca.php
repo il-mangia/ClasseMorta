@@ -11,7 +11,36 @@ ob_start();
     </a>
 </div>
 <h1 class="text-2xl font-bold mb-6">Bacheca</h1>
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+<!-- Filtri circolari -->
+<div class="mb-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Cerca (numero o titolo)</span>
+            <input type="search" x-model="filters.q" placeholder="es. 343" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Dal</span>
+            <input type="date" x-model="filters.from" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Al</span>
+            <input type="date" x-model="filters.to" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        </label>
+        <label class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Stato</span>
+            <select x-model="filters.read" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <option value="">Tutte</option>
+                <option value="unread">Da leggere</option>
+                <option value="read">Già lette</option>
+            </select>
+        </label>
+    </div>
+    <button type="button" x-show="filters.q || filters.from || filters.to || filters.read" @click="filters = { q: '', from: '', to: '', read: '' }" class="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+        <i class="fas fa-xmark" aria-hidden="true"></i> Azzera filtri
+    </button>
+</div>
+<div class="grid grid-cols-1 gap-6">
     <!-- Circolari non lette -->
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
         <div class="flex items-center justify-between">
@@ -26,8 +55,10 @@ ob_start();
             </div>
         </div>
         <div class="px-6 py-4">
-            <div class="space-y-3">
-                <template x-for="notice in unread_list" :key="notice.id">
+            <!-- Con molte circolari da leggere si va su più colonne invece di allungare la card -->
+            <div class="grid gap-3" :class="filtered(unread_list).length > 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : ''">
+                <p x-show="!filtered(unread_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
+                <template x-for="notice in filtered(unread_list)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
@@ -61,7 +92,8 @@ ob_start();
         </div>
         <div class="px-6 py-4">
             <div class="space-y-3">
-                <template x-for="notice in total_list" :key="notice.id">
+                <p x-show="!filtered(total_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
+                <template x-for="notice in filtered(total_list)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
                         <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
@@ -116,6 +148,17 @@ ob_start();
     </div>
 </div>
 
+<!-- Avviso download circolare (dopo il modal: a pari z-index resta sopra) -->
+<div class="fixed bottom-0 right-0 z-50 p-4 pointer-events-none" role="status" aria-live="polite">
+    <div x-show="downloading" x-transition.opacity style="display: none" class="flex items-center gap-3 max-w-xs px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-lg">
+        <i class="fas fa-download text-green-600 dark:text-green-400" aria-hidden="true"></i>
+        <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-900 dark:text-white">Download avviato</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate" x-text="downloading"></p>
+        </div>
+    </div>
+</div>
+
 <script nonce="<?= $nonce ?>">
 function bacheca() {
     return {
@@ -129,6 +172,9 @@ function bacheca() {
         unread_list: [],
         total_list: [],
         pdfViewerTimers: [],
+        downloading: '',
+        downloadTimer: null,
+        filters: { q: '', from: '', to: '', read: '' },
         pdfViewer: {
             visible: false,
             loading: false,
@@ -142,6 +188,18 @@ function bacheca() {
         async init() {
             // Carica statistiche
             await this.loadStats();
+        },
+
+        // Date come 'YYYY-MM-DD' (API e <input type="date">): il confronto tra stringhe basta
+        filtered(list) {
+            const q = this.filters.q.trim().toLowerCase();
+            const { from, to, read } = this.filters;
+            return list.filter(n =>
+                (!q || (n.title || '').toLowerCase().includes(q))
+                && (!from || (n.date && n.date >= from))
+                && (!to || (n.date && n.date <= to))
+                && (!read || n.read === (read === 'read'))
+            );
         },
 
         formatDate(dateStr) {
@@ -163,7 +221,7 @@ function bacheca() {
 
         viewNotice(notice) {
             // Segna come letta immediatamente
-            this.markAsRead(notice.id, notice.evtCode || 'CF');
+            const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
             // Se non ha allegato, chiudi subito
             if (notice.has_attachment === false) {
@@ -190,8 +248,8 @@ function bacheca() {
                 evtCode: notice.evtCode || 'CF'
             };
 
-            // Carica il PDF
-            this.loadPDF(notice);
+            // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
+            read.then(() => this.loadPDF(notice));
         },
 
         async loadPDF(notice) {
@@ -233,8 +291,13 @@ function bacheca() {
             };
         },
 
-        downloadNotice(id, evtCode = 'CF') {
+        async downloadNotice(id, evtCode = 'CF') {
+            // ClasseViva nega l'allegato (404 "item must first be read") finché la circolare non è letta
+            await this.markAsRead(id, evtCode);
             window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
+            this.downloading = this.total_list.find(n => n.id === id)?.title || 'Circolare';
+            clearTimeout(this.downloadTimer);
+            this.downloadTimer = setTimeout(() => { this.downloading = ''; }, 4000);
         },
 
         async markAsRead(id, evtCode = 'CF') {
