@@ -40,7 +40,7 @@ ob_start();
         <i class="fas fa-xmark" aria-hidden="true"></i> Azzera filtri
     </button>
 </div>
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 gap-6">
     <!-- Circolari non lette -->
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
         <div class="flex items-center justify-between">
@@ -55,7 +55,8 @@ ob_start();
             </div>
         </div>
         <div class="px-6 py-4">
-            <div class="space-y-3">
+            <!-- Con molte circolari da leggere si va su più colonne invece di allungare la card -->
+            <div class="grid gap-3" :class="filtered(unread_list).length > 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : ''">
                 <p x-show="!filtered(unread_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
                 <template x-for="notice in filtered(unread_list)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
