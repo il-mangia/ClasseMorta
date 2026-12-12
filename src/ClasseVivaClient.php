@@ -10,6 +10,11 @@ class AuthException extends RuntimeException
 {
 }
 
+/** ClasseViva nega l'accesso per IP segnalato (testo ufficiale "Access Denied: your IP address is flagged..."). */
+class AccessDeniedException extends RuntimeException
+{
+}
+
 class ApiException extends RuntimeException
 {
 }
@@ -61,6 +66,9 @@ class ClasseVivaClient
         }
         // La pagina di accesso imposta il cookie di sessione PHP.
         $landing = $this->request('GET', self::LOGIN);
+        if (self::isAccessDeniedBody((string) $landing['body'])) {
+            throw new AccessDeniedException('Accesso ClasseViva negato per IP segnalato');
+        }
         if ($landing['status'] !== 200) {
             throw new ApiException('Pagina di accesso ClasseViva: HTTP ' . $landing['status']);
         }
@@ -72,6 +80,9 @@ class ClasseVivaClient
             'target' => '',
         ]);
 
+        if (self::isAccessDeniedBody((string) $response['body'])) {
+            throw new AccessDeniedException('Accesso ClasseViva negato per IP segnalato');
+        }
         if (in_array($response['status'], [401, 422], true)) {
             throw new AuthException('Accesso a ClasseViva non riuscito');
         }
@@ -83,6 +94,9 @@ class ClasseVivaClient
         }
 
         $whoami = $this->request('GET', self::REST . '/misc/whoami');
+        if (self::isAccessDeniedBody((string) $whoami['body'])) {
+            throw new AccessDeniedException('Accesso ClasseViva negato per IP segnalato');
+        }
         if (in_array($whoami['status'], [401, 422], true)) {
             throw new AuthException('Sessione ClasseViva non valida');
         }
@@ -97,6 +111,21 @@ class ClasseVivaClient
         $this->ident = (string) ($whoami['json']['ident'] ?? $this->identifier);
         $this->loggedIn = true;
         $this->password = null; // Non conserviamo la password oltre il login.
+    }
+
+    /**
+     * True se il corpo risposta segnala il blocco IP ufficiale di ClasseViva
+     * ("Access Denied: your IP address is flagged for possible suspicious
+     * internet activity"). Solo booleani sui marcatori: il corpo può contenere
+     * l'indirizzo IP e non va mai loggato né riportato.
+     */
+    public static function isAccessDeniedBody(string $body): bool
+    {
+        $lower = strtolower($body);
+        if (str_contains($lower, 'ip address is flagged') || str_contains($lower, 'flagged for possible suspicious')) {
+            return true;
+        }
+        return str_contains($lower, 'access denied') && str_contains($lower, 'suspicious');
     }
 
     /** Esegue una richiesta HTTP e traccia il cookie PHPSESSID tra le chiamate. */

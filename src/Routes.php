@@ -817,6 +817,9 @@ final class Routes
             db_session_revoke(is_string($previousToken) ? $previousToken : null);
             login_clear_account($username);
             set_session_cookie($token, $lifetime, $remember);
+        } catch (AccessDeniedException $e) {
+            error_log('[ClasseMorta] Login: accesso negato ClasseViva per IP segnalato');
+            json_error('Accesso negato: il tuo indirizzo IP è segnalato per possibile attività sospetta. Attendi e riprova più tardi senza ripetere i tentativi.', 403);
         } catch (AuthException) {
             json_error('Accesso a ClasseViva non riuscito', 401);
         } catch (DatabaseUnavailable $e) {
