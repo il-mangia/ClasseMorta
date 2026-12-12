@@ -31,7 +31,7 @@ ob_start();
 ?>
 
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
         <a href="/" class="text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium inline-flex items-center gap-1 transition-colors">

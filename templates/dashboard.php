@@ -11,7 +11,7 @@ ob_start();
     <div class="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-red-500 opacity-10 blur-[50px] pointer-events-none z-0"></div>
     <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-[0.06] dark:opacity-10 pointer-events-none z-0"></div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <style>
             .cm-strip { scrollbar-width: thin; scrollbar-color: #f87171 transparent; }
             .cm-strip::-webkit-scrollbar { height: 6px; }
