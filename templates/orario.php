@@ -14,6 +14,11 @@ ob_start();
 ?>
 
 <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="mb-6 flex items-center gap-2">
+        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
+        </a>
+    </div>
     <div class="flex items-center gap-3 mb-6">
         <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
             <i class="fas fa-school text-xl text-primary-700 dark:text-primary-300"></i>
