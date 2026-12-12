@@ -438,10 +438,47 @@ class ClasseVivaClient
                 ];
             }
             $formatted[] = [
+                'teacher_id' => $t['teacherId'] ?? null,
                 'teacher_name' => $t['teacherName'] ?? $t['teacherLastName'] ?? null,
                 'folders' => $folders,
             ];
         }
+
+        // Materia scolastica per docente: la didattica non la espone per cartella/elemento,
+        // si ricava da /subjects (docente -> descrizioni, ordine naturale A-Z; la prima
+        // fa da chiave primaria, le altre restano in 'subjects'). Se il join fallisce,
+        // subject resta null e la pagina usa il raggruppamento docente/cartella com'e.
+        try {
+            $byTeacher = [];
+            foreach ($this->getSubjects() as $s) {
+                if (!is_array($s)) {
+                    continue;
+                }
+                $desc = trim((string) ($s['description'] ?? ''));
+                if ($desc === '') {
+                    continue;
+                }
+                foreach (($s['teachers'] ?? []) as $entry) {
+                    if (is_array($entry) && isset($entry['teacherId'])) {
+                        $byTeacher[(string) $entry['teacherId']][$desc] = true;
+                    }
+                }
+            }
+            foreach ($formatted as &$teacher) {
+                $descs = array_keys($byTeacher[(string) ($teacher['teacher_id'] ?? '')] ?? []);
+                usort($descs, static fn(string $a, string $b): int => strnatcasecmp($a, $b));
+                $teacher['subjects'] = $descs;
+                $teacher['subject'] = $descs[0] ?? null;
+            }
+            unset($teacher);
+        } catch (Throwable $e) {
+            foreach ($formatted as &$teacher) {
+                $teacher['subjects'] = [];
+                $teacher['subject'] = null;
+            }
+            unset($teacher);
+        }
+
         return $formatted;
     }
 
