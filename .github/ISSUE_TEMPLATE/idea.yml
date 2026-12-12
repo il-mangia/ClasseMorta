@@ -1,0 +1,46 @@
+name: "💡 Idea / Feature"
+description: "Proponi una miglioria o una nuova funzionalità"
+title: "Idea: "
+labels: ["idea"]
+assignees: []
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      options:
+        - Dashboard
+        - Voti / Valutazioni / Scrutini
+        - Orario / OCR
+        - Agenda
+        - Bacheca / Circolari
+        - Lezioni
+        - Login / sessione
+        - Materiali / Didattica
+        - Altro
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problema / cosa manca"
+      description: "Che fastidio o mancanza risolverebbe? (es. 'doppio voto quando per recuperare una materia serve più di 10')"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposta"
+      description: "Come lo immagini, in concreto. Anche uno schizzo/screenshot di riferimento aiuta."
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "Urgenza (indicativa)"
+      options:
+        - Bassa — prima o poi
+        - Media — utile quest'anno
+        - Alta — blocca qualcosa / serve subito
+    validations:
+      required: true
