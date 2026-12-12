@@ -1140,6 +1140,13 @@ final class Routes
             if ($content === null) {
                 json_error('Materiale non disponibile', 404);
             }
+            // I link sono restituiti dal download come wrapper JSON {"item":{"link":"URL"}}:
+            // reindirizza all'URL reale invece di scaricare il file.
+            if (($linkUrl = self::didactic_link_url($content)) !== null) {
+                http_response_code(302);
+                header('Location: ' . $linkUrl);
+                exit;
+            }
             $type = sniff_file_type($content);
             $stem = 'materiale_' . $id;
             $name = $type['ext'] === 'bin'
@@ -1155,6 +1162,18 @@ final class Routes
         } catch (Throwable $e) {
             internal_error();
         }
+    }
+
+    /** URL del collegamento da un item link (wrapper JSON {"item":{"link":"..."}}); null se non è un link. */
+    private static function didactic_link_url(string $content): ?string
+    {
+        $decoded = json_decode($content, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $item = $decoded['item'] ?? $decoded;
+        $link = is_array($item) ? ($item['link'] ?? null) : null;
+        return is_string($link) && $link !== '' ? $link : null;
     }
 
     /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
