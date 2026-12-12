@@ -50,9 +50,9 @@ ob_start();
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800">
-                        <th class="px-4 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs w-16">Ora</th>
+                        <th class="px-4 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs w-16 border-r border-neutral-200 dark:border-neutral-800">Ora</th>
                         <?php foreach ($columns as $col): ?>
-                        <th class="px-3 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs">
+                        <th class="px-3 py-3 text-center font-semibold text-slate-700 dark:text-slate-200 text-sm border-r last:border-r-0 border-neutral-200 dark:border-neutral-800">
                             <?= e($col) ?>
                         </th>
                         <?php endforeach; ?>
@@ -62,7 +62,7 @@ ob_start();
                     <?php foreach ($timetableDays as $lessonRow): ?>
                     <?php $isLastRow = ((int) $lessonRow['day'] === $lastDay); ?>
                     <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 border-r border-neutral-200 dark:border-neutral-800">
                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-semibold">
                                 <?= (int) ($lessonRow['day'] ?? 0) ?>
                             </span>
@@ -79,19 +79,20 @@ ob_start();
                                 }
                             }
                         ?>
-                        <td class="px-3 py-3<?php if ($active): ?> ring shadow-lg bg-primary-50 dark:bg-primary-900/30<?php endif; ?>">
+                        <td class="px-3 py-3 text-center border-r last:border-r-0 border-neutral-200 dark:border-neutral-800<?php if ($active): ?> ring shadow-lg bg-primary-50 dark:bg-primary-900/30<?php endif; ?>">
                             <?php if (!empty($lesson['subject'])): ?>
-                                <p class="font-medium text-slate-900 dark:text-white leading-tight"><?= e($lesson['subject']) ?></p>
+                                <p class="font-semibold text-slate-900 dark:text-white leading-tight"><?= e($lesson['subject']) ?></p>
                             <?php else: ?>
                                 <span class="text-slate-400 dark:text-slate-500">—</span>
                             <?php endif; ?>
                             <?php if (!empty($lesson['subject']) && !empty($lesson['time'])): ?>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><?= e($lesson['time']) ?></p>
+                            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1 whitespace-nowrap"><i class="fas fa-clock mr-1" aria-hidden="true"></i><?= e($lesson['time']) ?></p>
                             <?php endif; ?>
                             <?php if (!empty($lesson['subject']) && !empty($lesson['aula'])): ?>
-                            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1"></i><?= e($lesson['aula']) ?></p>
+                            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1"><i class="fas fa-location-dot mr-1" aria-hidden="true"></i><?= e($lesson['aula']) ?></p>
                             <?php endif; ?>
-                            <?php $colIdx++; endforeach; ?>
+                        </td>
+                        <?php $colIdx++; endforeach; ?>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
