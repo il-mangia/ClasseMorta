@@ -35,6 +35,7 @@ package-lock.json
 .claude
 
 # Files Privati
+_privato/
 featuresGraficheDaApplicare.md
 comandiTestLocalhost.sh
 

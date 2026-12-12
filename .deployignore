@@ -6,3 +6,4 @@ LICENSE
 .gitignore
 .deployignore
 tests/
+_privato/
