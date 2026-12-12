@@ -96,9 +96,16 @@ $account = $account ?? '';
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
                                 <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="account"></p>
                             </div>
-                            <div x-show="profile" class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
-                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Profilo</p>
-                                <p class="text-sm text-slate-700 dark:text-slate-300" x-text="profile.classe_desc ? 'Classe ' + profile.classe_desc + (profile.anno_scol ? ' • ' + profile.anno_scol : '') : 'Profilo non disponibile'"></p>
+                            <div x-show="profile" class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
+                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Classe</p>
+                                <template x-if="classInfo()">
+                                    <div class="mt-1">
+                                        <p class="text-lg font-bold text-slate-900 dark:text-white leading-tight" x-text="classInfo().code"></p>
+                                        <p x-show="classInfo().course" class="text-sm text-slate-600 dark:text-slate-300" x-text="classInfo().course"></p>
+                                        <p x-show="profile?.anno_scol" class="text-xs text-slate-500 dark:text-slate-400 mt-1" x-text="'Anno scolastico ' + profile?.anno_scol"></p>
+                                    </div>
+                                </template>
+                                <p x-show="!classInfo()" class="text-sm text-slate-700 dark:text-slate-300">Profilo non disponibile</p>
                             </div>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
@@ -123,6 +130,18 @@ $account = $account ?? '';
                 init() {
                     this.username = this.$el.dataset.username || '';
                     this.account = this.$el.dataset.account || this.username;
+                },
+                // "4DINF INFORMATICA" -> { code: '4 DINF', course: 'Informatica' }
+                classInfo() {
+                    const desc = (this.profile?.classe_desc || '').trim();
+                    if (!desc) return null;
+                    const [first, ...rest] = desc.split(/\s+/);
+                    const m = first.match(/^(\d+)([a-z]+)$/i);
+                    const course = rest.join(' ').toLowerCase();
+                    return {
+                        code: m ? m[1] + ' ' + m[2].toUpperCase() : first,
+                        course: course.charAt(0).toUpperCase() + course.slice(1)
+                    };
                 },
                 async loadProfile() {
                     if (this.profile) {
