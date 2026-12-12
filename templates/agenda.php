@@ -32,27 +32,23 @@ ob_start();
 
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- Bottone torna indietro -->
-    <div class="mb-6 flex items-center gap-2">
-        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
-        </a>
-    </div>
-
-    <!-- Month navigation -->
+    <!-- Month navigation (con "Torna indietro" sulla stessa riga) -->
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <!-- Riquadro -->
             <div class="p-4 flex items-center gap-3">
-                <button @click="prevMonth()" :disabled="loading"
+                <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
+                </a>
+                <button @click="prevView()" :disabled="loading"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-left"></i>
                 </button>
-                <h1 class="text-xl font-bold text-slate-900 dark:text-white min-w-[13rem] text-center" x-text="monthLabel"></h1>
-                <button @click="nextMonth()" :disabled="loading"
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white min-w-[13rem] text-center" x-text="rangeLabel"></h1>
+                <button @click="nextView()" :disabled="loading"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-right"></i>
                 </button>
-                <button @click="goToday()" :disabled="loading || isCurrentMonth"
+                <button @click="goToday()" :disabled="loading || isTodayView"
                         class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
                     <i class="fas fa-redo-alt mr-1"></i> Oggi
                 </button>
@@ -73,6 +69,15 @@ ob_start();
                         <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Slider vista Giorno/Settimana/Mese -->
+        <div class="mb-4 flex" role="group" aria-label="Vista calendario">
+            <div class="inline-flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 w-full">
+                <button type="button" @click="setView('day')" :aria-pressed="viewMode === 'day'" :class="viewMode === 'day' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Giorno</button>
+                <button type="button" @click="setView('week')" :aria-pressed="viewMode === 'week'" :class="viewMode === 'week' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Settimana</button>
+                <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
             </div>
         </div>
 
@@ -121,7 +126,7 @@ ob_start();
         </div>
 
         <!-- Calendar grid: 7 columns (Lun->Dom), one row per week -->
-        <div x-show="days.length" x-cloak class="overflow-x-auto">
+        <div x-show="viewMode === 'month' && days.length" x-cloak class="overflow-x-auto">
             <div class="min-w-[64rem] bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                 <!-- Header row: weekday names -->
                 <div class="grid border-b border-neutral-200 dark:border-neutral-800" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
@@ -239,6 +244,65 @@ ob_start();
             </div>
         </div>
 
+        <!-- Vista settimana: Lun-Dom contenenti la data ancora -->
+        <div x-show="viewMode === 'week'" x-cloak class="overflow-x-auto mb-6">
+            <div class="min-w-[42rem] bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                <div class="grid border-b border-neutral-200 dark:border-neutral-800" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
+                    <template x-for="(wd, wdi) in weekdays" :key="'wwh-' + wdi">
+                        <div class="bg-neutral-50 dark:bg-neutral-800/60 border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 py-2 text-center text-xs font-semibold text-slate-500 dark:text-neutral-400"
+                             x-text="wd"></div>
+                    </template>
+                </div>
+                <div class="grid" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
+                    <template x-for="day in weekDays" :key="'wk-' + day.date">
+                        <div class="border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[10rem] p-2">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-sm font-bold"
+                                      :class="day.is_today ? 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-blush-600 text-white shadow-sm' : 'text-slate-900 dark:text-white'"
+                                      x-text="day.day"></span>
+                                <span x-show="day.attendance" x-cloak
+                                      class="w-5 h-5 rounded text-[11px] font-bold inline-flex items-center justify-center"
+                                      :class="attendanceClass(day.attendance)"
+                                      x-text="day.attendance"
+                                      :title="attendanceLabel(day.attendance)"></span>
+                            </div>
+                            <template x-for="ev in (day.events || [])" :key="'wkev-' + ev.id">
+                                <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate cursor-pointer hover:opacity-80"
+                                     :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
+                                     x-text="ev.title"
+                                     @click="openModal(ev, 'event')"></div>
+                            </template>
+                            <template x-for="hw in (day.homework || [])" :key="'wkhw-' + (hw.id || hw.title)">
+                                <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate cursor-pointer hover:opacity-80"
+                                     :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
+                                     @click="openModal(hw, 'homework')">
+                                    <span x-text="hw.title"></span>
+                                </div>
+                            </template>
+                            <p x-show="!(day.events || []).length && !(day.homework || []).length" class="text-[11px] text-slate-400 dark:text-neutral-500">—</p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista giorno: eventi del singolo giorno ancora -->
+        <div x-show="viewMode === 'day'" x-cloak class="mb-6 space-y-3">
+            <template x-for="ev in (anchorDay?.events || [])" :key="'dev-' + ev.id">
+                <div @click="openModal(ev, 'event')" class="flex items-center gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border-l-2 border-blue-500 cursor-pointer hover:opacity-80">
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-blue-800 dark:text-blue-300" x-text="ev.title"></span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 shrink-0" x-text="ev.subject || ''"></span>
+                </div>
+            </template>
+            <template x-for="hw in (anchorDay?.homework || [])" :key="'dhw-' + (hw.id || hw.title)">
+                <div @click="openModal(hw, 'homework')" class="flex items-center gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 cursor-pointer hover:opacity-80">
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-amber-800 dark:text-amber-300" x-text="hw.title"></span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 shrink-0" x-text="hw.subject || ''"></span>
+                </div>
+            </template>
+            <p x-show="!anchorDay || (!(anchorDay.events || []).length && !(anchorDay.homework || []).length)" class="text-sm text-center py-8 text-slate-500 dark:text-neutral-400">Nessun evento per questo giorno.</p>
+        </div>
+
         <!-- Empty -->
         <div x-show="!loading && !days.length && !error" class="text-center py-24 text-slate-500 dark:text-neutral-400">
             Nessun giorno da visualizzare per questo mese.
@@ -286,6 +350,10 @@ function agendaPage() {
         loading: false,
         error: null,
         pendingTaskId: '',
+        viewMode: 'month',   // 'month' | 'week' | 'day' (slider sotto i pulsanti)
+        anchorDate: '',       // 'YYYY-MM-DD': oggi, o la scadenza arrivata dalla Dashboard
+        extraDays: [],        // giorni di mesi adiacenti caricati per la vista settimana
+        extraMonths: [],      // 'YYYY-MM' gia presenti in extraDays
         modalOpen: false,
         modalTitle: '',
         modalDescription: '',
@@ -324,6 +392,70 @@ function agendaPage() {
             return this.month === currentMonth;
         },
 
+        get todayStr() {
+            return this.fmtDate(new Date());
+        },
+
+        fmtDate(d) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        },
+
+        addDays(dateStr, n) {
+            const d = new Date(dateStr + 'T00:00:00');
+            d.setDate(d.getDate() + n);
+            return this.fmtDate(d);
+        },
+
+        mondayOf(dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            const wd = (d.getDay() + 6) % 7; // 0 = Lun
+            return this.addDays(dateStr, -wd);
+        },
+
+        get dayMap() {
+            const m = new Map();
+            for (const d of [...this.extraDays, ...this.days]) m.set(d.date, d);
+            return m;
+        },
+
+        get anchorDay() {
+            return this.dayMap.get(this.anchorDate) || null;
+        },
+
+        get weekDays() {
+            const mon = this.mondayOf(this.anchorDate);
+            const today = this.todayStr;
+            return Array.from({ length: 7 }, (_, i) => {
+                const ds = this.addDays(mon, i);
+                return this.dayMap.get(ds) || {
+                    date: ds, day: Number(ds.slice(8, 10)), weekday: i,
+                    is_today: ds === today, attendance: null, events: [], homework: [],
+                };
+            });
+        },
+
+        get isTodayView() {
+            return this.viewMode === 'month' ? this.isCurrentMonth : this.anchorDate === this.todayStr;
+        },
+
+        get rangeLabel() {
+            const names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+            if (this.viewMode === 'month') return this.monthLabel;
+            const fmt = ds => {
+                const d = new Date(ds + 'T00:00:00');
+                return `${d.getDate()} ${names[d.getMonth()].toLowerCase()}`;
+            };
+            if (this.viewMode === 'day') {
+                const d = new Date(this.anchorDate + 'T00:00:00');
+                const wd = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'][d.getDay()];
+                return `${wd} ${d.getDate()} ${names[d.getMonth()].toLowerCase()} ${d.getFullYear()}`;
+            }
+            const mon = this.mondayOf(this.anchorDate);
+            const sun = this.addDays(mon, 6);
+            return `${fmt(mon)} – ${fmt(sun)} ${new Date(sun + 'T00:00:00').getFullYear()}`;
+        },
+
         init() {
             const now = new Date();
             this.month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -334,6 +466,7 @@ function agendaPage() {
             if (due && /^\d{4}-\d{2}/.test(due)) {
                 this.month = due.slice(0, 7); // apri il mese della data di scadenza
             }
+            this.anchorDate = due || this.todayStr;
             this.load();
         },
 
@@ -362,10 +495,68 @@ function agendaPage() {
         },
         prevMonth() { this.shiftMonth(-1); },
         nextMonth() { this.shiftMonth(1); },
+
+        // Navigazione coerente con la vista attiva.
+        prevView() { this.shiftView(-1); },
+        nextView() { this.shiftView(1); },
+        shiftView(dir) {
+            if (this.viewMode === 'month') {
+                this.shiftMonth(dir);
+                return;
+            }
+            this.shiftAnchor(dir * (this.viewMode === 'week' ? 7 : 1));
+        },
+        shiftAnchor(delta) {
+            this.anchorDate = this.addDays(this.anchorDate, delta);
+            const anchorMonth = this.anchorDate.slice(0, 7);
+            if (anchorMonth !== this.month) {
+                this.month = anchorMonth;
+                this.load().then(() => this.ensureMonths(this.viewMode === 'week'));
+            } else {
+                this.ensureMonths(this.viewMode === 'week');
+            }
+        },
         goToday() {
-            const now = new Date();
-            this.month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            this.load();
+            this.anchorDate = this.todayStr;
+            const anchorMonth = this.anchorDate.slice(0, 7);
+            if (anchorMonth !== this.month) {
+                this.month = anchorMonth;
+                this.load().then(() => this.ensureMonths(this.viewMode === 'week'));
+            } else {
+                this.ensureMonths(this.viewMode === 'week');
+            }
+        },
+        setView(mode) {
+            this.viewMode = mode;
+            if (mode === 'month') return;
+            const anchorMonth = this.anchorDate.slice(0, 7);
+            if (anchorMonth !== this.month) {
+                this.month = anchorMonth;
+                this.load().then(() => this.ensureMonths(mode === 'week'));
+            } else {
+                this.ensureMonths(mode === 'week');
+            }
+        },
+
+        // Carica (con lo stesso endpoint mensile) i mesi adiacenti che la vista
+        // settimana/giorno richiede, senza sporcare la griglia del mese corrente.
+        async ensureMonths(forWeek) {
+            const needed = new Set([this.anchorDate.slice(0, 7)]);
+            if (forWeek) needed.add(this.addDays(this.mondayOf(this.anchorDate), 6).slice(0, 7));
+            for (const ym of needed) {
+                if (ym === this.month || this.extraMonths.includes(ym)) continue;
+                try {
+                    const response = await fetch(`${CM_BASE}/api/classeviva/calendar?month=${ym}`, { credentials: 'include' });
+                    if (!response.ok) continue;
+                    const data = await response.json();
+                    const byDate = new Map(this.extraDays.map(d => [d.date, d]));
+                    for (const d of (data.days || [])) byDate.set(d.date, d);
+                    this.extraDays = [...byDate.values()];
+                    this.extraMonths = [...this.extraMonths, ym];
+                } catch (e) {
+                    // Mese extra non caricato: la vista mostra i giorni già presenti.
+                }
+            }
         },
 
         async load() {
