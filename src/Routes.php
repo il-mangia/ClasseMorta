@@ -628,7 +628,8 @@ final class Routes
                 $inizio = $lezione['inizio'] ?? '';
                 $fine = $lezione['fine'] ?? '';
                 $timeStr = $inizio && $fine ? "$inizio - $fine" : ($inizio ?: $fine ?: '');
-                $materia = $lezione['materia'] ?? '';
+                // Normalizza anche le cache già salvate (es. "AAIRC" -> "IRC / RELIGIONE", issue #36).
+                $materia = TimetableOcr::normalizeSubjectName((string) ($lezione['materia'] ?? ''));
 
                 $days[$ora - 1]['lessons'][$giornoIdx] = [
                     'subject' => $materia,

@@ -127,6 +127,21 @@ assert_same('B 045', $norm['giorni'][1]['lezioni'][1]['aula'], 'aula normalizzat
 assert_same(true, $norm['giorni'][1]['lezioni'][1]['is_lab'], 'is_lab preservato');
 assert_same('12:10', $norm['giorni'][1]['lezioni'][4]['inizio'], 'ora 5 splittata da blocco 3 ore');
 
+// 3b. normalizeSubjectName (issue #36): "AAIRC" OCR -> "IRC / RELIGIONE", altri invariati
+assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName('AAIRC'), 'AAIRC corretto in IRC / RELIGIONE');
+assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName('AIRC'), 'AIRC corretto in IRC / RELIGIONE');
+assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName(' aairc '), 'AAIRC minuscolo con spazi corretto');
+assert_same('MATEMATICA', TimetableOcr::normalizeSubjectName(' MATEMATICA '), 'materia normale invariata (solo trim)');
+$normIrc = TimetableOcr::normalizeTimetableMultiHourSlots([
+    'giorni' => [[
+        'giorno' => 'martedi',
+        'lezioni' => [
+            ['ora' => 1, 'inizio' => '08:00', 'fine' => '08:54', 'materia' => 'AAIRC', 'docenti' => ['Rossi'], 'aula' => 'B 180'],
+        ],
+    ]],
+]);
+assert_same('IRC / RELIGIONE', $normIrc['giorni'][0]['lezioni'][0]['materia'], 'normalize applica la correzione AAIRC');
+
 // 4. detectMimeFromBytes
 assert_same('image/png', TimetableOcr::detectMimeFromBytes("\x89PNG\r\n\x1a\n" . str_repeat('0', 20)), 'detect PNG');
 assert_same('image/jpeg', TimetableOcr::detectMimeFromBytes("\xFF\xD8\xFF\xE0" . str_repeat('0', 20)), 'detect JPEG');
