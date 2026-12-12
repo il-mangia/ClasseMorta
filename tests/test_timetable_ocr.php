@@ -132,6 +132,7 @@ assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName('AAIRC'), 'AAI
 assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName('AIRC'), 'AIRC corretto in IRC / RELIGIONE');
 assert_same('IRC / RELIGIONE', TimetableOcr::normalizeSubjectName(' aairc '), 'AAIRC minuscolo con spazi corretto');
 assert_same('MATEMATICA', TimetableOcr::normalizeSubjectName(' MATEMATICA '), 'materia normale invariata (solo trim)');
+assert_same('MATEMATICA', TimetableOcr::normalizeSubjectName('MATE  MATICA'), 'MATE MATICA spezzato ricomposto (issue #37 secondaria)');
 $normIrc = TimetableOcr::normalizeTimetableMultiHourSlots([
     'giorni' => [[
         'giorno' => 'martedi',

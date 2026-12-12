@@ -1056,10 +1056,13 @@ PROMPT;
      */
     public static function normalizeSubjectName(string $subject): string
     {
-        $subject = trim($subject);
-        return in_array(strtoupper($subject), ['AAIRC', 'AIRC'], true)
-            ? 'IRC / RELIGIONE'
-            : $subject;
+        $subject = trim(preg_replace('/\s+/', ' ', $subject) ?? $subject);
+        $key = strtoupper($subject);
+        if (in_array($key, ['AAIRC', 'AIRC'], true)) {
+            return 'IRC / RELIGIONE';
+        }
+        // OCR a volte spezza "MATEMATICA" in due token ("MATE MATICA", issue #37 secondaria).
+        return $key === 'MATE MATICA' ? 'MATEMATICA' : $subject;
     }
 
     public static function timeToMinutes(string $tStr): int

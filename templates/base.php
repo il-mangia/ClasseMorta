@@ -34,15 +34,11 @@ $account = $account ?? '';
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
         .cm-header { top: 0; }
-        .cm-header-wrap { max-width: 80rem; transition: width .35s ease, max-width .35s ease, padding .35s ease; }
-        .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
-        /* A riposo (fluttua) la pilla si stringe al contenuto (fit-content) con un
-           poco di respiro; allo scroll torna a piena larghezza con padding 1.5rem.
-           Sinistra un filo più ampia: a destra il bottone utente ha già il suo p-2. */
-        .cm-header:not(.is-scrolled) .cm-header-wrap { width: fit-content; }
-        .cm-header:not(.is-scrolled) .cm-header-card { padding-left: 1.25rem; padding-right: 0.75rem; }
-        .cm-header.is-scrolled .cm-header-wrap { width: 100%; max-width: 100%; padding-inline: 0; }
-        .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
+        /* Stesso asse delle pagine (issue #37): contenitore largo come i contenuti
+           (max-w-6xl = 72rem, stessi padding) e mai "fit-content"/piena larghezza
+           allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
+        .cm-header-wrap { width: 100%; max-width: 72rem; }
+        .cm-header-card { padding-inline: 1.25rem; }
         /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
         .cm-nav { gap: 1rem; margin-inline: 1rem; }
         .cm-nav i { margin-right: .4rem; }
