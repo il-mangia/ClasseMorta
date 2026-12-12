@@ -99,9 +99,9 @@ ob_start();
                 </section>
             </template>
 
-            <!-- Vista Per cartelle (accorciabe) -->
+            <!-- Vista Per cartelle (accordion) -->
             <template x-if="view === 'folders'">
-                <section class="space-y-4" x-show="view === 'folders'">
+                <section class="space-y-6" x-show="view === 'folders'">
                     <template x-for="teacher in teachers" :key="teacher.teacher_name">
                         <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                             <!-- Header Docente -->
@@ -115,20 +115,24 @@ ob_start();
                                 </div>
                             </div>
 
-                            <!-- Accorciabe Cartelle -->
-                            <template x-for="folder in teacher.folders" :key="folder.name || ''">
-                                <div class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0">
-                                    <button type="button" @click="toggleFolder(teacher.teacher_name, folder.name)"
-                                            class="w-full flex items-center gap-2 px-4 py-2.5 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
-                                        <i class="fas fa-folder text-slate-500 dark:text-slate-400"></i>
-                                        <span class="text-sm font-medium text-slate-900 dark:text-white" x-text="folder.name || 'Materiali'"></span>
-                                        <i class="fas fa-chevron-down text-xs text-slate-400 dark:text-slate-500 transition-transform"
-                                           :class="{ 'transform rotate-180': isFolderExpanded(teacher.teacher_name, folder.name) }"></i>
+                            <!-- Accordion Cartelle -->
+                            <template x-for="(folder, folderIndex) in teacher.folders" :key="folder.name || 'folder-' + folderIndex">
+                                <div class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+                                     x-init="if (folderIndex === 0) { expandedFolders.add(teacher.teacher_name + '|' + (folder.name || 'folder-' + folderIndex)); }">
+                                    <button type="button" @click="toggleFolder(teacher.teacher_name, folder.name || 'folder-' + folderIndex)"
+                                            class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
+                                        <span class="flex items-center gap-2 min-w-0">
+                                            <i class="fas fa-folder text-slate-500 dark:text-slate-400 text-sm w-4 h-4 shrink-0"></i>
+                                            <span class="text-sm font-medium text-slate-900 dark:text-white truncate" x-text="folder.name || 'Materiali'"></span>
+                                        </span>
+                                        <i class="fas fa-chevron-right text-sm text-slate-400 dark:text-slate-500 transition-all duration-200 shrink-0"
+                                           :style="'transform: rotate(' + (isFolderExpanded(teacher.teacher_name, folder.name || 'folder-' + folderIndex) ? '90deg' : '0deg') + ');'"></i>
                                     </button>
-                                    <div x-show="isFolderExpanded(teacher.teacher_name, folder.name)">
-                                        <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                    <div x-show="isFolderExpanded(teacher.teacher_name, folder.name || 'folder-' + folderIndex)"
+                                         class="bg-neutral-50 dark:bg-neutral-800/50 divide-y divide-neutral-200 dark:divide-neutral-800">
+                                        <template x-if="folder.contents && folder.contents.length > 0">
                                             <template x-for="item in folder.contents" :key="item.id">
-                                                <li class="flex items-center gap-3 py-2 px-4 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
+                                                <li class="flex items-center gap-3 py-2 px-8 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                                                     <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(item)">
                                                         <i :class="'fas ' + itemIcon(item)" class="text-lg"></i>
                                                     </div>
@@ -159,7 +163,12 @@ ob_start();
                                                     </div>
                                                 </li>
                                             </template>
-                                        </ul>
+                                        </template>
+                                        <template x-if="!folder.contents || folder.contents.length === 0">
+                                            <li class="px-8 py-3">
+                                                <p class="text-sm text-slate-500 dark:text-slate-400">Cartella vuota</p>
+                                            </li>
+                                        </template>
                                     </div>
                                 </div>
                             </template>
@@ -233,7 +242,7 @@ function materialiPage() {
         view: 'list', // 'list' o 'folders'
         expandedFolders: new Set(),
         viewBtnCls(view) {
-            const base = 'inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors';
+            const base = 'inline-flex items-center gap-2 px-3 py-1 text-xs font-medium rounded-lg transition-colors';
             if (this.view === view) {
                 return base + ' bg-primary-600 text-white dark:bg-primary-900/30';
             }
@@ -364,10 +373,10 @@ function materialiPage() {
             if (ext === 'doc' || ext === 'docx') return 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400';
             if (ext === 'xls' || ext === 'xlsx') return 'bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-400';
             if (ext === 'ppt' || ext === 'pptx') return 'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400';
-            if (['png','jpg','jpeg','gif','webp','svg','bmp','heic','heif','avif','tiff','tif'].includes(ext)) return 'bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-400';
-            if (['mp4','mov','webm','avi','mkv','m4v'].includes(ext)) return 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400';
-            if (['mp3','wav','ogg','m4a','flac','aac'].includes(ext)) return 'bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-400';
-            if (['txt','md','html','css','js','csv','log','json','xml'].includes(ext)) return 'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-400';
+            if (['png','jpg','jpeg','gif','webp','svg','bmp','heic','heif','avif','tiff','tif'].includes(ext)) return 'bg-primary-100 text-primary-600 dark:bg-primary-950 dark:text-primary-300';
+            if (['mp4','mov','webm','avi','mkv','m4v'].includes(ext)) return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200';
+            if (['mp3','wav','ogg','m4a','flac','aac'].includes(ext)) return 'bg-blush-100 text-blush-600 dark:bg-blush-950 dark:text-blush-200';
+            if (['txt','md','html','css','js','csv','log','json','xml'].includes(ext)) return 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200';
             return neutral;
         },
         meta(item) {
