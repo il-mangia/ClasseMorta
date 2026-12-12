@@ -633,6 +633,9 @@ final class Routes
                 $days[$ora - 1]['lessons'][$giornoIdx] = [
                     'subject' => $materia,
                     'time' => $timeStr,
+                    // Minuti dalla mezzanotte, per evidenziare la lezione in corso
+                    'start' => TimetableOcr::timeToMinutes((string) $inizio),
+                    'end' => TimetableOcr::timeToMinutes((string) $fine),
                     'is_break' => empty($materia),
                     'docenti' => $lezione['docenti'] ?? [],
                     'aula' => $lezione['aula'] ?? '',

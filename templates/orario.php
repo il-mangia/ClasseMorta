@@ -5,10 +5,6 @@ $showHeader = true;
 $timetableDays = $timetable['days'] ?? [];
 $columns = $timetable['columns'] ?? [];
 $lastDay = $timetableDays ? (int) end(array_column($timetableDays, 'day')) : 0;
-// Glow sulla cella della lezione in corso oggi: ora corrente in minuti e
-// indice della colonna di oggi (0-4 = Lun-Ven; sabato/domenica: nessun glow).
-$nowMin = (int) date('G') * 60 + (int) date('i');
-$todayIdx = (int) date('N') - 1;
 
 ob_start();
 ?>
@@ -69,17 +65,12 @@ ob_start();
                         </td>
                         <?php $colIdx = 0; foreach ($lessonRow['lessons'] ?? [] as $lesson): ?>
                         <?php
-                            // Lezione in corso in questa cella? (glow)
-                            $active = false;
-                            if (!empty($lesson['subject']) && $colIdx === $todayIdx && $colIdx >= 0 && $colIdx < count($columns)) {
-                                if (preg_match('/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/', (string) ($lesson['time'] ?? ''), $m) === 1) {
-                                    $s = ((int) $m[1]) * 60 + (int) $m[2];
-                                    $e = ((int) $m[3]) * 60 + (int) $m[4];
-                                    $active = ($nowMin >= $s) && ($nowMin < $e);
-                                }
-                            }
+                            // Solo le lezioni con orario valido possono risultare "in corso" (vedi script sotto)
+                            $start = (int) ($lesson['start'] ?? 0);
+                            $end = (int) ($lesson['end'] ?? 0);
+                            $timed = !empty($lesson['subject']) && $start > 0 && $end > $start;
                         ?>
-                        <td class="px-3 py-3 text-center border-r last:border-r-0 border-neutral-200 dark:border-neutral-800<?php if ($active): ?> ring shadow-lg bg-primary-50 dark:bg-primary-900/30<?php endif; ?>">
+                        <td class="px-3 py-3 text-center border-r last:border-r-0 border-neutral-200 dark:border-neutral-800"<?php if ($timed): ?> data-day="<?= $colIdx ?>" data-start="<?= $start ?>" data-end="<?= $end ?>"<?php endif; ?>>
                             <?php if (!empty($lesson['subject'])): ?>
                                 <p class="font-semibold text-slate-900 dark:text-white leading-tight"><?= e($lesson['subject']) ?></p>
                             <?php else: ?>
@@ -99,6 +90,23 @@ ob_start();
             </table>
         </div>
     </div>
+    <script nonce="<?= $nonce ?>">
+    // Evidenzia la lezione in corso con l'ora italiana (anche se il dispositivo ha un altro fuso) e si aggiorna da sola.
+    function cmHighlightNow() {
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Europe/Rome', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date()).map(x => [x.type, x.value]));
+        const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday); // 0 = Lunedì, come le colonne
+        const now = Number(p.hour) * 60 + Number(p.minute);
+        document.querySelectorAll('td[data-start]').forEach(td => {
+            const on = Number(td.dataset.day) === day && now >= Number(td.dataset.start) && now < Number(td.dataset.end);
+            td.classList.toggle('cm-now', on);
+            on ? td.setAttribute('aria-current', 'time') : td.removeAttribute('aria-current');
+        });
+    }
+    cmHighlightNow();
+    setInterval(cmHighlightNow, 30000);
+    </script>
     <?php endif; ?>
 </main>
 
