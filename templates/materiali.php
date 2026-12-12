@@ -21,15 +21,6 @@ ob_start();
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Materiali Didattici</h2>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">I file caricati dai tuoi docenti, ordinati per docente e cartella</p>
             </div>
-            <!-- Selettore vista: pill compatta a destra del titolo -->
-            <div class="ml-auto flex shrink-0 items-center gap-1 rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900">
-                <button type="button" @click="setView('list')" :class="viewBtnCls('list')" title="Tutti i file">
-                    <i class="fas fa-list"></i><span class="hidden sm:inline">File</span>
-                </button>
-                <button type="button" @click="setView('folders')" :class="viewBtnCls('folders')" title="Per cartelle">
-                    <i class="fas fa-folder"></i><span class="hidden sm:inline">Cartelle</span>
-                </button>
-            </div>
         </div>
 
         <!-- DIV FILTRI: docente, materia, ordinamento -->
@@ -59,6 +50,18 @@ ob_start();
                     <option value="date_asc">Data (più vecchio)</option>
                     <option value="name">Nome</option>
                 </select>
+            </div>
+            <!-- Selettore vista a destra -->
+            <div class="flex flex-col gap-1 ml-auto">
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Visualizza</span>
+                <div class="flex gap-2">
+                    <button type="button" @click="setView('list')" :class="viewBtnCls('list')">
+                        <i class="fas fa-list"></i> Tutti i file
+                    </button>
+                    <button type="button" @click="setView('folders')" :class="viewBtnCls('folders')">
+                        <i class="fas fa-folder"></i> Per cartelle
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -244,7 +247,7 @@ function materialiPage() {
                 });
         },
         viewBtnCls(view) {
-            const base = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors';
+            const base = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors';
             if (this.view === view) {
                 return base + ' bg-primary-600 text-white dark:bg-primary-900/30';
             }
