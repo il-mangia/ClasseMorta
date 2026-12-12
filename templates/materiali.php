@@ -31,6 +31,36 @@ ob_start();
             </div>
         </div>
 
+        <!-- DIV FILTRI: docente, materia, ordinamento -->
+        <div class="mb-4 flex flex-wrap gap-3 items-end rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Docente</label>
+                <select x-model="filterBy.teacher" class="w-auto min-w-[140px] max-w-[280px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                    <option value="">Tutti i docenti</option>
+                    <template x-for="t in uniqueTeachers">
+                        <option :value="t" x-text="t"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Materia</label>
+                <select x-model="filterBy.subject" class="w-auto min-w-[140px] max-w-[280px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                    <option value="">Tutte le materie</option>
+                    <template x-for="s in uniqueSubjects">
+                        <option :value="s" x-text="s"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Ordina per</label>
+                <select x-model="sortBy" class="w-auto min-w-[120px] max-w-[200px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                    <option value="date_desc">Data (più recente)</option>
+                    <option value="date_asc">Data (più vecchio)</option>
+                    <option value="name">Nome</option>
+                </select>
+            </div>
+        </div>
+
         <div x-show="loading" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
             <svg class="animate-spin h-8 w-8 mx-auto text-primary-600 dark:text-primary-400" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
@@ -52,15 +82,15 @@ ob_start();
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">I materiali vengono caricati dai docenti su ClasseViva.</p>
         </div>
 
-        <div x-show="!loading && !error && teachers.length > 0" class="space-y-6">
+        <div x-show="!loading && !error && filteredFiles.length > 0" class="space-y-6">
             <!-- Vista Tutti i file (lista piatta) -->
             <template x-if="view === 'list'">
                 <section class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" x-show="view === 'list'">
                     <div class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                        <template x-for="teacher in teachers" :key="teacher.teacher_name">
-                            <div x-show="getFlatFiles().some(f => f.teacher_name === teacher.teacher_name)" class="bg-white dark:bg-neutral-900" x-cloak>
+                        <template x-for="teacher in uniqueTeachers" :key="teacher">
+                            <div x-show="filteredFiles.some(f => f.teacher_name === teacher)" class="bg-white dark:bg-neutral-900" x-cloak>
                                 <ul>
-                                    <template x-for="item in getFlatFiles().filter(f => f.teacher_name === teacher.teacher_name)" :key="item.id">
+                                    <template x-for="item in filteredFiles.filter(f => f.teacher_name === teacher)" :key="item.id">
                                         <li class="flex items-center gap-3 py-2 px-4 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors" x-show="view === 'list'">
                                             <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(item)">
                                                 <i :class="'fas ' + itemIcon(item)" class="text-lg"></i>
@@ -122,10 +152,10 @@ ob_start();
                                     <button type="button" @click="toggleFolder(teacher.teacher_name, folder.name || 'folder-' + folderIndex)"
                                             class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
                                         <span class="flex items-center gap-2 min-w-0">
-                                            <i class="fas fa-folder text-slate-500 dark:text-slate-400 text-sm w-4 h-4 shrink-0"></i>
+                                            <i class="fas fa-folder text-slate-500 dark:text-slate-400 text-sm w-4 h-4 shrink-0 leading-none"></i>
                                             <span class="text-sm font-medium text-slate-900 dark:text-white truncate" x-text="folder.name || 'Materiali'"></span>
                                         </span>
-                                        <i class="fas fa-chevron-right text-sm text-slate-400 dark:text-slate-500 transition-all duration-200 shrink-0"
+                                        <i class="fas fa-chevron-right text-sm text-slate-400 dark:text-slate-500 transition-all duration-200 shrink-0 leading-none"
                                            :style="'transform: rotate(' + (isFolderExpanded(teacher.teacher_name, folder.name || 'folder-' + folderIndex) ? '90deg' : '0deg') + ');'"></i>
                                     </button>
                                     <div x-show="isFolderExpanded(teacher.teacher_name, folder.name || 'folder-' + folderIndex)"
@@ -145,20 +175,20 @@ ob_start();
                                                                 @click.prevent="preview(item)"
                                                                 :title="'Anteprima: ' + (item.name || item.id)"
                                                                 class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
-                                                            <i class="fas fa-eye"></i> Visualizza
+                                                            <i class="fas fa-eye leading-none"></i> <span class="hidden sm:inline">Visualizza</span>
                                                         </button>
                                                         <a x-show="item.type !== 'link'"
                                                            :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
                                                            target="_blank" rel="noopener"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
-                                                            <i class="fas fa-download"></i> Scarica
+                                                            <i class="fas fa-download leading-none"></i> <span class="hidden sm:inline">Scarica</span>
                                                         </a>
                                                         <a x-show="item.type === 'link'"
                                                            :href="item.url || CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
                                                            target="_blank" rel="noopener"
                                                            :title="item.url ? (item.name || 'Apri il collegamento') : 'Il collegamento non ha URL; scarica il file'"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
-                                                            <i class="fas fa-external-link"></i> Apri collegamento
+                                                            <i class="fas fa-external-link leading-none"></i> <span class="hidden sm:inline">Apri collegamento</span>
                                                         </a>
                                                     </div>
                                                 </li>
@@ -241,6 +271,33 @@ function materialiPage() {
         error: '',
         view: 'list', // 'list' o 'folders'
         expandedFolders: new Set(),
+        filterBy: { teacher: '', subject: '' },
+        sortBy: 'date_desc',
+        get uniqueTeachers() {
+            return [...new Set(this.getFlatFiles().map(f => f.teacher_name).filter(Boolean))];
+        },
+        get uniqueSubjects() {
+            return [...new Set(this.getFlatFiles().map(f => {
+                const ext = this.getExt(f.name || '');
+                const map = { pdf: 'PDF', doc: 'Doc', docx: 'Doc', xls: 'XLS', xlsx: 'XLS', ppt: 'PPT', pptx: 'PPT' };
+                return map[ext] || 'Altro';
+            }).filter(Boolean))];
+        },
+        get filteredFiles() {
+            return this.getFlatFiles()
+                .filter(f => !this.filterBy.teacher || f.teacher_name === this.filterBy.teacher)
+                .filter(f => !this.filterBy.subject || {
+                    pdf: 'PDF', doc: 'Doc', docx: 'Doc', xls: 'XLS', xlsx: 'XLS', ppt: 'PPT', pptx: 'PPT'
+                }[this.getExt(f.name || '')] === this.filterBy.subject)
+                .sort((a, b) => {
+                    const da = a.share_dt || a.created_at || '';
+                    const db = b.share_dt || b.created_at || '';
+                    if (this.sortBy === 'date_desc') return db.localeCompare(da);
+                    if (this.sortBy === 'date_asc') return da.localeCompare(db);
+                    if (this.sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+                    return 0;
+                });
+        },
         viewBtnCls(view) {
             const base = 'inline-flex items-center gap-2 px-3 py-1 text-xs font-medium rounded-lg transition-colors';
             if (this.view === view) {
