@@ -1,0 +1,116 @@
+// Test della vista "Medie per Materia" e del caricamento voti (templates/voti.php).
+// Estrae lo script reale di votiPage() dal template, stubba fetch e verifica:
+// - medie per materia con voti numerici, in codice lettera (b/ds) e non numerici;
+// - risposta di errore dell'API: messaggio leggibile (loadError), niente crash;
+// - lista vuota e shape non-array non rompono lo stato.
+// Uso: `node tests/test_voti_medie.js`
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const tpl = fs.readFileSync(path.join(__dirname, '..', 'templates', 'voti.php'), 'utf8');
+const match = tpl.match(/<script nonce="<\?= \$nonce \?>">([\s\S]*?)<\/script>/);
+assert(match, 'blocco <script> non trovato in voti.php');
+eval(match[1]);
+
+// Struttura: il div della scheda "Elenco voti" deve chiudersi PRIMA della sezione
+// Medie (altrimenti Medie/Scrutini sono annidati dentro il div x-show="voti" e
+// spariscono quando si cambia scheda: il bug segnalato dal proprietario).
+{
+    const start = tpl.indexOf('x-show="activeView === \'voti\'"');
+    const end = tpl.indexOf('<!-- Medie per Materia Tab -->');
+    assert(start >= 0 && end > start, 'marcatori scheda voti/medie non trovati');
+    const segment = tpl.slice(start, end);
+    const opens = (segment.match(/<div[\s>]/g) || []).length;
+    const closes = (segment.match(/<\/div>/g) || []).length;
+    assert.strictEqual(closes, opens + 1, `scheda voti non chiusa prima di Medie (aperture=${opens}, chiusure=${closes})`);
+}
+
+global.CM_BASE = '';
+global.window = { location: { search: '' } };
+
+function grade(subject, value, period, date) {
+    return { id: subject + date, subject, value, period, date, description: '', type: 'Verifica', teacher: '' };
+}
+
+const syntheticGrades = [
+    grade('MATEMATICA', 'b', 'Primo periodo', '2026-10-01'),   // codice lettera: vale 7.5 (gradeNumber)
+    grade('MATEMATICA', 'ds', 'Primo periodo', '2026-10-02'),  // codice lettera: vale 8.5
+    grade('MATEMATICA', '5', 'Secondo periodo', '2027-01-10'), // numerico: 5
+    grade('ITALIANO', 'Ottimo', 'Primo periodo', '2026-10-03'), // parola non numerica: esclusa
+    grade('ITALIANO', 'nc', 'Primo periodo', '2026-10-04'),     // non a voto: escluso
+    grade('STORIA', 'x', 'Primo periodo', '2026-10-05'),        // nessun valore numerico: materia assente
+];
+
+let fetchImpl = async () => ({ ok: true, json: async () => syntheticGrades });
+global.fetch = (...args) => fetchImpl(...args);
+
+(async () => {
+    const page = votiPage();
+    page.$nextTick = async () => {};
+    await page.loadGrades();
+
+    assert.strictEqual(page.loadError, '', 'nessun errore con risposta valida');
+    const mat = page.subjectPeriodStats.find(s => s.subject === 'MATEMATICA');
+    assert(mat, 'MATEMATICA presente nelle medie per materia');
+    assert.strictEqual(mat.overallAverage, '7.00', `media complessiva MATEMATICA attesa 7.00, ottenuta ${mat.overallAverage}`);
+    assert.deepStrictEqual(
+        mat.periodAverages.map(p => [p.period, p.average, p.count]),
+        [['Primo periodo', '8.00', 2], ['Secondo periodo', '5.00', 1]],
+        'medie per periodo di MATEMATICA (lettere b/ds conteggiate)',
+    );
+    assert(!page.subjectPeriodStats.some(s => s.subject === 'ITALIANO'), 'ITALIANO senza voti numerici assente');
+    assert(!page.subjectPeriodStats.some(s => s.subject === 'STORIA'), 'STORIA senza voti numerici assente');
+    assert.strictEqual(page.subjectGeneralAverage(), '7.00', 'banner con una sola materia valida: la sua media');
+
+    // Click sulla materia: vai all'elenco voti filtrato per quella materia (#34 follow-up).
+    page.openSubjectGrades('MATEMATICA');
+    assert.strictEqual(page.activeView, 'voti', 'click materia: vista elenco voti');
+    assert.strictEqual(page.filters.subject, 'MATEMATICA', 'click materia: filtro materia impostato');
+    assert(page.filteredGrades.length > 0 && page.filteredGrades.every(g => g.subject === 'MATEMATICA'), 'elenco filtrato solo MATEMATICA');
+
+    // Caso discriminante: A=9.00 con 1 voto, B=5.00 con 3 voti.
+    // Media ponderata per voti = 6.00; media delle medie per materia = 7.00.
+    const disc = votiPage();
+    disc.$nextTick = async () => {};
+    fetchImpl = async () => ({
+        ok: true,
+        json: async () => [
+            grade('MATEMATICA', '9', 'Primo periodo', '2026-10-01'),
+            grade('ITALIANO', '5', 'Primo periodo', '2026-10-01'),
+            grade('ITALIANO', '5', 'Primo periodo', '2026-10-02'),
+            grade('ITALIANO', '5', 'Primo periodo', '2026-10-03'),
+            grade('STORIA', 'x', 'Primo periodo', '2026-10-04'),
+        ],
+    });
+    await disc.loadGrades();
+    assert.strictEqual(disc.stats.average, '6.00', 'media ponderata per voti (controllo)');
+    assert.strictEqual(disc.subjectGeneralAverage(), '7.00', 'banner: media delle medie per materia');
+
+    // Cambio vista verso medie/scrutini: stati e classi tab funzionano.
+    page.activeView = 'medie';
+    assert.strictEqual(page.activeView, 'medie', 'vista medie attiva');
+    page.activeView = 'scrutini';
+    assert.strictEqual(typeof page.tabBtnCls('scrutini'), 'string', 'tab scrutini ha classi di stato');
+    assert(page.tabBtnCls('scrutini').length > 0, 'tab scrutini non vuota');
+
+    // Errore API (shape non-array, es. sessione scaduta): messaggio leggibile, nessuno stato rotto.
+    const failing = votiPage();
+    failing.$nextTick = async () => {};
+    fetchImpl = async () => ({ ok: false, status: 401, json: async () => ({ detail: 'Sessione scaduta' }) });
+    await failing.loadGrades();
+    assert.deepStrictEqual(failing.grades, [], 'gradi vuoti su errore API');
+    assert(failing.loadError && failing.loadError.length > 0, 'loadError impostato su errore API');
+    assert.deepStrictEqual(failing.subjectPeriodStats, [], 'nessuna media su errore API');
+
+    // Lista vuota valida: nessun errore, nessuna media.
+    const empty = votiPage();
+    empty.$nextTick = async () => {};
+    fetchImpl = async () => ({ ok: true, json: async () => [] });
+    await empty.loadGrades();
+    assert.strictEqual(empty.loadError, '', 'lista vuota non e un errore');
+    assert.deepStrictEqual(empty.subjectPeriodStats, [], 'nessuna media con lista vuota');
+    assert.strictEqual(empty.subjectGeneralAverage(), '--', 'banner senza voti validi: -- e non NaN');
+
+    console.log('test_voti_medie.js: OK');
+})().catch(e => { console.error(e); process.exit(1); });
