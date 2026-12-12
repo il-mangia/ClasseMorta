@@ -8,6 +8,11 @@ ob_start();
 </style>
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="materialiPage()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="mb-6 flex items-center gap-2">
+            <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
+            </a>
+        </div>
         <div class="flex items-center gap-3 mb-6">
             <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
                 <i class="fas fa-cloud-arrow-down text-xl text-primary-700 dark:text-primary-300"></i>
@@ -18,46 +23,45 @@ ob_start();
             </div>
         </div>
 
-        <!-- DIV FILTRI: scelta della vista -->
-        <div class="mb-4 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Visualizza</span>
-            <div class="flex gap-2">
-                <button type="button" @click="setView('list')" :class="viewBtnCls('list')">
-                    <i class="fas fa-list"></i> Tutti i file
-                </button>
-                <button type="button" @click="setView('folders')" :class="viewBtnCls('folders')">
-                    <i class="fas fa-folder"></i> Per cartelle
-                </button>
-            </div>
-        </div>
-
-        <!-- DIV FILTRI: docente, materia, ordinamento -->
-        <div class="mb-4 flex flex-wrap gap-3 items-end rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-            <div class="flex flex-col gap-1">
+        <!-- DIV FILTRI: docente, materia, ordinamento, visualizza -->
+        <div class="mb-4 flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-end rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div class="flex flex-col gap-1 w-full sm:w-auto sm:flex-1 sm:min-w-[140px]">
                 <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Docente</label>
-                <select x-model="filterBy.teacher" class="w-auto min-w-[140px] max-w-[280px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                <select x-model="filterBy.teacher" class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
                     <option value="">Tutti i docenti</option>
                     <template x-for="t in uniqueTeachers">
                         <option :value="t" x-text="t"></option>
                     </template>
                 </select>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1 w-full sm:w-auto sm:flex-1 sm:min-w-[140px]">
                 <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Materia</label>
-                <select x-model="filterBy.subject" class="w-auto min-w-[140px] max-w-[280px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                <select x-model="filterBy.subject" class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
                     <option value="">Tutte le materie</option>
                     <template x-for="s in uniqueSubjects">
                         <option :value="s" x-text="s"></option>
                     </template>
                 </select>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1 w-full sm:w-auto sm:min-w-[120px]">
                 <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Ordina per</label>
-                <select x-model="sortBy" class="w-auto min-w-[120px] max-w-[200px] rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+                <select x-model="sortBy" class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
                     <option value="date_desc">Data (più recente)</option>
                     <option value="date_asc">Data (più vecchio)</option>
                     <option value="name">Nome</option>
                 </select>
+            </div>
+            <!-- Selettore vista: colonna su mobile, a destra su desktop -->
+            <div class="flex flex-col gap-1 w-full sm:w-auto sm:ml-auto">
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Visualizza</span>
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+                    <button type="button" @click="setView('list')" :class="viewBtnCls('list') + ' w-full sm:w-auto justify-center sm:justify-start'">
+                        <i class="fas fa-list"></i> Tutti i file
+                    </button>
+                    <button type="button" @click="setView('folders')" :class="viewBtnCls('folders') + ' w-full sm:w-auto justify-center sm:justify-start'">
+                        <i class="fas fa-folder"></i> Per cartelle
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -99,7 +103,7 @@ ob_start();
                                                 <p class="text-sm font-medium text-slate-900 dark:text-white truncate" x-text="item.name || ('Materiale ' + item.id)"></p>
                                                 <p class="text-xs text-slate-500 dark:text-slate-400" x-text="item.folder_name + ' • ' + meta(item)"></p>
                                             </div>
-                                            <div class="flex items-center gap-2 shrink-0">
+                                            <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 justify-end">
                                                 <a x-show="item.type !== 'link'"
                                                    :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
                                                    target="_blank" rel="noopener"
@@ -156,7 +160,7 @@ ob_start();
                                          class="bg-neutral-50 dark:bg-neutral-800/50 divide-y divide-neutral-200 dark:divide-neutral-800">
                                         <template x-if="folder.contents && folder.contents.length > 0">
                                             <template x-for="item in folder.contents" :key="item.id">
-                                                <li class="flex items-center gap-3 py-2 px-8 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                                                <li class="flex flex-wrap items-center gap-3 py-2 px-4 sm:px-8 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                                                     <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(item)">
                                                         <i :class="'fas ' + itemIcon(item)" class="text-lg"></i>
                                                     </div>
@@ -243,11 +247,11 @@ function materialiPage() {
                 });
         },
         viewBtnCls(view) {
-            const base = 'inline-flex items-center gap-2 px-3 py-1 text-xs font-medium rounded-lg transition-colors';
+            const base = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors';
             if (this.view === view) {
                 return base + ' bg-primary-600 text-white dark:bg-primary-900/30';
             }
-            return base + ' bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800';
+            return base + ' text-slate-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800';
         },
         setView(view) {
             this.view = view;

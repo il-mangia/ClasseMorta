@@ -6,21 +6,34 @@ ob_start();
 
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Bottone torna indietro -->
         <div class="mb-6 flex items-center gap-2">
-            <a href="/" class="inline-flex items-center gap-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-                Torna indietro
+            <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
             </a>
         </div>
-        <!-- Page Header -->
+        <!-- Tab Switch -->
         <div class="mb-6">
-            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
-            <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
+            <div class="flex space-x-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 inline-flex">
+                <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button">
+                    <i class="fas fa-list mr-2"></i> Elenco voti
+                </button>
+                <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button">
+                    <i class="fas fa-chart-line mr-2"></i> Medie per Materia
+                </button>
+                <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button">
+                    <i class="fas fa-file-invoice mr-2"></i> Scrutini
+                </button>
+            </div>
         </div>
+        <!-- Elenco Voti Tab -->
+        <div x-show="activeView === 'voti'" x-transition>
+            <!-- Page Header -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
+            </div>
 
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -276,10 +289,80 @@ ob_start();
                 </table>
             </div>
         </div>
+        <!-- Medie per Materia Tab -->
+        <div x-show="activeView === 'medie'" x-transition>
+            <!-- Page Header -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Medie per Materia</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Media delle materie per periodo</p>
+            </div>
+
+            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+                <div x-show="subjectPeriodStats.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
+                    Nessuna media disponibile
+                </div>
+                <div x-show="subjectPeriodStats.length > 0" class="grid grid-cols-1 gap-4">
+                    <template x-for="subject in subjectPeriodStats" :key="subject.subject">
+                        <div class="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-semibold text-slate-900 dark:text-white" x-text="subject.subject"></h3>
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
+                                      :class="getGradeValueClass(subject.overallAverage)"
+                                      x-text="subject.overallAverage"></span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                <template x-for="p in subject.periodAverages" :key="p.period">
+                                    <div class="bg-neutral-50 dark:bg-neutral-800/50 rounded-lg p-3 text-center">
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1" x-text="p.period"></p>
+                                        <p class="text-sm font-bold" :class="getGradeValueClass(p.average)" x-text="p.average"></p>
+                                        <p class="text-xs text-slate-400 dark:text-slate-500" x-text="p.count + ' voto' + (p.count > 1 ? 'i' : '')"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <!-- Scrutini Tab -->
+        <div x-show="activeView === 'scrutini'" x-transition>
+            <!-- Page Header -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Scrutini</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Pagelle e risultati test di valutazione</p>
+            </div>
+
+            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-file-invoice text-2xl text-primary-600 dark:text-primary-400"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Pagelle</h3>
+                    <p class="text-slate-500 dark:text-slate-400 mb-4">Scarica le tue pagelle ai documenti della tua classe</p>
+                </div>
+
+                <!-- Pagelle placeholder - link che reindirizza alla pagina /scrutini -->
+                <div class="border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center">
+                    <a href="<?= e(url('/scrutini')) ?>" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors">
+                        <i class="fas fa-download"></i> Vai a Scrutini
+                    </a>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">
+                        Qui potrai visualizzare e scaricare le pagelle e reperire informazioni sui recuperi
+                    </p>
+                </div>
+
+                <!-- Reindirizzamento a recuperi -->
+                <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
+                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+                        <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
+                        <div class="text-sm text-slate-700 dark:text-slate-300">
+                            <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
-    <!-- Divider between main content and table -->
-    <div class="h-px bg-slate-200/20 dark:bg-slate-800/20 mt-6 mb-6 animate-fade-in"></div>
-</div>
 
 <style>
     /* Badge in classe completa (Tailwind CDN non processa @apply in fogli iniettati a runtime) */
@@ -416,6 +499,7 @@ function votiPage() {
 
     return {
         username: '',
+        activeView: 'voti',
         grades: [],
         filteredGrades: [],
         loading: true,
@@ -425,6 +509,7 @@ function votiPage() {
             ringRatio: 0,
             periodAverages: []
         },
+        subjectPeriodStats: [],
         recoverySubjects: [],
         trends: {},
         filters: { subject: '', month: '', period: '', order: 'recent' },
@@ -453,6 +538,7 @@ function votiPage() {
 
                 this.calculateStats();
                 this.calculatePeriodStats();
+                this.calculateSubjectPeriodStats();
                 this.calculateRecoverySubjects();
                 this.buildTrends();
                 this.buildFilterOptions();
@@ -779,6 +865,83 @@ function votiPage() {
             const num = gradeNumber(value);
             // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
             return !isNaN(num) && num <= 5;
+        },
+
+        tabBtnCls(view) {
+            const base = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors';
+            if (this.activeView === view) {
+                return view === 'scrutini'
+                    ? `${base} bg-primary-600 text-white cursor-pointer`
+                    : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+            }
+            return view === 'scrutini'
+                ? `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`
+                : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+        },
+
+        calculateSubjectPeriodStats() {
+            this.subjectPeriodStats = [];
+
+            if (this.grades.length === 0) return;
+
+            // Group grades by subject
+            const subjectGroups = {};
+            this.grades.forEach(grade => {
+                const subject = grade.subject || 'Altro';
+                if (!subjectGroups[subject]) {
+                    subjectGroups[subject] = [];
+                }
+                subjectGroups[subject].push(grade);
+            });
+
+            // For each subject, calculate averages per period
+            Object.keys(subjectGroups).forEach(subject => {
+                const grades = subjectGroups[subject];
+                const periodGroups = {};
+
+                grades.forEach(g => {
+                    const period = g.period || 'N/A';
+                    if (!periodGroups[period]) {
+                        periodGroups[period] = [];
+                    }
+                    periodGroups[period].push(g);
+                });
+
+                const periodAverages = [];
+                let subjectTotal = 0;
+                let subjectCount = 0;
+
+                Object.keys(periodGroups).forEach(period => {
+                    const pg = periodGroups[period];
+                    const numericGrades = pg
+                        .map(g => parseFloat(g.value))
+                        .filter(v => !isNaN(v));
+
+                    if (numericGrades.length === 0) return;
+
+                    const sum = numericGrades.reduce((a, b) => a + b, 0);
+                    const avg = (sum / numericGrades.length).toFixed(2);
+                    periodAverages.push({
+                        period: period,
+                        average: avg,
+                        count: numericGrades.length
+                    });
+                    subjectTotal += sum;
+                    subjectCount += numericGrades.length;
+                });
+
+                if (periodAverages.length > 0) {
+                    periodAverages.sort((a, b) => a.period.localeCompare(b.period));
+                    const overallAvg = subjectCount > 0 ? (subjectTotal / subjectCount).toFixed(2) : '-';
+                    this.subjectPeriodStats.push({
+                        subject: subject,
+                        overallAverage: overallAvg,
+                        periodAverages: periodAverages
+                    });
+                }
+            });
+
+            this.subjectPeriodStats.sort((a, b) => a.subject.localeCompare(b.subject));
         },
 
         async loadProfile() {
