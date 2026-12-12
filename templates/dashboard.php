@@ -46,12 +46,8 @@ ob_start();
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 via-red-600 to-red-800"></div>
         </div>
 
-        <!-- Grid Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Left Column: ClasseViva Data -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Quick Stats -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <!-- Quick Stats: cinque card (orologio incluso) a tutta larghezza, una sola riga su desktop -->
+        <div class="cm-stats5 mb-6">
 
                     <!-- Compiti in scandeza -->
                     <a href="<?= e(url('/dashboard#compiti-in-scadenza')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
@@ -124,10 +120,10 @@ ob_start();
                     <!-- Orologio analogico/digitale (scelta nelle Impostazioni) -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col items-center justify-center">
                         <div x-show="prefs.clock === 'digital'" class="text-center">
-                            <p class="text-3xl font-bold text-slate-900 dark:text-white" x-text="digitalTime"></p>
+                            <p class="text-3xl font-bold text-slate-900 dark:text-white" style="font-size:clamp(1.125rem,6vw,1.875rem);white-space:nowrap" x-text="digitalTime"></p>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 capitalize" x-text="digitalDate"></p>
                         </div>
-                        <div x-show="prefs.clock !== 'digital'" class="relative w-32 h-32 rounded-full border-4 border-neutral-200 dark:border-neutral-700 shadow-inner">
+                        <div x-show="prefs.clock !== 'digital'" class="relative rounded-full border-4 border-neutral-200 dark:border-neutral-700 shadow-inner" style="width:min(8rem,100%);aspect-ratio:1/1">
                             <!-- Numeri dell'orologio (1-12) posizionati su cerchio -->
                             
                             <template x-for="hour in [12,1,2,3,4,5,6,7,8,9,10,11]" :key="hour">
@@ -145,8 +141,12 @@ ob_start();
                             <span class="absolute top-1/2 left-1/2 w-2.5 h-2.5 bg-red-600 dark:bg-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 z-10"></span>
                         </div>
                     </div>
-                </div>
+        </div>
 
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Column: ClasseViva Data -->
+            <div class="lg:col-span-2 space-y-6">
                 <!-- Ultimi Voti: striscia a scorrimento -->
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
