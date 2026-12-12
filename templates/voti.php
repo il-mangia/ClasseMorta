@@ -164,7 +164,7 @@ ob_start();
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Per recuperare ti serve almeno un ' + subject.gradeToTake"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="subject.recoveryHint"></p>
                                 </div>
                             </div>
                         </template>
@@ -771,13 +771,25 @@ function votiPage() {
                 const avg = sum / numericGrades.length;
 
                 if (avg < 6) {
-                    // voto da prendere = (media desiderata × (n voti + 1)) − somma voti
-                    // shortcut: se >10 un singolo voto non basta per arrivare a 6, non è gestito
-                    const gradeToTake = 6 * (numericGrades.length + 1) - sum;
+                    // Voti aggiuntivi minimi per tornare a media 6 supponendo max 10 a voto:
+                    // serve sum + 10k >= 6(n+k), cioè k >= (6n - sum)/4.
+                    // Mostriamo i primi k-1 voti da 10 e l'ultimo a copertura del resto
+                    // (k=1: il singolo voto, come prima).
+                    const n = numericGrades.length;
+                    const votesNeeded = Math.max(1, Math.ceil((6 * n - sum) / 4 - 1e-9));
+                    const lastVote = 6 * (n + votesNeeded) - sum - 10 * (votesNeeded - 1);
+                    const neededVotes = [
+                        ...Array(votesNeeded - 1).fill('10'),
+                        lastVote.toFixed(2)
+                    ].join(', ').replace(/, ([^,]*)$/, ' e $1');
                     this.recoverySubjects.push({
                         subject: subject,
                         average: avg.toFixed(2),
-                        gradeToTake: gradeToTake.toFixed(2)
+                        gradeToTake: lastVote.toFixed(2),
+                        votesNeeded: votesNeeded,
+                        recoveryHint: votesNeeded === 1
+                            ? 'Per recuperare ti serve almeno un ' + lastVote.toFixed(2)
+                            : `Per recuperare ti servono almeno ${votesNeeded} voti: ${neededVotes}`
                     });
                 }
             });
