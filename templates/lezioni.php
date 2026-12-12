@@ -24,14 +24,11 @@ $absence_badge = [
     'U'  => 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
 ];
 ?>
-<main class="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
-        <a href="/" class="inline-flex items-center gap-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            Torna indietro
+        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
         </a>
     </div>
 
