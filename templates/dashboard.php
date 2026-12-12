@@ -478,7 +478,9 @@ function dashboard() {
                 this.stats.pending_homework = Array.isArray(homework)
                     ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) >= this.todayString()).length
                     : 0;
-                this.stats.agenda_count = Array.isArray(agenda) ? agenda.length : 0;
+                this.stats.agenda_count = Array.isArray(agenda)
+                    ? agenda.filter(a => String(a.date || a.evtDatetimeBegin || '').slice(0, 10) >= this.todayString()).length
+                    : 0;
                 this.stats.unread_notices = Array.isArray(notices) ? notices.filter(n => !n.read).length : 0;
             } catch (e) {
                 console.error('Errore caricamento stats:', e);
