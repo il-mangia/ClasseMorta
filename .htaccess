@@ -8,7 +8,7 @@ Options -Indexes
 RewriteEngine On
 
 # Impedisce l'accesso diretto a codice, dati e file di configurazione
-RewriteRule ^(src|data)/ - [F,L]
+RewriteRule ^(src|data|_privato)/ - [F,L]
 RewriteRule ^(config\.local\.php|config\.php|composer\.json|\.env.*)$ - [F,L]
 
 # Tutto ciò che non è un file reale passa dal front controller

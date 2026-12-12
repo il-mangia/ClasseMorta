@@ -324,11 +324,13 @@ function security_headers(?string $nonce = null, bool $isHtml = false): void
         header('Strict-Transport-Security: max-age=31536000');
     }
     if ($isHtml && $nonce !== null && $nonce !== '') {
-        // blob: serve all'anteprima inline di /materiali (fetch→Blob→objectURL).
+        // blob: serve all'anteprima inline di /materiali e /bacheca (fetch→Blob→objectURL):
+        // i token schema vanno SENZA virgolette (blob:, non 'blob:': virgolettato Chrome
+        // lo scarta come fonte non valida e il PDF in iframe resta bloccato).
         header(
             "Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
-            . "form-action 'self'; object-src 'none'; img-src 'self' data: blob:; "
-            . "frame-src 'blob:'; media-src 'self' blob:; "
+            . "form-action 'self'; object-src blob:; img-src 'self' data: blob:; "
+            . "frame-src blob:; media-src 'self' blob:; "
             . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'"
         );
     }

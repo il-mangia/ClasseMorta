@@ -19,6 +19,13 @@ final class Routes
 
     public const ABSENCE_TYPES = ['A' => 'Assenza', 'R' => 'Ritardo', 'Rb' => 'Ritardo breve', 'U' => 'Uscita anticipata'];
 
+    /** Preferenze modificabili dalla pagina Impostazioni (issue #34): chiave => valori ammessi. */
+    public const PREFERENCE_ALLOWED = [
+        'theme' => ['auto', 'light', 'dark'],
+        'clock' => ['analog', 'digital'],
+        'media' => ['votes', 'subjects'],
+    ];
+
     private const ABSENCE_DETAILS_NOTICE_VERSION = '2';
     private const ABSENCE_DETAILS_MINIMUM_AGE = 14;
 
@@ -107,6 +114,7 @@ final class Routes
             '/bacheca' => 'bacheca.php',
             '/scrutini' => 'scrutini.php',
             '/materiali' => 'materiali.php',
+            '/impostazioni' => 'impostazioni.php',
         ];
         if (isset($pages[$path])) {
             if ($path === '/orario') {
@@ -628,7 +636,8 @@ final class Routes
                 $inizio = $lezione['inizio'] ?? '';
                 $fine = $lezione['fine'] ?? '';
                 $timeStr = $inizio && $fine ? "$inizio - $fine" : ($inizio ?: $fine ?: '');
-                $materia = $lezione['materia'] ?? '';
+                // Normalizza anche le cache già salvate (es. "AAIRC" -> "IRC / RELIGIONE", issue #36).
+                $materia = TimetableOcr::normalizeSubjectName((string) ($lezione['materia'] ?? ''));
 
                 $days[$ora - 1]['lessons'][$giornoIdx] = [
                     'subject' => $materia,
@@ -661,6 +670,15 @@ final class Routes
             }
             if ($method === 'DELETE') {
                 self::api_delete_todo($id);
+            }
+            json_error('Metodo non consentito', 405);
+        }
+        if ($path === '/api/preferences') {
+            if ($method === 'GET') {
+                self::api_get_preferences();
+            }
+            if ($method === 'POST') {
+                self::api_set_preference();
             }
             json_error('Metodo non consentito', 405);
         }
@@ -799,6 +817,9 @@ final class Routes
             db_session_revoke(is_string($previousToken) ? $previousToken : null);
             login_clear_account($username);
             set_session_cookie($token, $lifetime, $remember);
+        } catch (AccessDeniedException $e) {
+            error_log('[ClasseMorta] Login: accesso negato ClasseViva per IP segnalato');
+            json_error('Accesso negato: il tuo indirizzo IP è segnalato per possibile attività sospetta. Attendi e riprova più tardi senza ripetere i tentativi.', 403);
         } catch (AuthException) {
             json_error('Accesso a ClasseViva non riuscito', 401);
         } catch (DatabaseUnavailable $e) {
@@ -855,6 +876,39 @@ final class Routes
             return null;
         }
         return self::todo_uid();
+    }
+
+    private static function api_get_preferences(): void
+    {
+        $username = current_username() ?? '';
+        if ($username === '') {
+            json_error('Sessione scaduta', 401);
+        }
+        try {
+            json_response(get_user_preferences($username));
+        } catch (DatabaseUnavailable|PDOException $e) {
+            json_error('Database non disponibile', 503);
+        }
+    }
+
+    private static function api_set_preference(): void
+    {
+        $username = current_username() ?? '';
+        if ($username === '') {
+            json_error('Sessione scaduta', 401);
+        }
+        $data = request_body();
+        $key = (string) ($data['key'] ?? '');
+        $value = (string) ($data['value'] ?? '');
+        if (!isset(self::PREFERENCE_ALLOWED[$key]) || !in_array($value, self::PREFERENCE_ALLOWED[$key], true)) {
+            json_error('Preferenza non valida', 400);
+        }
+        try {
+            set_user_preference($username, $key, $value);
+            json_response(get_user_preferences($username));
+        } catch (DatabaseUnavailable|PDOException $e) {
+            json_error('Database non disponibile', 503);
+        }
     }
 
     private static function api_get_todos(): void
@@ -1425,6 +1479,21 @@ final class Routes
 
     private static function render(string $template, array $vars = []): void
     {
+        // Tema scelto nelle Impostazioni (default "auto" = comportamento di sistema).
+        if (!isset($vars['cm_theme'])) {
+            $vars['cm_theme'] = 'auto';
+            $username = current_username();
+            if ($username) {
+                try {
+                    $theme = get_user_preferences($username)['theme'] ?? null;
+                    if (in_array($theme, self::PREFERENCE_ALLOWED['theme'], true)) {
+                        $vars['cm_theme'] = $theme;
+                    }
+                } catch (Throwable $e) {
+                    // DB non disponibile: resta "auto".
+                }
+            }
+        }
         extract($vars, EXTR_SKIP);
         $nonce = cm_nonce();
         $username = $username ?? '';

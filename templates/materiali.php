@@ -19,7 +19,7 @@ ob_start();
             </div>
             <div class="min-w-0">
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Materiali Didattici</h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">I file caricati dai tuoi docenti, ordinati per docente e cartella</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">I file caricati dai tuoi docenti, ordinati per data, dai più recenti</p>
             </div>
         </div>
 
@@ -91,27 +91,31 @@ ob_start();
             <template x-if="view === 'list'">
                 <section class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" x-show="view === 'list'">
                     <div class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                        <template x-for="teacher in uniqueTeachers" :key="teacher">
-                            <div x-show="filteredFiles.some(f => f.teacher_name === teacher)" class="bg-white dark:bg-neutral-900" x-cloak>
                                 <ul>
-                                    <template x-for="item in filteredFiles.filter(f => f.teacher_name === teacher)" :key="item.id">
+                                    <template x-for="item in filteredFiles" :key="item.id">
                                         <li class="flex items-center gap-3 py-2 px-4 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors" x-show="view === 'list'">
                                             <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(item)">
                                                 <i :class="'fas ' + itemIcon(item)" class="text-lg"></i>
                                             </div>
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-slate-900 dark:text-white truncate" x-text="item.name || ('Materiale ' + item.id)"></p>
-                                                <p class="text-xs text-slate-500 dark:text-slate-400" x-text="item.folder_name + ' • ' + meta(item)"></p>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400" x-text="item.teacher_name + ' • ' + item.folder_name + ' • ' + meta(item)"></p>
                                             </div>
                                             <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 justify-end">
+                                                <button type="button" x-show="item.type !== 'link'"
+                                                        @click.prevent="openPreview(item)"
+                                                        :title="'Anteprima: ' + (item.name || item.id)"
+                                                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                                                    <i class="fas fa-eye"></i> Visualizza
+                                                </button>
                                                 <a x-show="item.type !== 'link'"
-                                                   :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                   :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
                                                    target="_blank" rel="noopener"
                                                    class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                     <i class="fas fa-download"></i> Scarica
                                                 </a>
                                                 <a x-show="item.type === 'link'"
-                                                   :href="item.url || CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                   :href="item.url || CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
                                                    target="_blank" rel="noopener"
                                                    :title="item.name || 'Apri il collegamento'"
                                                    class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
@@ -121,8 +125,6 @@ ob_start();
                                         </li>
                                     </template>
                                 </ul>
-                            </div>
-                        </template>
                     </div>
                 </section>
             </template>
@@ -130,7 +132,7 @@ ob_start();
             <!-- Vista Per cartelle (accordion) -->
             <template x-if="view === 'folders'">
                 <section class="space-y-6" x-show="view === 'folders'">
-                    <template x-for="teacher in teachers" :key="teacher.teacher_name">
+                    <template x-for="teacher in sortedTeachers()" :key="teacher.teacher_name">
                         <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                             <!-- Header Docente -->
                             <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-3">
@@ -158,8 +160,8 @@ ob_start();
                                     </button>
                                     <div x-show="isFolderExpanded(teacher.teacher_name, folder.name || 'folder-' + folderIndex)"
                                          class="bg-neutral-50 dark:bg-neutral-800/50 divide-y divide-neutral-200 dark:divide-neutral-800">
-                                        <template x-if="folder.contents && folder.contents.length > 0">
-                                            <template x-for="item in folder.contents" :key="item.id">
+                                        <template x-if="sortedContents(folder.contents, teacher.subject).length > 0">
+                                            <template x-for="item in sortedContents(folder.contents, teacher.subject)" :key="item.id">
                                                 <li class="flex flex-wrap items-center gap-3 py-2 px-4 sm:px-8 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                                                     <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(item)">
                                                         <i :class="'fas ' + itemIcon(item)" class="text-lg"></i>
@@ -170,19 +172,19 @@ ob_start();
                                                     </div>
                                                     <div class="flex items-center gap-2 shrink-0">
                                                         <button type="button" x-show="item.type !== 'link'"
-                                                                @click.prevent="preview(item)"
+                                                                @click.prevent="openPreview(item)"
                                                                 :title="'Anteprima: ' + (item.name || item.id)"
                                                                 class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                             <i class="fas fa-eye leading-none"></i> <span class="hidden sm:inline">Visualizza</span>
                                                         </button>
                                                         <a x-show="item.type !== 'link'"
-                                                           :href="CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                           :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
                                                            target="_blank" rel="noopener"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                             <i class="fas fa-download leading-none"></i> <span class="hidden sm:inline">Scarica</span>
                                                         </a>
                                                         <a x-show="item.type === 'link'"
-                                                           :href="item.url || CM_BASE + '/api/classeviva/didactics/' + item.id + '/download'"
+                                                           :href="item.url || CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
                                                            target="_blank" rel="noopener"
                                                            :title="item.url ? (item.name || 'Apri il collegamento') : 'Il collegamento non ha URL; scarica il file'"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
@@ -192,7 +194,7 @@ ob_start();
                                                 </li>
                                             </template>
                                         </template>
-                                        <template x-if="!folder.contents || folder.contents.length === 0">
+                                        <template x-if="sortedContents(folder.contents, teacher.subject).length === 0">
                                             <li class="px-8 py-3">
                                                 <p class="text-sm text-slate-500 dark:text-slate-400">Cartella vuota</p>
                                             </li>
@@ -207,8 +209,60 @@ ob_start();
         </div>
     </main>
 
-    <!-- Modal anteprima -->
-    <!-- (rimosso) -->
+    <!-- Modal anteprima (ripristinata, issue #38) -->
+    <div x-show="preview.visible"
+         x-cloak
+         @keydown.escape.window="closePreview()"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style="background: rgba(0,0,0,.6)">
+        <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-lg w-full max-w-6xl overflow-hidden flex flex-col" style="height:min(calc(100vh - 2rem),900px)"
+             @click.outside="closePreview()">
+            <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" :class="badgeCls(preview.item)">
+                    <i :class="'fas ' + itemIcon(preview.item)" class="text-lg"></i>
+                </div>
+                <p class="flex-1 min-w-0 text-sm font-medium text-slate-900 dark:text-white truncate"
+                   x-text="preview.item ? (preview.item.name || ('Materiale ' + preview.item.id)) : ''"></p>
+                <button type="button" @click="closePreview()"
+                        class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
+                        aria-label="Chiudi anteprima">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 text-center flex-1 min-h-0 flex flex-col">
+                <p x-show="preview.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento anteprima...</p>
+                <p x-show="!preview.loading && preview.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="preview.error"></p>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'pdf'">
+                    <iframe :src="preview.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'image'">
+                    <img :src="preview.src" :alt="preview.item.name || 'Anteprima'" class="mx-auto" style="max-height:72vh" />
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'video'">
+                    <video :src="preview.src" controls class="mx-auto" style="max-height:72vh"></video>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'audio'">
+                    <audio :src="preview.src" controls class="w-full" style="max-width:480px"></audio>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'text'">
+                    <pre class="text-left text-xs bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-800 rounded-lg p-4"
+                         style="max-height:72vh; overflow:auto; white-space:pre-wrap; word-break:break-word; font-family:monospace" x-text="preview.text"></pre>
+                </template>
+                <template x-if="!preview.loading && !preview.error && preview.kind === 'other'">
+                    <div class="py-6">
+                        <i :class="'fas ' + itemIcon(preview.item)" class="text-4xl text-neutral-600 dark:text-neutral-400"></i>
+                        <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Anteprima non disponibile per questo tipo di file.</p>
+                        <div class="mt-4 flex justify-center">
+                            <a :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(preview.item) + '/download'" target="_blank" rel="noopener"
+                               class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                                <i class="fas fa-download"></i> Scarica invece
+                            </a>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script nonce="<?= $nonce ?>">
@@ -225,26 +279,63 @@ function materialiPage() {
             return [...new Set(this.getFlatFiles().map(f => f.teacher_name).filter(Boolean))];
         },
         get uniqueSubjects() {
-            return [...new Set(this.getFlatFiles().map(f => {
-                const ext = this.getExt(f.name || '');
-                const map = { pdf: 'PDF', doc: 'Doc', docx: 'Doc', xls: 'XLS', xlsx: 'XLS', ppt: 'PPT', pptx: 'PPT' };
-                return map[ext] || 'Altro';
-            }).filter(Boolean))];
+            return [...new Set(this.getFlatFiles().map(f => this.itemSubject(f)))]
+                .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        },
+        // Materia scolastica vera (dal docente, join /subjects lato client):
+        // prima descrizione alfabetica; 'Altro' solo se il docente non e mappato.
+        itemSubject(item) {
+            return item?.subject || 'Altro';
+        },
+        sortedTeachers() {
+            return this.teachers
+                .map((teacher, idx) => ({ teacher, idx }))
+                .filter(({ teacher }) => !this.filterBy.teacher || teacher.teacher_name === this.filterBy.teacher)
+                .sort((a, b) => {
+                    const bySubject = (a.teacher.subject || '').localeCompare(b.teacher.subject || '', undefined, { numeric: true });
+                    return bySubject || (a.idx - b.idx);
+                })
+                .map(({ teacher }) => teacher);
         },
         get filteredFiles() {
             return this.getFlatFiles()
                 .filter(f => !this.filterBy.teacher || f.teacher_name === this.filterBy.teacher)
-                .filter(f => !this.filterBy.subject || {
-                    pdf: 'PDF', doc: 'Doc', docx: 'Doc', xls: 'XLS', xlsx: 'XLS', ppt: 'PPT', pptx: 'PPT'
-                }[this.getExt(f.name || '')] === this.filterBy.subject)
+                .filter(f => !this.filterBy.subject || this.itemSubject(f) === this.filterBy.subject)
+                // Lista piatta: criterio globale (default data piu recente prima),
+                // senza-data in coda; a parita, tie-break docente/cartella/nome naturale.
                 .sort((a, b) => {
-                    const da = a.share_dt || a.created_at || '';
-                    const db = b.share_dt || b.created_at || '';
-                    if (this.sortBy === 'date_desc') return db.localeCompare(da);
-                    if (this.sortBy === 'date_asc') return da.localeCompare(db);
-                    if (this.sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
-                    return 0;
+                    const byCriterion = this.compareFiles(a, b);
+                    if (byCriterion) return byCriterion;
+                    if (a._teacherIdx !== b._teacherIdx) return a._teacherIdx - b._teacherIdx;
+                    if (a._folderIdx !== b._folderIdx) return a._folderIdx - b._folderIdx;
+                    return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
                 });
+        },
+        subjectCategory(item) {
+            // Compat: la categoria storica da estensione non e piu la chiave materia;
+            // resta solo per eventuali riferimenti residui, delega a itemSubject.
+            return this.itemSubject(item);
+        },
+        compareFiles(a, b) {
+            if (this.sortBy === 'name') return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
+            const da = a.share_dt || a.created_at || '';
+            const db = b.share_dt || b.created_at || '';
+            if (!da && !db) return 0;
+            if (!da) return 1; // senza data sempre in coda, in entrambe le direzioni
+            if (!db) return -1;
+            return this.sortBy === 'date_asc' ? da.localeCompare(db) : db.localeCompare(da);
+        },
+        // Contenuti di una cartella (vista cartelle): stesso filtro materia e
+        // stesso ordinamento della vista lista, prima ignorati qui.
+        sortedContents(contents, subject) {
+            return (contents || [])
+                .filter(c => !this.filterBy.subject || (subject || this.itemSubject(c)) === this.filterBy.subject)
+                .sort((a, b) => this.compareFiles(a, b));
+        },
+        // Download/anteprima: l'endpoint item vuole contentId (verificato sui dati
+        // reali: stesso elemento, contentId -> 200 PDF, objectId -> 404).
+        itemDownloadId(item) {
+            return item?.id ?? item?.object_id;
         },
         viewBtnCls(view) {
             const base = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors';
@@ -269,13 +360,13 @@ function materialiPage() {
         },
         getFlatFiles() {
             const files = [];
-            for (const teacher of this.teachers) {
-                for (const folder of (teacher.folders || [])) {
+            this.teachers.forEach((teacher, teacherIdx) => {
+                (teacher.folders || []).forEach((folder, folderIdx) => {
                     for (const item of (folder.contents || [])) {
-                        files.push({ ...item, teacher_name: teacher.teacher_name, folder_name: folder.name });
+                        files.push({ ...item, teacher_name: teacher.teacher_name, subject: teacher.subject || null, folder_name: folder.name, _teacherIdx: teacherIdx, _folderIdx: folderIdx });
                     }
-                }
-            }
+                });
+            });
             return files;
         },
         preview: { visible: false, loading: false, error: '', item: null, kind: 'none', src: '', text: '' },
@@ -338,14 +429,14 @@ function materialiPage() {
             if (['txt','md','html','css','js','csv','log','json','xml'].includes(ext)) return 'text';
             return 'other';
         },
-        async preview(item) {
+        async openPreview(item) {
             this.closePreview();
             this.preview = {
                 visible: true, loading: true, error: '', item, kind: 'other',
                 src: '', text: ''
             };
             try {
-                const response = await fetch(CM_BASE + '/api/classeviva/didactics/' + item.id + '/download', { credentials: 'include' });
+                const response = await fetch(CM_BASE + '/api/classeviva/didactics/' + this.itemDownloadId(item) + '/download', { credentials: 'include' });
                 if (!response.ok) throw new Error('Anteprima non disponibile');
                 const blob = await response.blob();
                 // Il nome del materiale può non avere estensione: il tipo si

@@ -14,7 +14,7 @@ ob_start();
 
 <!-- Filtri circolari -->
 <div class="mb-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div class="cm-filters5">
         <label class="block text-sm">
             <span class="block mb-1 text-slate-500 dark:text-slate-400">Cerca (numero o titolo)</span>
             <input type="search" x-model="filters.q" placeholder="es. 343" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
@@ -35,6 +35,17 @@ ob_start();
                 <option value="read">Già lette</option>
             </select>
         </label>
+        <div class="block text-sm">
+            <span class="block mb-1 text-slate-500 dark:text-slate-400">Vista</span>
+            <div class="flex gap-2">
+                <button type="button" @click="setView('grid')" :aria-pressed="view === 'grid'" :class="view === 'grid' ? 'cm-view-active' : ''" class="inline-flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                    <i class="fas fa-th" aria-hidden="true"></i> Griglia
+                </button>
+                <button type="button" @click="setView('list')" :aria-pressed="view === 'list'" :class="view === 'list' ? 'cm-view-active' : ''" class="inline-flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
+                    <i class="fas fa-list" aria-hidden="true"></i> Lista
+                </button>
+            </div>
+        </div>
     </div>
     <button type="button" x-show="filters.q || filters.from || filters.to || filters.read" @click="filters = { q: '', from: '', to: '', read: '' }" class="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
         <i class="fas fa-xmark" aria-hidden="true"></i> Azzera filtri
@@ -56,20 +67,28 @@ ob_start();
         </div>
         <div class="px-6 py-4">
             <!-- Con molte circolari da leggere si va su più colonne invece di allungare la card -->
-            <div class="grid gap-3" :class="filtered(unread_list).length > 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : ''">
+            <div class="grid gap-3" :class="view === 'list' ? 'grid-cols-1' : (filtered(unread_list).length > 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : '')">
                 <p x-show="!filtered(unread_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
-                <template x-for="notice in filtered(unread_list)" :key="notice.id">
+                <template x-for="notice in visibleItems(filtered(unread_list), shownUnread)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
-                        <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
-                        <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
-                        <div class="flex gap-2">
+                        <span class="flex-1 min-w-0 truncate text-sm font-medium cursor-pointer hover:underline" @click="viewNotice(notice)" x-text="notice.title"></span>
+                        <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0 whitespace-nowrap" x-text="formatDate(notice.date)"></span>
+                        <div class="flex gap-2 shrink-0">
+                            <button @click="viewNotice(notice)" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Visualizza PDF">
+                                <i class="fas fa-eye"></i>
+                            </button>
                             <button @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Scarica PDF">
                                 <i class="fas fa-download"></i>
                             </button>
                         </div>
                     </div>
                 </template>
+            </div>
+            <div x-show="filtered(unread_list).length > shownUnread" class="mt-4 flex justify-center">
+                <button type="button" @click="showMore('unread')" aria-label="Mostra più circolari non lette" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i> <span x-text="`Mostra più (${filtered(unread_list).length - shownUnread})`"></span>
+                </button>
             </div>
         </div>
     </div>
@@ -90,12 +109,15 @@ ob_start();
         <div class="px-6 py-4">
             <div class="space-y-3">
                 <p x-show="!filtered(total_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
-                <template x-for="notice in filtered(total_list)" :key="notice.id">
+                <template x-for="notice in visibleItems(filtered(total_list), shownTotal)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                         <div class="w-3 h-3 rounded-full" :class="notice.read ? 'bg-green-500' : 'bg-red-500'"></div>
-                        <span class="flex-1 truncate text-sm font-medium" x-text="notice.title"></span>
-                        <span class="text-xs text-slate-400 dark:text-slate-500" x-text="formatDate(notice.date)"></span>
-                        <div class="flex gap-2">
+                        <span class="flex-1 min-w-0 truncate text-sm font-medium cursor-pointer hover:underline" @click="viewNotice(notice)" x-text="notice.title"></span>
+                        <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0 whitespace-nowrap" x-text="formatDate(notice.date)"></span>
+                        <div class="flex gap-2 shrink-0">
+                            <button @click="viewNotice(notice)" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Visualizza PDF">
+                                <i class="fas fa-eye"></i>
+                            </button>
                             <button @click="downloadNotice(notice.id, notice.evtCode || 'CF')" class="p-1 rounded text-slate-400 hover:text-primary-600 dark:hover:text-primary-400" title="Scarica PDF">
                                 <i class="fas fa-download"></i>
                             </button>
@@ -103,12 +125,49 @@ ob_start();
                     </div>
                 </template>
             </div>
+            <div x-show="filtered(total_list).length > shownTotal" class="mt-4 flex justify-center">
+                <button type="button" @click="showMore('total')" aria-label="Mostra più circolari" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i> <span x-text="`Mostra più (${filtered(total_list).length - shownTotal})`"></span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Modal PDF Viewer -->
-<!-- (rimosso) -->
+<!-- Modal PDF Viewer (ripristinata, issue #38) -->
+<div x-show="pdfViewer.visible" x-cloak @keydown.escape.window="closePDFViewer()"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,.6)">
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-lg w-full max-w-5xl overflow-hidden flex flex-col" style="height:min(calc(100vh - 2rem),900px)"
+         @click.outside="closePDFViewer()">
+        <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-red-100 dark:bg-red-900">
+                <i class="fas fa-file-pdf text-red-600 dark:text-red-400 text-lg"></i>
+            </div>
+            <p class="flex-1 min-w-0 text-sm font-medium text-slate-900 dark:text-white truncate" x-text="pdfViewer.title"></p>
+            <button type="button" @click="closePDFViewer()"
+                    class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
+                    aria-label="Chiudi">
+                <i class="fas fa-xmark"></i>
+            </button>
+        </div>
+        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col">
+            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento PDF...</div>
+            <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
+            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src">
+                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
+            </template>
+            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src" class="py-6">
+                <p class="text-sm text-slate-500 dark:text-slate-400">Nessun allegato disponibile.</p>
+            </div>
+        </div>
+        <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
+            <button @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
+                <i class="fas fa-download"></i> Scarica
+            </button>
+        </div>
+    </div>
+</div>
 </main>
 
 <!-- Avviso download circolare (dopo il modal: a pari z-index resta sopra) -->
@@ -138,6 +197,9 @@ function bacheca() {
         downloading: '',
         downloadTimer: null,
         filters: { q: '', from: '', to: '', read: '' },
+        shownUnread: 12,
+        shownTotal: 12,
+        view: 'grid',
         pdfViewer: {
             visible: false,
             loading: false,
@@ -150,8 +212,33 @@ function bacheca() {
         },
 
         async init() {
+            // Nuovi filtri/ricerca: si torna alla prima tranche per sezione.
+            if (this.$watch) {
+                this.$watch('filters', () => this.resetShowMore());
+            }
             // Carica statistiche
             await this.loadStats();
+        },
+
+        visibleItems(list, count) {
+            return list.slice(0, count);
+        },
+
+        showMore(section) {
+            if (section === 'unread') {
+                this.shownUnread += 12;
+            } else {
+                this.shownTotal += 12;
+            }
+        },
+
+        resetShowMore() {
+            this.shownUnread = 12;
+            this.shownTotal = 12;
+        },
+
+        setView(view) {
+            this.view = view;
         },
 
         // Date come 'YYYY-MM-DD' (API e <input type="date">): il confronto tra stringhe basta
@@ -159,7 +246,7 @@ function bacheca() {
             const q = this.filters.q.trim().toLowerCase();
             const { from, to, read } = this.filters;
             return list.filter(n =>
-                (!q || (n.title || '').toLowerCase().includes(q))
+                (!q || (n.title || '').toLowerCase().includes(q) || String(n.number ?? '').includes(q))
                 && (!from || (n.date && n.date >= from))
                 && (!to || (n.date && n.date <= to))
                 && (!read || n.read === (read === 'read'))
@@ -187,10 +274,10 @@ function bacheca() {
             // Segna come letta immediatamente
             const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
-            // Se non ha allegato, chiudi subito
+            // Se non ha allegato, mostra il messaggio nella modale (prima: clic senza risposta)
             if (notice.has_attachment === false) {
                 this.pdfViewer = {
-                    visible: false,
+                    visible: true,
                     loading: false,
                     error: 'Nessun allegato disponibile.',
                     src: '',
@@ -229,6 +316,13 @@ function bacheca() {
                 const blob = await response.blob();
                 // Aggiungiamo qui la logica corretta per determinare il kind dal MIME type del blob
                 this.pdfViewer.kind = this.previewKindFromMime(blob.type);
+                // Mai mostrare in iframe una pagina HTML/di blocco scambiata per allegato:
+                // solo PDF/immagini sono visualizzabili qui, il resto ha messaggio + download.
+                if (this.pdfViewer.kind !== 'pdf' && this.pdfViewer.kind !== 'image') {
+                    this.pdfViewer.error = 'Anteprima non disponibile per questo file. Puoi scaricarlo con il pulsante qui sotto.';
+                    this.pdfViewer.loading = false;
+                    return;
+                }
                 const objectUrl = URL.createObjectURL(blob);
                 this.pdfViewer.src = objectUrl;
                 this.pdfViewerTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));

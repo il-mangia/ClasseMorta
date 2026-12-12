@@ -12,10 +12,12 @@ $scripts = $scripts ?? '';
 $nonce = $nonce ?? '';
 $username = $username ?? '';
 $account = $account ?? '';
+$cm_theme = $cm_theme ?? 'auto';
 ?>
 <!DOCTYPE html>
 <html lang="it">
 <head>
+    <script nonce="<?= e($nonce) ?>">(function(){var t=<?= json_encode($cm_theme) ?>;var d=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="<?= e(asset('favicon.png')) ?>">
@@ -30,19 +32,16 @@ $account = $account ?? '';
         @media (prefers-color-scheme: dark) {
             .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         }
+        .dark .bg-grid { background-image: linear-gradient(to right, #3d1215 1px, transparent 1px), linear-gradient(to bottom, #3d1215 1px, transparent 1px); }
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
         .cm-header { top: 0; }
-        .cm-header-wrap { max-width: 80rem; transition: width .35s ease, max-width .35s ease, padding .35s ease; }
-        .cm-header-card { transition: border-radius .35s ease, padding .35s ease; }
-        /* A riposo (fluttua) la pilla si stringe al contenuto (fit-content) con un
-           poco di respiro; allo scroll torna a piena larghezza con padding 1.5rem.
-           Sinistra un filo più ampia: a destra il bottone utente ha già il suo p-2. */
-        .cm-header:not(.is-scrolled) .cm-header-wrap { width: fit-content; }
-        .cm-header:not(.is-scrolled) .cm-header-card { padding-left: 1.25rem; padding-right: 0.75rem; }
-        .cm-header.is-scrolled .cm-header-wrap { width: 100%; max-width: 100%; padding-inline: 0; }
-        .cm-header.is-scrolled .cm-header-card { border-radius: 1.5rem; padding-inline: 1.5rem; }
+        /* Stesso asse delle pagine (issue #37): contenitore largo come i contenuti
+           (max-w-6xl = 72rem, stessi padding) e mai "fit-content"/piena larghezza
+           allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
+        .cm-header-wrap { width: 100%; max-width: 72rem; }
+        .cm-header-card { padding-inline: 1.25rem; }
         /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
         .cm-nav { gap: 1rem; margin-inline: 1rem; }
         .cm-nav i { margin-right: .4rem; }
@@ -107,6 +106,7 @@ $account = $account ?? '';
                                 </template>
                                 <p x-show="!classInfo()" class="text-sm text-slate-700 dark:text-slate-300">Profilo non disponibile</p>
                             </div>
+                            <a href="<?= e(url('/impostazioni')) ?>" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800">Impostazioni</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
                         </div>

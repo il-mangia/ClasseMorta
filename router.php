@@ -13,7 +13,7 @@ $appName = basename(__DIR__);
 if (str_starts_with($raw, '/' . $appName)) {
     $path = substr($raw, strlen($appName) + 1) ?: '/';
 }
-if (preg_match('#^/(src|data)(/|$)#', $path)) {
+if (preg_match('#^/(src|data|_privato)(/|$)#', $path)) {
     http_response_code(403);
     exit('Accesso negato');
 }

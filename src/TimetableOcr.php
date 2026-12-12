@@ -142,7 +142,7 @@ REGOLE CRUCIALI:
    - "ora": numero intero 1, 2, 3, 4, 5, 6, 7...
    - "inizio": HH:MM
    - "fine": HH:MM
-   - "materia": nome chiaro della materia (es. INFORMATICA, MATEMATICA, SISTEMI E RETI). Se la cella è vuota o ora libera, ometti la lezione o imposta materia a "LIBERO".
+   - "materia": nome chiaro della materia (es. INFORMATICA, MATEMATICA, SISTEMI E RETI). La religione cattolica si scrive "IRC / RELIGIONE": non incollare sigle o altro testo della cella al nome della materia. Se la cella è vuota o ora libera, ometti la lezione o imposta materia a "LIBERO".
    - "docenti": lista con i cognomi dei docenti indicati nella cella. Se in laboratorio / compresenza, includi tutti i docenti presenti.
    - "aula": codice aula/laboratorio se presente (es. "B 010", "B 045 - P.T. EST", "C 170").
    - "is_lab": true se ci sono due docenti in compresenza o la dicitura LAB.
@@ -1048,6 +1048,23 @@ PROMPT;
         return $fallback !== '' ? $fallback : $cleaned;
     }
 
+    /**
+     * Corregge i nomi materia OCR evidentemente incollati/sbagliati.
+     * "AAIRC"/"AIRC" nascono dalla lettura OCR della cella di religione
+     * (4 BINF, martedì 1ª ora): la materia è IRC, da mostrare per esteso.
+     * Gli altri nomi restano invariati (solo trim).
+     */
+    public static function normalizeSubjectName(string $subject): string
+    {
+        $subject = trim(preg_replace('/\s+/', ' ', $subject) ?? $subject);
+        $key = strtoupper($subject);
+        if (in_array($key, ['AAIRC', 'AIRC'], true)) {
+            return 'IRC / RELIGIONE';
+        }
+        // OCR a volte spezza "MATEMATICA" in due token ("MATE MATICA", issue #37 secondaria).
+        return $key === 'MATE MATICA' ? 'MATEMATICA' : $subject;
+    }
+
     public static function timeToMinutes(string $tStr): int
     {
         $tStr = trim($tStr);
@@ -1218,7 +1235,7 @@ PROMPT;
                     ? array_values(array_filter(array_map(static fn($d): string => trim((string) $d), $docenti), static fn(string $d): bool => $d !== ''))
                     : [];
                 $lesson['is_lab'] = (bool) ($lesson['is_lab'] ?? (count($lesson['docenti']) >= 2));
-                $lesson['materia'] = trim((string) ($lesson['materia'] ?? ''));
+                $lesson['materia'] = self::normalizeSubjectName((string) ($lesson['materia'] ?? ''));
             }
             unset($lesson);
 

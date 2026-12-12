@@ -7,14 +7,11 @@ ob_start();
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- Bottone torna indietro -->
-        <div class="mb-6 flex items-center gap-2">
+        <!-- Tab Switch (con "Torna indietro" sulla stessa riga) -->
+        <div class="mb-6 flex flex-wrap items-center gap-3">
             <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
             </a>
-        </div>
-        <!-- Tab Switch -->
-        <div class="mb-6">
             <div class="flex space-x-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 inline-flex">
                 <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button">
                     <i class="fas fa-list mr-2"></i> Elenco voti
@@ -26,6 +23,10 @@ ob_start();
                     <i class="fas fa-file-invoice mr-2"></i> Scrutini
                 </button>
             </div>
+        </div>
+        <!-- Errore di caricamento voti (es. sessione scaduta lato API) -->
+        <div x-show="loadError" x-cloak class="mb-6 p-4 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm" role="alert">
+            <span x-text="loadError"></span>
         </div>
         <!-- Elenco Voti Tab -->
         <div x-show="activeView === 'voti'" x-transition>
@@ -164,7 +165,7 @@ ob_start();
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Per recuperare ti serve almeno un ' + subject.gradeToTake"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="subject.recoveryHint"></p>
                                 </div>
                             </div>
                         </template>
@@ -289,12 +290,27 @@ ob_start();
                 </table>
             </div>
         </div>
+        </div>
         <!-- Medie per Materia Tab -->
         <div x-show="activeView === 'medie'" x-transition>
             <!-- Page Header -->
             <div class="mb-6">
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Medie per Materia</h2>
                 <p class="text-slate-500 dark:text-slate-400 mt-1">Media delle materie per periodo</p>
+            </div>
+
+            <!-- Media generale per materia: media delle medie per materia (non ponderata per numero di voti) -->
+            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 mb-6">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Media generale per materia</p>
+                        <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="subjectGeneralAverage()"></p>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Media delle medie per materia, ogni materia pesa uguale</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
+                        <i class="fas fa-star text-xl text-primary-600 dark:text-primary-400"></i>
+                    </div>
+                </div>
             </div>
 
             <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
@@ -305,7 +321,7 @@ ob_start();
                     <template x-for="subject in subjectPeriodStats" :key="subject.subject">
                         <div class="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
                             <div class="flex items-center justify-between mb-3">
-                                <h3 class="text-lg font-semibold text-slate-900 dark:text-white" x-text="subject.subject"></h3>
+                                <button type="button" @click="openSubjectGrades(subject.subject)" :aria-label="'Vedi i voti di ' + subject.subject" class="text-lg font-semibold text-slate-900 dark:text-white text-left cursor-pointer hover:underline" x-text="subject.subject"></button>
                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
                                       :class="getGradeValueClass(subject.overallAverage)"
                                       x-text="subject.overallAverage"></span>
@@ -503,6 +519,7 @@ function votiPage() {
         grades: [],
         filteredGrades: [],
         loading: true,
+        loadError: '',
         stats: { total: 0, average: '-', max: '-', min: '-' },
         periodStats: {
             overallAverage: 0,
@@ -534,7 +551,13 @@ function votiPage() {
             this.loading = true;
             try {
                 const response = await fetch(CM_BASE + '/api/classeviva/grades', { credentials: 'include' });
-                this.grades = await response.json();
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !Array.isArray(data)) {
+                    this.grades = [];
+                    this.loadError = 'Impossibile caricare i voti. Riprova più tardi.';
+                    return;
+                }
+                this.grades = data;
 
                 this.calculateStats();
                 this.calculatePeriodStats();
@@ -771,13 +794,25 @@ function votiPage() {
                 const avg = sum / numericGrades.length;
 
                 if (avg < 6) {
-                    // voto da prendere = (media desiderata × (n voti + 1)) − somma voti
-                    // shortcut: se >10 un singolo voto non basta per arrivare a 6, non è gestito
-                    const gradeToTake = 6 * (numericGrades.length + 1) - sum;
+                    // Voti aggiuntivi minimi per tornare a media 6 supponendo max 10 a voto:
+                    // serve sum + 10k >= 6(n+k), cioè k >= (6n - sum)/4.
+                    // Mostriamo i primi k-1 voti da 10 e l'ultimo a copertura del resto
+                    // (k=1: il singolo voto, come prima).
+                    const n = numericGrades.length;
+                    const votesNeeded = Math.max(1, Math.ceil((6 * n - sum) / 4 - 1e-9));
+                    const lastVote = 6 * (n + votesNeeded) - sum - 10 * (votesNeeded - 1);
+                    const neededVotes = [
+                        ...Array(votesNeeded - 1).fill('10'),
+                        lastVote.toFixed(2)
+                    ].join(', ').replace(/, ([^,]*)$/, ' e $1');
                     this.recoverySubjects.push({
                         subject: subject,
                         average: avg.toFixed(2),
-                        gradeToTake: gradeToTake.toFixed(2)
+                        gradeToTake: lastVote.toFixed(2),
+                        votesNeeded: votesNeeded,
+                        recoveryHint: votesNeeded === 1
+                            ? 'Per recuperare ti serve almeno un ' + lastVote.toFixed(2)
+                            : `Per recuperare ti servono almeno ${votesNeeded} voti: ${neededVotes}`
                     });
                 }
             });
@@ -879,6 +914,13 @@ function votiPage() {
                 : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
         },
 
+        // Click su una materia nella scheda Medie: vai all'elenco filtrato per quella materia.
+        openSubjectGrades(subject) {
+            this.filters.subject = subject;
+            this.activeView = 'voti';
+            this.applyFilters();
+        },
+
         calculateSubjectPeriodStats() {
             this.subjectPeriodStats = [];
 
@@ -913,8 +955,10 @@ function votiPage() {
 
                 Object.keys(periodGroups).forEach(period => {
                     const pg = periodGroups[period];
+                    // Stesso criterio dei badge/dashboard: accetta anche i codici lettera (b, ds, ...),
+                    // non solo le stringhe numeriche (parseFloat li escludeva tutti).
                     const numericGrades = pg
-                        .map(g => parseFloat(g.value))
+                        .map(g => gradeNumber(g.value))
                         .filter(v => !isNaN(v));
 
                     if (numericGrades.length === 0) return;
@@ -942,6 +986,17 @@ function votiPage() {
             });
 
             this.subjectPeriodStats.sort((a, b) => a.subject.localeCompare(b.subject));
+        },
+
+        // Media delle medie per materia: ogni materia presente in
+        // subjectPeriodStats (media generale valida) pesa uguale.
+        subjectGeneralAverage() {
+            const values = this.subjectPeriodStats
+                .map(s => parseFloat(s.overallAverage))
+                .filter(v => !isNaN(v));
+            return values.length
+                ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)
+                : '--';
         },
 
         async loadProfile() {

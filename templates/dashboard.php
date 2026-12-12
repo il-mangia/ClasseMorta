@@ -46,12 +46,8 @@ ob_start();
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 via-red-600 to-red-800"></div>
         </div>
 
-        <!-- Grid Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Left Column: ClasseViva Data -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Quick Stats -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <!-- Quick Stats: cinque card (orologio incluso) a tutta larghezza, una sola riga su desktop -->
+        <div class="cm-stats5 mb-6">
 
                     <!-- Compiti in scandeza -->
                     <a href="<?= e(url('/dashboard#compiti-in-scadenza')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
@@ -98,9 +94,36 @@ ob_start();
                         </div>
                     </a>
 
-                    <!-- Orologio analogico -->
+                    <!-- Media scelta nelle Impostazioni -->
+                    <a href="<?= e(url('/voti')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-slate-500 dark:text-slate-400" x-text="prefs.media === 'subjects' ? 'Media materie' : 'Media voti'"></p>
+                                <template x-if="prefs.media !== 'subjects'">
+                                    <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.media_votes"></p>
+                                </template>
+                                <template x-if="prefs.media === 'subjects'">
+                                    <div class="mt-1 space-y-0.5" style="max-height:5rem;overflow-y:auto">
+                                        <template x-for="s in stats.media_subjects" :key="s.subject">
+                                            <p class="text-xs text-slate-600 dark:text-slate-300 flex justify-between gap-2"><span class="truncate" x-text="s.subject"></span><span class="font-bold text-slate-900 dark:text-white" x-text="s.average"></span></p>
+                                        </template>
+                                        <p x-show="stats.media_subjects.length === 0" class="text-xs text-slate-400 dark:text-slate-500">Nessuna media</p>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
+                                <i class="fas fa-star text-xl text-primary-600 dark:text-primary-400"></i>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Orologio analogico/digitale (scelta nelle Impostazioni) -->
                     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col items-center justify-center">
-                        <div class="relative w-32 h-32 rounded-full border-4 border-neutral-200 dark:border-neutral-700 shadow-inner">
+                        <div x-show="prefs.clock === 'digital'" class="text-center">
+                            <p class="text-3xl font-bold text-slate-900 dark:text-white" style="font-size:clamp(1.125rem,6vw,1.875rem);white-space:nowrap" x-text="digitalTime"></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 capitalize" x-text="digitalDate"></p>
+                        </div>
+                        <div x-show="prefs.clock !== 'digital'" class="relative rounded-full border-4 border-neutral-200 dark:border-neutral-700 shadow-inner" style="width:min(8rem,100%);aspect-ratio:1/1">
                             <!-- Numeri dell'orologio (1-12) posizionati su cerchio -->
                             
                             <template x-for="hour in [12,1,2,3,4,5,6,7,8,9,10,11]" :key="hour">
@@ -118,8 +141,12 @@ ob_start();
                             <span class="absolute top-1/2 left-1/2 w-2.5 h-2.5 bg-red-600 dark:bg-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 z-10"></span>
                         </div>
                     </div>
-                </div>
+        </div>
 
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Column: ClasseViva Data -->
+            <div class="lg:col-span-2 space-y-6">
                 <!-- Ultimi Voti: striscia a scorrimento -->
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
@@ -392,7 +419,10 @@ function dashboard() {
 
     return {
         username: '',
-        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0 },
+        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_subjects: [] },
+        prefs: { clock: 'analog', media: 'votes' },
+        digitalTime: '',
+        digitalDate: '',
         grades: [],
         homework: [],
         loading: true,
@@ -407,7 +437,7 @@ function dashboard() {
 
             // Carica statistiche e riepiloghi
             this.loading = true;
-            await Promise.all([this.loadStats(), this.loadRecent()]);
+            await Promise.all([this.loadStats(), this.loadRecent(), this.loadPreferences()]);
             this.loading = false;
         },
 
@@ -425,6 +455,8 @@ function dashboard() {
                     hour: '2-digit', minute: '2-digit'
                 });
             }
+            this.digitalTime = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            this.digitalDate = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
             // Aggiorna lancette orologio analogico
             let hh = now.getHours() % 12;
@@ -478,10 +510,40 @@ function dashboard() {
                 this.stats.pending_homework = Array.isArray(homework)
                     ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) >= this.todayString()).length
                     : 0;
-                this.stats.agenda_count = Array.isArray(agenda) ? agenda.length : 0;
+                this.stats.agenda_count = Array.isArray(agenda)
+                    ? agenda.filter(a => String(a.date || a.evtDatetimeBegin || '').slice(0, 10) >= this.todayString()).length
+                    : 0;
                 this.stats.unread_notices = Array.isArray(notices) ? notices.filter(n => !n.read).length : 0;
+
+                // Medie per la card dashboard (scelta nelle Impostazioni: voti/materie).
+                const numeric = (Array.isArray(grades) ? grades : [])
+                    .map(g => ({ subject: g.subject || 'Materia', value: gradeNumber(g.value) }))
+                    .filter(g => !isNaN(g.value));
+                this.stats.media_votes = numeric.length
+                    ? (numeric.reduce((sum, g) => sum + g.value, 0) / numeric.length).toFixed(2)
+                    : '-';
+                const bySubject = {};
+                numeric.forEach(g => { (bySubject[g.subject] ??= []).push(g.value); });
+                this.stats.media_subjects = Object.entries(bySubject)
+                    .map(([subject, values]) => ({
+                        subject,
+                        average: (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2),
+                    }))
+                    .sort((a, b) => a.subject.localeCompare(b.subject));
             } catch (e) {
                 console.error('Errore caricamento stats:', e);
+            }
+        },
+
+        async loadPreferences() {
+            try {
+                const r = await fetch(CM_BASE + '/api/preferences', { credentials: 'include' });
+                if (!r.ok) return;
+                const saved = await r.json();
+                if (saved.clock) this.prefs.clock = saved.clock;
+                if (saved.media) this.prefs.media = saved.media;
+            } catch (e) {
+                // Preferenze non caricate: restano i default (analogico, media voti).
             }
         },
 

@@ -173,6 +173,33 @@ function find_local_user_id(string $username): ?int
     return $id === false ? null : (int) $id;
 }
 
+/** Preferenze utente (tabella user_preferences) come mappa chiave => valore. */
+function get_user_preferences(string $username): array
+{
+    $user = get_or_create_user($username);
+    $stmt = db()->prepare('SELECT key, value FROM user_preferences WHERE user_id = ? ORDER BY id');
+    $stmt->execute([(int) $user['id']]);
+    $prefs = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $prefs[(string) $row['key']] = (string) ($row['value'] ?? '');
+    }
+    return $prefs;
+}
+
+/** Salva (upsert manuale: la tabella non ha UNIQUE(user_id, key)) una preferenza. */
+function set_user_preference(string $username, string $key, string $value): void
+{
+    $user = get_or_create_user($username);
+    $uid = (int) $user['id'];
+    $now = cm_datetime();
+    $stmt = db()->prepare('UPDATE user_preferences SET value = ?, updated_at = ? WHERE user_id = ? AND key = ?');
+    $stmt->execute([$value, $now, $uid, $key]);
+    if ($stmt->rowCount() === 0) {
+        $stmt = db()->prepare('INSERT INTO user_preferences (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$uid, $key, $value, $now]);
+    }
+}
+
 /**
  * Validazione dei campi To-Do. Ritorna null se i dati non sono validi.
  * I campi ammessi sono gli stessi di database.py: title, description,
