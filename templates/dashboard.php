@@ -51,7 +51,7 @@ ob_start();
             <!-- Left Column: ClasseViva Data -->
             <div class="lg:col-span-2 space-y-6">
                 <!-- Quick Stats -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
 
                     <!-- Compiti in scandeza -->
                     <a href="<?= e(url('/dashboard#compiti-in-scadenza')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
