@@ -25,6 +25,7 @@ $cm_theme = $cm_theme ?? 'auto';
     <link rel="stylesheet" href="<?= e(asset('vendor/tailwind.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('vendor/css/icons.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('styles.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('snow.css')) ?>">
     <style>
         * { font-family: 'Inter', system-ui, sans-serif; }
         :root { color-scheme: light dark; }
@@ -37,6 +38,8 @@ $cm_theme = $cm_theme ?? 'auto';
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
         .cm-header { top: 0; }
+        .cm-header .user-menu-dropdown { @apply z-50; }
+        .cm-header.is-scrolled .user-menu-dropdown { @apply z-52; }
         /* Stesso asse delle pagine (issue #37): contenitore largo come i contenuti
            (max-w-6xl = 72rem, stessi padding) e mai "fit-content"/piena larghezza
            allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
@@ -90,7 +93,7 @@ $cm_theme = $cm_theme ?? 'auto';
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
                             </div>
-                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 hidden sm:block" x-text="username"></span>
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 block" x-text="username"></span>
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
@@ -174,6 +177,73 @@ $cm_theme = $cm_theme ?? 'auto';
         }
     </script>
     <script defer src="<?= e(asset('vendor/alpine.js')) ?>"></script>
+    <script>
+        // Natalizio: neve sulla navbar dal primo Avvento all'Epifania (7 gennaio)
+        (function() {
+            const now = new Date();
+            // Primo Avvento = prima domenica di Avvento (4 settimane prima di Natale)
+            // Natale 2026: 25 dicembre, prima domenica Avvento: 29 novembre 2026
+            const adventSunday = new Date(now.getFullYear(), 10 /* nov */, 29); // primo novembre 29 (domenica)
+            // Ajust to first Sunday of Advent
+            const dayOfWeek = adventSunday.getDay(); // 0=dom, 1-lun, ...
+            const firstAdvent = new Date(adventSunday);
+            // Se non è domenica, vai indietro al giorno precedente domenica
+            if (dayOfWeek !== 0) {
+                firstAdvent.setDate(adventSunday.getDate() - dayOfWeek);
+            }
+            const epiphany = new Date(now.getFullYear(), 0 /* gen */, 7); // 7 gennaio
+            const showSnow = now >= firstAdvent && now <= epiphany;
+            if (!showSnow) return;
+
+            const navbar = document.querySelector('.cm-header');
+            if (!navbar) return;
+
+            const snowContainer = document.createElement('div');
+            snowContainer.className = 'cm-snow absolute inset-0 pointer-events-none z-50';
+            navbar.style.position = 'relative';
+            navbar.style.zIndex = '50';
+            navbar.appendChild(snowContainer);
+
+            // Snowflakes count based on screen width
+            const flakeCount = Math.min(30, Math.floor(window.innerWidth / 50));
+            const colors = ['#ffffff', '#e0e0e0', '#d0d0d0'];
+
+            for (let i = 0; i < flakeCount; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'cm-snowflake';
+                snowflake.style.left = Math.random() * 100 + '%';
+                snowflake.style.width = (Math.random() * 4 + 2) + 'px';
+                snowflake.style.height = snowflake.style.width;
+                snowflake.style.opacity = Math.random() * 0.6 + 0.3;
+                snowflake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                snowflake.style.animationDelay = (Math.random() * 2) + 's';
+                snowflake.style.background = colors[Math.floor(Math.random() * colors.length)];
+                snowflake.style.setProperty('--left', Math.random() * 100 + '%');
+                snowflake.style.setProperty('--top', '-10px');
+                snowContainer.appendChild(snowflake);
+            }
+
+            // Resize handler
+            window.addEventListener('resize', () => {
+                snowContainer.innerHTML = '';
+                const newCount = Math.min(30, Math.floor(window.innerWidth / 50));
+                for (let i = 0; i < newCount; i++) {
+                    const snowflake = document.createElement('div');
+                    snowflake.className = 'cm-snowflake';
+                    snowflake.style.left = Math.random() * 100 + '%';
+                    snowflake.style.width = (Math.random() * 4 + 2) + 'px';
+                    snowflake.style.height = snowflake.style.width;
+                    snowflake.style.opacity = Math.random() * 0.6 + 0.3;
+                    snowflake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                    snowflake.style.animationDelay = (Math.random() * 2) + 's';
+                    snowflake.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    snowflake.style.setProperty('--left', Math.random() * 100 + '%');
+                    snowflake.style.setProperty('--top', '-10px');
+                    snowContainer.appendChild(snowflake);
+                }
+            });
+        })();
+    </script>
     <?= $scripts ?>
 </body>
 </html>
