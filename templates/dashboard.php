@@ -24,10 +24,12 @@ ob_start();
             .dark .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
             .dark .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
             .dark .grade-badge-blue { background-image: linear-gradient(to right, #2563eb, #1e40af); }
-            /* Bagliori d'angolo: radial-gradient che sfuma nel trasparente
-               prima dei bordi, niente taglio netto in alto a sinistra. */
-            .cm-bg-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.30), transparent 70%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.20), transparent 70%); }
-            .dark .cm-bg-glow { background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.38), transparent 70%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.28), transparent 70%); }
+            /* Bagliori d'angolo: radial-gradient con caduta morbida dell'alpha
+               (stop intermedi, coda a pendenza ~zero): la vecchia fine netta
+               al 70% lasciava un contorno ellittico a tangente
+               verticale in alto che si leggeva come un taglio netto. */
+            .cm-bg-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.30), rgba(220,38,38,.19) 35%, rgba(220,38,38,.09) 62%, rgba(220,38,38,.03) 82%, transparent 100%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.20), rgba(220,38,38,.13) 35%, rgba(220,38,38,.06) 62%, rgba(220,38,38,.02) 82%, transparent 100%); }
+            .dark .cm-bg-glow { background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.38), rgba(220,38,38,.24) 35%, rgba(220,38,38,.11) 62%, rgba(220,38,38,.035) 82%, transparent 100%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.28), rgba(220,38,38,.18) 35%, rgba(220,38,38,.08) 62%, rgba(220,38,38,.025) 82%, transparent 100%); }
         </style>
         <!-- Welcome Banner -->
         <div class="mb-6 rounded-2xl overflow-hidden relative hidden">
