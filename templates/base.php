@@ -81,6 +81,7 @@ $cm_theme = $cm_theme ?? 'auto';
                     <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Valutazioni"><i class="fas fa-star"></i><span class="hidden sm:inline">Valutazioni</span></a>
                     <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Lezioni"><i class="fas fa-book"></i><span class="hidden sm:inline">Lezioni</span></a>
                     <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Materiali"><i class="fas fa-file"></i><span class="hidden sm:inline">Materiali</span></a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Sicurezza"><i class="fas fa-shield-halved"></i><span class="hidden sm:inline">Sicurezza</span></a>
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="hidden sm:inline">Bacheca</span></a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">

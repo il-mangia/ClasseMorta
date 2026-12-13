@@ -113,6 +113,7 @@ final class Routes
             '/orario' => 'orario.php',
             '/bacheca' => 'bacheca.php',
             '/materiali' => 'materiali.php',
+            '/sicurezza' => 'sicurezza.php',
             '/impostazioni' => 'impostazioni.php',
         ];
         if (isset($pages[$path])) {
