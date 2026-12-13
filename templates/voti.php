@@ -301,14 +301,29 @@ ob_start();
 
             <!-- Media generale per materia: media delle medie per materia (non ponderata per numero di voti) -->
             <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 mb-6">
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-slate-500 dark:text-slate-400">Media generale per materia</p>
-                        <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="subjectGeneralAverage()"></p>
-                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Media delle medie per materia, ogni materia pesa uguale</p>
+                <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+                    <!-- Circular progress ring for overall subject average -->
+                    <div class="shrink-0 flex flex-col items-center">
+                        <div class="relative w-32 h-32">
+                            <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
+                                <!-- Track -->
+                                <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
+                                        class="stroke-neutral-200 dark:stroke-neutral-800"></circle>
+                                <!-- Progress -->
+                                <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
+                                        stroke-dasharray="263.9"
+                                        :stroke-dashoffset="263.9 - (subjectGeneralAverageRingRatio() * 263.9)"
+                                        class="transition-all duration-700"
+                                        :class="getGradeStrokeClass(subjectGeneralAverage())"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-2xl font-bold" :class="getGradeValueClass(subjectGeneralAverage())" x-text="subjectGeneralAverage()"></span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
-                        <i class="fas fa-star text-xl text-primary-600 dark:text-primary-400"></i>
+                    <div class="flex-1 min-w-0 text-center sm:text-left">
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Media generale per materia</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Media delle medie per materia, ogni materia pesa uguale</p>
                     </div>
                 </div>
             </div>
@@ -1093,6 +1108,13 @@ function votiPage() {
             return values.length
                 ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)
                 : '--';
+        },
+
+        // Ring ratio for the circular chart (overall average / 10, like in Elenco voti)
+        subjectGeneralAverageRingRatio() {
+            const avg = this.subjectGeneralAverage();
+            if (avg === '--') return 0;
+            return parseFloat(avg) / 10;
         },
 
         async loadProfile() {
