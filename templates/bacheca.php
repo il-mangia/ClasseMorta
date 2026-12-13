@@ -158,24 +158,24 @@ ob_start();
                 <i class="fas fa-xmark"></i>
             </button>
         </div>
-        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col">
+        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col overflow-y-auto">
             <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento...</div>
             <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
 
-            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.kind === 'text'">
-                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto" x-text="pdfViewer.title"></div>
+            <template x-if="!pdfViewer.loading && pdfViewer.kind === 'text'">
+                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto whitespace-pre-line" x-text="pdfViewer.message || pdfViewer.title"></div>
             </template>
 
             <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src && pdfViewer.kind !== 'text'">
                 <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima"></iframe>
             </template>
 
-            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src && pdfViewer.kind !== 'text'" class="py-6">
+            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src && pdfViewer.kind !== 'text' && !pdfViewer.message" class="py-6">
                 <p class="text-sm text-slate-500 dark:text-slate-400">Nessun allegato disponibile.</p>
             </div>
         </div>
-        <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
-            <button x-show="pdfViewer.kind !== 'text'" @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
+        <div x-show="pdfViewer.has_attachment" class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
+            <button @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
                     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
                 <i class="fas fa-download"></i> Scarica
             </button>
@@ -220,9 +220,11 @@ function bacheca() {
             error: '',
             src: '',
             title: '',
+            message: '',
             noticeId: 0,
             evtCode: 'CF',
-            kind: 'pdf'
+            kind: 'pdf',
+            has_attachment: false
         },
 
         async init() {
@@ -288,31 +290,25 @@ function bacheca() {
             // Segna come letta immediatamente
             const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
-            // Se non ha allegato, mostra il messaggio nella modale
-            if (notice.has_attachment === false) {
-                this.pdfViewer = {
-                    visible: true,
-                    loading: false,
-                    error: '',
-                    src: '',
-                    title: notice.title || notice.message || '',
-                    noticeId: notice.id,
-                    evtCode: notice.evtCode || 'CF',
-                    kind: 'text'
-                };
-                return;
-            }
+            const hasAttach = Boolean(notice.has_attachment || (notice.attachments && notice.attachments.length > 0));
 
             // Apri il visualizzatore
             this.pdfViewer = {
                 visible: true,
-                loading: true,
+                loading: hasAttach,
                 error: '',
                 src: '',
                 title: notice.title || '',
+                message: notice.message || '',
                 noticeId: notice.id,
-                evtCode: notice.evtCode || 'CF'
+                evtCode: notice.evtCode || 'CF',
+                has_attachment: hasAttach,
+                kind: hasAttach ? 'pdf' : 'text'
             };
+
+            if (!hasAttach) {
+                return;
+            }
 
             // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
             read.then(() => this.loadPDF(notice));
@@ -324,7 +320,8 @@ function bacheca() {
                     credentials: 'include'
                 });
                 if (!response.ok) {
-                    this.pdfViewer.error = 'Impossibile caricare il file.';
+                    // Se il caricamento fallisce, mostriamo il testo della comunicazione invece dell'errore (issue #48)
+                    this.pdfViewer.kind = 'text';
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -334,7 +331,7 @@ function bacheca() {
                 // Mai mostrare in iframe una pagina HTML/di blocco scambiata per allegato:
                 // solo PDF/immagini sono visualizzabili qui, il resto ha messaggio + download.
                 if (this.pdfViewer.kind !== 'pdf' && this.pdfViewer.kind !== 'image') {
-                    this.pdfViewer.error = 'Anteprima non disponibile per questo file. Puoi scaricarlo con il pulsante qui sotto.';
+                    this.pdfViewer.kind = 'text';
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -342,7 +339,7 @@ function bacheca() {
                 this.pdfViewer.src = objectUrl;
                 this.pdfViewerTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));
             } catch (e) {
-                this.pdfViewer.error = 'Errore nel caricamento del file.';
+                this.pdfViewer.kind = 'text';
                 console.error('Errore caricamento file:', e);
             } finally {
                 this.pdfViewer.loading = false;
@@ -371,9 +368,11 @@ function bacheca() {
                 error: '',
                 src: '',
                 title: '',
+                message: '',
                 noticeId: 0,
                 evtCode: 'CF',
-                kind: 'pdf'
+                kind: 'pdf',
+                has_attachment: false
             };
         },
 
