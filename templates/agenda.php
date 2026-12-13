@@ -94,14 +94,20 @@ ob_start();
                 <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
             </div>
 
-            <!-- Destra: legenda inline + i Consensi (rimostra il banner) -->
+            <!-- Destra: legenda su due righe + i Consensi (rimostra il banner) -->
             <div class="cm-agenda-group">
                 <div x-show="attendanceAvailable" x-cloak class="flex items-center gap-3 text-xs text-slate-600 dark:text-neutral-400">
                     <span class="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Legenda:</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
-                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
+                            <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
+                            <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
+                        </div>
+                    </div>
                 </div>
                 <?php if ($absence_consent_active || $absence_consent_enabled): ?>
                 <button type="button" @click="showAbsence = !showAbsence" aria-label="Mostra o nascondi il banner consensi"
