@@ -1,20 +1,56 @@
-// Test navbar allo scroll (templates/base.php): allo scroll (.is-scrolled) si
-// allarga solo la superficie della card (wrap a piena larghezza meno il margine
-// px-* esistente), mentre la riga logo/nav/utente resta centrata sulla larghezza
-// a riposo (72rem meno padding wrap lg e padding card): stesso asse, niente shift.
-// `node tests/test_navbar_scrolled.js`.
+// Test navbar allo scroll (templates/base.php):
+// - a riposo il wrap è allineato ai contenuti (max-width: 72rem);
+// - allo scroll (.is-scrolled) il wrap si allarga con un valore max-width animabile
+//   (100%, mai none) e la riga interna (logo/nav/utente) si espande insieme senza
+//   restare bloccata a 72rem;
+// - le voci nav (.cm-nav) aumentano il gap allo scroll mantenendo lo stesso asse centrale;
+// - animazione fluida via CSS transition su max-width e gap (mai su top), disattivata
+//   con @media (prefers-reduced-motion: reduce);
+// - sticky opaco invariato (top 0), 6 voci nav con aria-label, nessuna traccia di
+//   localStorage o --cm-ui-width in base.php.
+// Uso: `node tests/test_navbar_scrolled.js`
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const tpl = fs.readFileSync(path.join(__dirname, '..', 'templates', 'base.php'), 'utf8');
 
-assert(tpl.includes('.cm-header.is-scrolled .cm-header-wrap { max-width: none; }'),
-    'allo scroll il wrap deve allargarsi a tutto schermo (margine esterno = padding px-* esistente)');
-assert(tpl.includes('.cm-header.is-scrolled .cm-header-row { max-width: calc(72rem - 4rem - 2.5rem - 2px); margin-inline: auto; }'),
-    'allo scroll la riga logo/nav/utente deve restare centrata sulla larghezza a riposo (asse fermo)');
+// Larghezza a riposo = 72rem e transizione fluida su max-width.
+const wrapRule = tpl.match(/\.cm-header-wrap\s*\{([^}]*)\}/);
+assert(wrapRule, 'regola .cm-header-wrap presente');
+assert(/max-width:\s*72rem;/.test(wrapRule[1]),
+    'a riposo .cm-header-wrap deve avere max-width: 72rem');
+assert(/transition:[^;]*\bmax-width\b/.test(wrapRule[1]),
+    '.cm-header-wrap deve animare max-width con transition');
+
+// Allo scroll: max-width: 100% animabile, niente max-width: none, riga interna sbloccata.
+assert(tpl.includes('.cm-header.is-scrolled .cm-header-wrap { max-width: 100%; }'),
+    'allo scroll il wrap deve allargarsi con max-width: 100% animabile');
+assert(!tpl.includes('.cm-header.is-scrolled .cm-header-wrap { max-width: none; }'),
+    'max-width: none non è animabile in CSS e non deve essere usato su .is-scrolled');
+assert(!/\.cm-header\.is-scrolled\s+\.cm-header-row\s*\{\s*max-width:/.test(tpl),
+    'allo scroll la riga logo/nav/utente non deve restare congelata a una max-width fissa');
+assert(tpl.includes('.cm-header.is-scrolled .cm-nav { gap:'),
+    'allo scroll le voci nav devono aumentare la spaziatura (gap) per riempire lo spazio in lunghezza');
+
+// Transizioni fluide su .cm-nav (gap), mai su top, e disattivate con prefers-reduced-motion.
+assert(!/\btransition:[^;]*\btop\b/.test(tpl),
+    'nessuna transition su top: la sticky deve restare nativa');
+
+const navRule = tpl.match(/\.cm-nav\s*\{([^}]*)\}/);
+assert(navRule && /transition:[^;]*\bgap\b/.test(navRule[1]),
+    '.cm-nav deve animare gap con transition');
+
+assert(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.cm-header-wrap[\s\S]*?\.cm-nav[\s\S]*?transition:\s*none;/.test(tpl),
+    '@media (prefers-reduced-motion: reduce) deve disattivare le transizioni su .cm-header-wrap e .cm-nav');
+
+// Privacy / perimetro pulito: nessuna traccia di localStorage o --cm-ui-width in base.php.
+assert(!tpl.includes('localStorage'), 'base.php non deve usare localStorage');
+assert(!tpl.includes('--cm-ui-width'), 'base.php non deve definire o leggere --cm-ui-width');
+assert(!tpl.includes('cm_ui_width'), 'base.php non deve contenere riferimenti a cm_ui_width');
+
 assert(tpl.includes('class="cm-header-row flex items-center justify-between h-full w-full"'),
-    'markup: riga interna centrata dentro la card');
+    'markup: riga interna flex a tutta larghezza dentro la card');
 assert(tpl.includes('.cm-header { top: 0; background-color: #fdf2f2; }'),
     'sticky opaco invariato (top 0)');
 assert.strictEqual((tpl.match(/aria-label="(Agenda|Orario|Valutazioni|Lezioni|Materiali|Bacheca)"/g) || []).length, 6,

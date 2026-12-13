@@ -41,18 +41,30 @@ $cm_theme = $cm_theme ?? 'auto';
         .dark .cm-header { background-color: #260a0c; }
         /* Stesso asse delle pagine (issue #37): a riposo contenitore largo come i
            contenuti (max-w-6xl = 72rem, stessi padding). Allo scroll (.is-scrolled)
-           si allarga solo la superficie della card, a tutto schermo meno il margine
-           del wrap (px-4/6/8); la riga logo/nav/utente resta centrata sulla larghezza
-           che aveva a riposo (72rem meno padding wrap lg e padding card), così
-           logo, voci e utente non si spostano: allargamento simmetrico, asse fermo. */
-        .cm-header-wrap { width: 100%; max-width: 72rem; padding-top: 1rem; }
+           la card navbar e la riga interna (logo, nav, utente) si allargano insieme
+           a tutto schermo meno il padding del wrap (px-4/6/8), mantenendo lo stesso
+           asse centrale e animandosi in modo fluido sia in espansione sia al ritorno
+           a riposo (max-width: 100% è animabile, a differenza di max-width: none). */
+        .cm-header-wrap {
+            width: 100%;
+            max-width: 72rem;
+            padding-top: 1rem;
+            transition: max-width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
         .cm-header-card { padding-inline: 1.25rem; }
-        .cm-header.is-scrolled .cm-header-wrap { max-width: none; }
-        .cm-header.is-scrolled .cm-header-row { max-width: calc(72rem - 4rem - 2.5rem - 2px); margin-inline: auto; }
-        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl).
-           La nav occupa lo spazio centrale e centra le voci al suo interno
-           (min-width:0 evita lo sforamento flex, es. Firefox Windows). */
-        .cm-nav { gap: 0.75rem; margin-inline: 0.5rem; flex: 1 1 auto; justify-content: center; min-width: 0; }
+        .cm-header.is-scrolled .cm-header-wrap { max-width: 100%; }
+        .cm-header-row { width: 100%; }
+        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl) e si
+           distanzia ulteriormente allo scroll per riempire in modo equilibrato
+           la larghezza extra. min-width:0 evita sforamenti flex. */
+        .cm-nav {
+            gap: 0.75rem;
+            margin-inline: 0.5rem;
+            flex: 1 1 auto;
+            justify-content: center;
+            min-width: 0;
+            transition: gap 0.32s cubic-bezier(0.22, 1, 0.36, 1), margin-inline 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
         .cm-nav i { margin-right: 0; }
         @media (min-width: 640px) {
             .cm-nav { gap: 1rem; margin-inline: 1rem; }
@@ -62,8 +74,12 @@ $cm_theme = $cm_theme ?? 'auto';
             .cm-nav { gap: 1.25rem; margin-inline: 1.25rem; }
             .cm-nav a { white-space: nowrap; }
         }
+        @media (min-width: 1120px) {
+            .cm-header.is-scrolled .cm-nav { gap: 1.85rem; }
+        }
         @media (min-width: 1280px) {
             .cm-nav { gap: 1.75rem; margin-inline: 2rem; }
+            .cm-header.is-scrolled .cm-nav { gap: clamp(2.25rem, 3.4vw, 4.25rem); margin-inline: 2.5rem; }
         }
         /* Etichette nav: solo sopra la soglia 1024px. Classe custom perché
            `sm:inline` non esiste nel CSS Tailwind precompilato. */
@@ -80,6 +96,12 @@ $cm_theme = $cm_theme ?? 'auto';
             .cm-logo { height: 1.5rem; }
             .cm-nav { gap: 0.5rem; margin-inline: 0.25rem; }
             .cm-header-card { padding-inline: 0.75rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cm-header-wrap,
+            .cm-nav {
+                transition: none;
+            }
         }
     </style>
     <?= $head ?>
