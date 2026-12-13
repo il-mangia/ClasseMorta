@@ -26,7 +26,7 @@ final class Routes
         'media' => ['votes', 'subjects'],
     ];
 
-    private const ABSENCE_DETAILS_NOTICE_VERSION = '2';
+    private const ABSENCE_DETAILS_NOTICE_VERSION = '3';
     private const ABSENCE_DETAILS_MINIMUM_AGE = 14;
 
     public static function run(): void
@@ -263,7 +263,7 @@ final class Routes
         } catch (AuthException $e) {
             redirect_to('/login');
         } catch (Throwable $e) {
-            error_log('[ClasseMorta] Errore lezioni: ' . $e->getMessage());
+            error_log('[ClasseMorta] Errore lezioni: ');
             $error = true;
             $rows = [];
             $groups = [];
@@ -461,126 +461,21 @@ final class Routes
     /** Gestisce la pagina /orario: recupera i dati dall'API e li trasforma per il template. */
     private static function handle_orario_page(): void
     {
-        $userKey = self::timetable_user_key();
-        $hasTimetable = false;
-        $timetableData = null;
-        $class = null;
+        $result = ['timetable'=>null, 'source_url'=>null];
         $error = false;
-        $errorMessage = null;
-
         try {
-            if ($userKey !== null) {
-                // Ottieni la classe dell'utente loggato (necessario per l'OCR)
-                $profile = current_client()->getProfile();
-                $schoolCode = $profile['sede_codice'] ?? null;
-                $displayName = $profile['classe_desc'] ?? null;
-
-                // Normalizza classe: "4DINF INFORMATICA" -> "4 DINF"
-                $normalizedClass = null;
-                if ($displayName !== null) {
-                    $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $displayName, $m)
-                        ? trim($m[1]) . ' ' . $m[2]
-                        : $displayName;
-                }
-
-                // Prima controlla se c'è già l'orario in cache e se è scaduto
-                $cached = TimetableOcr::getUserTimetable($userKey);
-                $now = cm_datetime();
-                $nextScan = $cached['meta']['next_scan_after'] ?? '';
-                $isExpired = !is_string($nextScan) || $nextScan <= $now;
-                $hasValidCache = $cached !== null && isset($cached['timetable']) && !$isExpired;
-
-                if ($hasValidCache) {
-                    // Cache valida e non scaduta
-                    $hasTimetable = true;
-                    $timetableData = $cached['timetable'];
-                    $class = $timetableData['classe'] ?? $normalizedClass;
-                } elseif ($cached !== null && isset($cached['timetable'])) {
-                    // Cache scaduta ma con dati - usali come fallback
-                    $hasTimetable = true;
-                    $timetableData = $cached['timetable'];
-                    $class = $timetableData['classe'] ?? $normalizedClass;
-
-                    // Aggiorna in background
-                    $sourceUrl = $cached['meta']['source_url'] ?? null;
-                    if ($sourceUrl !== null && $sourceUrl !== '') {
-                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
-                        if (isset($result['timetable'])) {
-                            $hasTimetable = true;
-                            $timetableData = $result['timetable'];
-                            $class = $result['timetable']['classe'] ?? $class;
-                        }
-                    }
-                }
-
-                // Se non c'è cache valida, ottieni l'URL tramite ClasseViva e fai l'OCR
-                if (!$hasTimetable || $isExpired) {
-                    $sourceUrl = null;
-
-                    if ($cached !== null && !empty($cached['meta']['source_url'] ?? '')) {
-                        // Cache esiste con source_url
-                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
-                        if (isset($result['timetable'])) {
-                            $hasTimetable = true;
-                            $timetableData = $result['timetable'];
-                            $class = $result['timetable']['classe'] ?? $normalizedClass;
-                        } elseif (isset($result['error'])) {
-                            $error = true;
-                            $errorMessage = $result['error'];
-                        }
-                    } else {
-                        // Nessun source_url - ottieni l'immagine tramite ClasseViva
-                        if ($schoolCode !== null && $normalizedClass !== null) {
-                            $sourceUrl = getSchoolTimetableImage((string) $schoolCode, $normalizedClass);
-
-                            if ($sourceUrl !== null) {
-                                $result = TimetableOcr::scanFromInput($userKey, [
-                                    'source_url' => $sourceUrl,
-                                    'target_class' => $normalizedClass,
-                                    'school_code' => (string) $schoolCode,
-                                ]);
-
-                                if (isset($result['timetable'])) {
-                                    $hasTimetable = true;
-                                    $timetableData = $result['timetable'];
-                                    $class = $result['timetable']['classe'] ?? $normalizedClass;
-                                } elseif (isset($result['error'])) {
-                                    $error = true;
-                                    $errorMessage = $result['error'];
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (TimetableOcrException $e) {
+            $result = SchoolTimetable::get(current_client()->getProfile());
+        } catch (Throwable) {
             $error = true;
-            $errorMessage = $e->getMessage();
-        } catch (AuthException $e) {
-            $error = true;
-            $errorMessage = 'Devi effettuare il login';
-        } catch (DatabaseUnavailable $e) {
-            $error = true;
-            $errorMessage = 'Archivio locale non disponibile';
-        } catch (PDOException $e) {
-            $error = true;
-            $errorMessage = 'Database non disponibile';
-        } catch (Exception $e) {
-            $error = true;
-            $errorMessage = 'Errore imprevisto: ' . $e->getMessage();
         }
-
-        // Trasforma i dati per il template
-        $timetable = self::transform_timetable_for_template($timetableData, $class);
-
+        $data = $result['timetable'];
+        $class = $data['classe'] ?? null;
         self::render('orario.php', [
-            'username' => current_display_name() ?? '',
-            'account' => current_username() ?? '',
-            'class' => $class,
-            'timetable' => $timetable,
-            'has_timetable' => $hasTimetable,
-            'error' => $error,
-            'error_message' => $errorMessage,
+            'username'=>current_display_name() ?? '', 'account'=>current_username() ?? '',
+            'class'=>$class, 'timetable'=>self::transform_timetable_for_template($data, $class),
+            'has_timetable'=>is_array($data), 'source_url'=>$result['source_url'],
+            'updated_at'=>$result['updated_at'] ?? null,
+            'error'=>$error, 'error_message'=>'Orario non disponibile. Consulta il registro ufficiale.',
         ]);
     }
 
@@ -588,6 +483,8 @@ final class Routes
     private static function transform_timetable_for_template(?array $timetableData, ?string $defaultClass): array
     {
         $giorniNomi = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì'];
+        if (in_array('Sabato', array_column($timetableData['giorni'] ?? [], 'giorno'), true)) $giorniNomi[] = 'Sabato';
+        if (in_array('Domenica', array_column($timetableData['giorni'] ?? [], 'giorno'), true)) $giorniNomi[] = 'Domenica';
 
         if ($timetableData === null) {
             return ['columns' => $giorniNomi, 'days' => []];
@@ -599,7 +496,7 @@ final class Routes
         foreach ($timetableData['giorni'] ?? [] as $giorno) {
             foreach ($giorno['lezioni'] ?? [] as $lezione) {
                 $ora = (int) ($lezione['ora'] ?? 0);
-                if ($ora > $maxOra) {
+                if ($ora > $maxOra && $ora <= 14) {
                     $maxOra = $ora;
                 }
             }
@@ -633,7 +530,7 @@ final class Routes
 
             foreach ($giorno['lezioni'] ?? [] as $lezione) {
                 $ora = (int) ($lezione['ora'] ?? 0);
-                if ($ora < 1) {
+                if ($ora < 1 || $ora > 14) {
                     continue;
                 }
 
@@ -684,6 +581,10 @@ final class Routes
             if ($method === 'POST') {
                 self::api_set_preference();
             }
+            if ($method === 'DELETE') {
+                reset_user_preferences((string) current_username());
+                json_response(['success'=>true]);
+            }
             json_error('Metodo non consentito', 405);
         }
         if ($path === '/api/todos') {
@@ -693,6 +594,11 @@ final class Routes
             if ($method === 'POST') {
                 self::api_create_todo();
             }
+            if ($method === 'DELETE') {
+                self::require_todo_sql();
+                sql_reset_todos(self::todo_uid());
+                json_response(['success'=>true]);
+            }
             json_error('Metodo non consentito', 405);
         }
         if ($path === '/api/timetable') {
@@ -700,7 +606,7 @@ final class Routes
                 self::api_get_timetable();
             }
             if ($method === 'DELETE') {
-                self::api_delete_timetable();
+                json_error('L’orario è condiviso per scuola e classe, non è un archivio personale', 410);
             }
             json_error('Metodo non consentito', 405);
         }
@@ -714,7 +620,7 @@ final class Routes
         }
         if ($path === '/api/timetable/scan') {
             if ($method === 'POST') {
-                self::api_scan_timetable();
+                json_error('Caricamento manuale disabilitato. L’orario viene ricavato automaticamente dalla scuola.', 410);
             }
             json_error('Metodo non consentito', 405);
         }
@@ -727,7 +633,14 @@ final class Routes
         }
         switch ($path) {
             case '/api/classeviva/profile':
-                self::cv('getProfile');
+                try {
+                    $p=current_client()->getProfile();
+                    json_response(array_intersect_key($p, array_flip(['classe_desc','anno_scol'])));
+                } catch (AuthException) {
+                    json_error('Sessione scaduta',401);
+                } catch (Throwable) {
+                    internal_error();
+                }
                 return;
             case '/api/classeviva/grades':
                 $anno = query_param('anno');
@@ -802,25 +715,14 @@ final class Routes
                 json_error('Troppi tentativi. Riprova tra qualche minuto.', 429, ['Retry-After' => '300']);
             }
 
+            if (trim((string) cm_config('classeviva_api_key', '')) === '') {
+                json_error('Integrazione ClasseViva non configurata', 503);
+            }
             $client = new ClasseVivaClient($username, $password);
             $client->login();
 
-            // Al primo login l'utente si ottiene la sua tabella to-do SQL.
-            if (db_sql_enabled()) {
-                // Nome dedicato: $data e' il body della richiesta, $data['remember'] serve sotto.
-                $sessionData = $client->sessionData();
-                $key = (string) ($sessionData['ident'] ?? '') !== '' ? (string) $sessionData['ident'] : (string) ($sessionData['uid'] ?? '');
-                if ($key !== '') {
-                    try {
-                        sql_todo_ensure_table($key);
-                    } catch (PDOException $e) {
-                        error_log('[ClasseMorta] Login: tabella to-do SQL ' . $e->getMessage());
-                    }
-                }
-            }
-
             $remember = in_array($data['remember'] ?? false, [true, 'true', 'on', '1'], true);
-            $lifetime = $remember ? (int) cm_config('remember_ttl', 604800) : (int) cm_config('session_ttl', 28800);
+            $lifetime = $remember ? max(1, min(604800, (int) cm_config('remember_ttl', 604800))) : max(1, min(28800, (int) cm_config('session_ttl', 28800)));
             $token = db_session_create($username, $client->sessionData(), $lifetime);
             if ($token === null) {
                 json_error('Troppe sessioni attive. Riprova più tardi.', 503);
@@ -835,13 +737,13 @@ final class Routes
         } catch (AuthException) {
             json_error('Accesso a ClasseViva non riuscito', 401);
         } catch (DatabaseUnavailable $e) {
-            error_log('[ClasseMorta] Login: ' . $e->getMessage());
+            error_log('[ClasseMorta] Login: ');
             json_error('Archivio locale temporaneamente non disponibile', 503);
         } catch (PDOException $e) {
             error_log('[ClasseMorta] Login: errore SQLite, SQLSTATE ' . $e->getCode());
             json_error('Archivio locale temporaneamente non disponibile', 503);
         } catch (ApiException $e) {
-            error_log('[ClasseMorta] Login: ' . $e->getMessage());
+            error_log('[ClasseMorta] Login: ');
             json_error('ClasseViva temporaneamente non raggiungibile', 502);
         } catch (Throwable $e) {
             error_log('[ClasseMorta] Login: errore inatteso ' . get_class($e));
@@ -936,7 +838,7 @@ final class Routes
         } catch (DatabaseUnavailable $e) {
             json_error('Database SQL non disponibile', 503);
         } catch (PDOException $e) {
-            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            error_log('[ClasseMorta] To-Do SQL: ');
             json_error('Database SQL non disponibile', 503);
         }
     }
@@ -954,7 +856,7 @@ final class Routes
         } catch (DatabaseUnavailable $e) {
             json_error('Database SQL non disponibile', 503);
         } catch (PDOException $e) {
-            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            error_log('[ClasseMorta] To-Do SQL: ');
             json_error('Database SQL non disponibile', 503);
         }
     }
@@ -973,7 +875,7 @@ final class Routes
             json_error('Database SQL non disponibile', 503);
             return;
         } catch (PDOException $e) {
-            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            error_log('[ClasseMorta] To-Do SQL: ');
             json_error('Database SQL non disponibile', 503);
             return;
         }
@@ -993,7 +895,7 @@ final class Routes
             json_error('Database SQL non disponibile', 503);
             return;
         } catch (PDOException $e) {
-            error_log('[ClasseMorta] To-Do SQL: ' . $e->getMessage());
+            error_log('[ClasseMorta] To-Do SQL: ');
             json_error('Database SQL non disponibile', 503);
             return;
         }
@@ -1141,6 +1043,15 @@ final class Routes
         return $type ?: '?';
     }
 
+    private static function require_notice_membership(ClasseVivaClient $client, int $id, string $code): void
+    {
+        foreach ($client->getNoticeboard() as $notice) {
+            if ((string) ($notice['id'] ?? '') === (string) $id
+                && (string) ($notice['evtCode'] ?? 'CF') === $code) return;
+        }
+        json_error('Circolare non disponibile',404);
+    }
+
     private static function valid_notice_code(mixed $value): bool
     {
         // Alcuni evtCode ClasseViva contengono '_' (es. comunicazioni PNRR): vanno accettati.
@@ -1163,7 +1074,9 @@ final class Routes
             json_error('Dati circolare non validi', 400);
         }
         try {
-            json_response(current_client()->markNoticeRead($evtCode, $noticeId));
+            $client=current_client();
+            self::require_notice_membership($client, $noticeId, $evtCode);
+            json_response($client->markNoticeRead($evtCode, $noticeId));
         } catch (AuthException $e) {
             json_error('Sessione scaduta', 401);
         } catch (Throwable $e) {
@@ -1179,7 +1092,9 @@ final class Routes
             json_error('Dati circolare non validi', 400);
         }
         try {
-            $content = current_client()->getNoticeAttachment($noticeId, $evtCode);
+            $client=current_client();
+            self::require_notice_membership($client, $noticeId, $evtCode);
+            $content = $client->getNoticeAttachment($noticeId, $evtCode);
             if ($content === null) {
                 json_error('Allegato non disponibile', 404);
             }
@@ -1203,7 +1118,13 @@ final class Routes
             json_error('Materiale non valido', 400);
         }
         try {
-            $content = current_client()->getDidacticItem($id);
+            $client=current_client();
+            $allowed=false;
+            foreach ($client->getDidactics() as $teacher) foreach ($teacher['folders'] ?? [] as $folder) foreach ($folder['contents'] ?? [] as $item) {
+                if ((string) ($item['id'] ?? '') === (string) $id) $allowed=true;
+            }
+            if (!$allowed) json_error('Materiale non disponibile',404);
+            $content = $client->getDidacticItem($id);
             if ($content === null) {
                 json_error('Materiale non disponibile', 404);
             }
@@ -1238,7 +1159,11 @@ final class Routes
             json_error('Scrutinio non valido', 400);
         }
         try {
-            $content = current_client()->getScrutinioAttachment($id);
+            $client=current_client();
+            $allowed=false;
+            foreach ($client->getScrutini() as $item) if ((string) ($item['id'] ?? '') === (string) $id) $allowed=true;
+            if (!$allowed) json_error('Pagella non disponibile',404);
+            $content = $client->getScrutinioAttachment($id);
             if ($content === null) {
                 json_error('Pagella non disponibile', 404);
             }
@@ -1264,252 +1189,47 @@ final class Routes
         }
         $item = $decoded['item'] ?? $decoded;
         $link = is_array($item) ? ($item['link'] ?? null) : null;
-        return is_string($link) && $link !== '' ? $link : null;
-    }
-
-    /** Chiave orario: ident ClasseViva su SQL (come la to-do), users.id su SQLite. */
-    private static function timetable_user_key(bool $create = false): string|int|null
-    {
-        $username = current_username();
-        if ($username === null || $username === '') {
-            json_error('Non autenticato', 401);
-        }
-        if (db_sql_enabled()) {
-            $session = current_session();
-            $key = (string) (($session['cv_ident'] ?? '') ?: ($session['cv_uid'] ?? ''));
-            if ($key === '') {
-                json_error('Sessione senza profilo ClasseViva', 401);
-            }
-            return $key;
-        }
-        if ($create) {
-            return (int) get_or_create_user($username)['id'];
-        }
-        return find_local_user_id($username);
+        return safe_external_link($link);
     }
 
     private static function api_get_timetable(): void
     {
         try {
-            $userKey = self::timetable_user_key();
-            $refreshParam = strtolower((string) (query_param('refresh', '0') ?? '0'));
-            $forceRefresh = in_array($refreshParam, ['1', 'true', 'yes'], true);
-            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey, $forceRefresh);
-            if ($result === null) {
-                json_response([
-                    'success' => true,
-                    'has_timetable' => false,
-                    'timetable' => null,
-                    'meta' => null,
-                ]);
-            }
-            json_response([
-                'success' => true,
-                'has_timetable' => true,
-                'cached' => (bool) ($result['cached'] ?? true),
-                'timetable' => $result['timetable'],
-                'meta' => $result['meta'],
-                'refresh_warning' => $result['refresh_warning'] ?? null,
-            ]);
-        } catch (TimetableOcrException $e) {
-            json_error($e->getMessage(), $e->httpStatus);
-        } catch (DatabaseUnavailable $e) {
-            json_error('Archivio locale non disponibile', 503);
-        } catch (PDOException $e) {
-            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
-            json_error('Database SQL non disponibile', 503);
-        } catch (Throwable $e) {
-            internal_error();
-        }
-    }
-
-    private static function api_scan_timetable(): void
-    {
-        try {
-            $userKey = self::timetable_user_key(true);
-            $input = [];
-
-            if (isset($_FILES['file']) && is_array($_FILES['file'])) {
-                $err = (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE);
-                if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
-                    json_error('Il file supera la dimensione massima consentita (10 MB).', 400);
-                }
-                if ($err !== UPLOAD_ERR_OK) {
-                    json_error('Errore durante il caricamento del file.', 400);
-                }
-                $tmpPath = (string) ($_FILES['file']['tmp_name'] ?? '');
-                if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
-                    json_error('File caricato non valido.', 400);
-                }
-                $bytes = file_get_contents($tmpPath);
-                if ($bytes === false) {
-                    json_error('Impossibile leggere il file caricato.', 400);
-                }
-                $input['bytes'] = $bytes;
-                $input['mime_type'] = $_FILES['file']['type'] ?? null;
-                $input['target_class'] = $_POST['target_class'] ?? null;
-                $input['school_code'] = $_POST['school_code'] ?? null;
-                $input['mode'] = $_POST['mode'] ?? 'extract';
-                $input['force'] = !empty($_POST['force']) && $_POST['force'] !== '0' && $_POST['force'] !== 'false';
-            } else {
-                $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
-                if (str_contains($contentType, 'multipart/form-data') && empty($_POST) && empty($_FILES)) {
-                    json_error('File troppo grande o richiesta multipart non valida (max 10 MB).', 400);
-                }
-                $data = request_body();
-                $input['image_base64'] = $data['image_base64'] ?? null;
-                $input['mime_type'] = $data['mime_type'] ?? null;
-                $input['source_url'] = $data['source_url'] ?? null;
-                $input['target_class'] = $data['target_class'] ?? null;
-                $input['school_code'] = $data['school_code'] ?? null;
-                $input['mode'] = $data['mode'] ?? 'extract';
-                $input['force'] = !empty($data['force']) && $data['force'] !== '0' && $data['force'] !== 'false';
-            }
-
-            json_response(TimetableOcr::scanFromInput($userKey, $input));
-        } catch (TimetableOcrException $e) {
-            json_error($e->getMessage(), $e->httpStatus);
-        } catch (DatabaseUnavailable $e) {
-            json_error('Archivio locale non disponibile', 503);
-        } catch (PDOException $e) {
-            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
-            json_error('Database SQL non disponibile', 503);
-        } catch (Throwable $e) {
-            internal_error();
-        }
-    }
-
-    private static function api_delete_timetable(): void
-    {
-        try {
-            $userKey = self::timetable_user_key();
-            $deleted = $userKey !== null && TimetableOcr::deleteUserTimetable($userKey);
-            json_response(['success' => true, 'deleted' => $deleted]);
-        } catch (DatabaseUnavailable $e) {
-            json_error('Archivio locale non disponibile', 503);
-        } catch (PDOException $e) {
-            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
-            json_error('Database SQL non disponibile', 503);
-        } catch (Throwable $e) {
+            $result = SchoolTimetable::get(current_client()->getProfile());
+            json_response(['success'=>true, 'has_timetable'=>is_array($result['timetable']),
+                'class'=>$result['timetable']['classe'] ?? null, 'timetable'=>$result['timetable'],
+                'source_url'=>$result['source_url'], 'meta'=>['updated_at'=>$result['updated_at'] ?? null]]);
+        } catch (AuthException) {
+            json_error('Sessione scaduta',401);
+        } catch (Throwable) {
             internal_error();
         }
     }
 
     private static function api_get_timetable_class(): void
     {
-        try {
-            $userKey = self::timetable_user_key();
-            $result = $userKey === null ? null : TimetableOcr::getOrRefreshUserTimetable($userKey);
-            if ($result === null || !isset($result['timetable'])) {
-                json_response(['success' => true, 'has_timetable' => false, 'class' => null, 'timetable' => null]);
-                return;
-            }
-            $timetable = $result['timetable'];
-            $class = $timetable['classe'] ?? null;
-            json_response([
-                'success' => true,
-                'has_timetable' => true,
-                'class' => $class,
-                'timetable' => $timetable,
-                'cached' => $result['cached'] ?? false,
-                'meta' => $result['meta'] ?? null,
-            ]);
-        } catch (TimetableOcrException $e) {
-            json_error($e->getMessage(), $e->httpStatus);
-        } catch (DatabaseUnavailable $e) {
-            json_error('Archivio locale non disponibile', 503);
-        } catch (PDOException $e) {
-            error_log('[ClasseMorta] Timetable SQL: ' . $e->getMessage());
-            json_error('Database SQL non disponibile', 503);
-        } catch (AuthException $e) {
-            json_error('Sessione scaduta', 401);
-        } catch (Throwable $e) {
-            internal_error();
-        }
+        self::api_get_timetable();
     }
 
-    /** Restituisce meccanografico scuola, classe e link immagine orario dell'utente tramite ClasseViva. */
     private static function api_school_info(): void
     {
         try {
-            $profile = current_client()->getProfile();
-            $schoolCode = $profile['sede_codice'] ?? null;
-            $className = $profile['classe_desc'] ?? null;
-
-            // Estrai l'URL dell'immagine dell'orario usando il nostro script
-            $timetableImage = null;
-            if ($schoolCode !== null && $className !== null) {
-                $timetableImage = getSchoolTimetableImage($schoolCode, $className);
-            }
-
-            json_response([
-                'success' => true,
-                'school_code' => $schoolCode,
-                'school_code_raw' => $profile['schoolpass'] ?? null,
-                'class' => $className,
-                'class_id' => $profile['classe_ident'] ?? null,
-                'class_year' => $profile['anno_scol'] ?? null,
-                'timetable_image' => $timetableImage,
-                'student' => [
-                    'id' => $profile['id'] ?? null,
-                    'first_name' => $profile['nome'] ?? null,
-                    'last_name' => $profile['cognome'] ?? null,
-                    'date_of_birth' => $profile['data_nascita'] ?? null,
-                ],
-            ]);
-        } catch (AuthException $e) {
-            json_error('Sessione scaduta', 401);
-        } catch (Throwable $e) {
+            $p=current_client()->getProfile();
+            $school=(string) ($p['sede_codice'] ?? '');
+            $class=(string) ($p['classe_desc'] ?? '');
+            json_response(['success'=>true,'school_code'=>$school,'class'=>$class,
+                'timetable_image'=>getSchoolTimetableImage($school,$class)]);
+        } catch (AuthException) {
+            json_error('Sessione scaduta',401);
+        } catch (Throwable) {
             internal_error();
         }
     }
 
-    /** Endpoint immagine orario: usa school_code e class da query param o dalla sessione. */
     private static function api_timetable_image(): void
     {
-        try {
-            $schoolCode = query_param('school_code');
-            $className = query_param('class');
-
-            // Se non forniti nei parametri, ottieni dal profilo ClasseViva
-            if (!is_string($schoolCode) || $schoolCode === '') {
-                $profile = current_client()->getProfile();
-                $schoolCode = $profile['sede_codice'] ?? null;
-            }
-            if (!is_string($className) || $className === '') {
-                $profile = current_client()->getProfile();
-                $className = $profile['classe_desc'] ?? null;
-            }
-
-            if ($schoolCode === null || $className === null || $schoolCode === '' || $className === '') {
-                json_error('Impossibile determinare school_code o class', 400);
-            }
-
-            // Normalizza la classe: "4DINF INFORMATICA" -> "4 DINF"
-            // Estrai solo la parte "4 DINF" (primo numero + 3-4 lettere)
-            $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $className, $m)
-                ? trim($m[1]) . ' ' . $m[2]
-                : $className;
-
-            $imageUrl = getSchoolTimetableImage($schoolCode, $normalizedClass);
-
-            if ($imageUrl === null) {
-                // Fallback: prova con la classe originale
-                $imageUrl = getSchoolTimetableImage($schoolCode, $className);
-            }
-
-            json_response([
-                'success' => true,
-                'school_code' => $schoolCode,
-                'class' => $className,
-                'class_normalized' => $normalizedClass,
-                'timetable_image' => $imageUrl,
-            ]);
-        } catch (AuthException $e) {
-            json_error('Sessione scaduta', 401);
-        } catch (Throwable $e) {
-            internal_error();
-        }
+        // Ignora ogni codice/classe fornito dal client.
+        self::api_school_info();
     }
 
     /* ---------------- Rendering e statici ---------------- */

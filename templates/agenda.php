@@ -135,7 +135,7 @@ ob_start();
             <p class="text-slate-700 dark:text-slate-300">
                 ClasseViva invia al server di ClasseMorta lo stato delle assenze insieme alle motivazioni.
                 Il testo può contenere informazioni sulla salute. La scelta resta attiva per questo profilo.
-                Puoi attivarla dai 14 anni e revocarla qui in ogni momento. Il Libretto Web è sempre disponibile.
+                Puoi attivarla dai 14 anni e revocarla qui in ogni momento. La scelta dura al massimo un anno e puoi rinnovarla. Il Libretto Web è sempre disponibile.
                 <a class="underline" href="<?= e(url('/privacy.html')) ?>">Informativa privacy</a>
             </p>
             <form method="post" action="<?= e(url('/assenze/motivazioni')) ?>" class="space-y-3">

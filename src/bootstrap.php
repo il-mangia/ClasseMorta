@@ -20,6 +20,7 @@ require_once __DIR__ . '/ClasseVivaClient.php';
 require_once __DIR__ . '/Session.php';
 require_once __DIR__ . '/TimetableOcr.php';
 require_once __DIR__ . '/SchoolTimetableImage.php';
+require_once __DIR__ . '/SchoolTimetable.php';
 require_once __DIR__ . '/Routes.php';
 
 cm_nonce(random_token(18));

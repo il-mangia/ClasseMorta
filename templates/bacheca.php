@@ -170,7 +170,7 @@ ob_start();
             </template>
 
             <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src && pdfViewer.kind !== 'text'">
-                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima"></iframe>
+                <iframe sandbox :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima"></iframe>
             </template>
 
             <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src && pdfViewer.kind !== 'text' && !pdfViewer.message" class="py-6">
@@ -291,8 +291,9 @@ function bacheca() {
         },
 
         viewNotice(notice) {
-            // Segna come letta immediatamente
-            const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
+            // La lettura modifica il registro ufficiale: niente modifiche senza conferma.
+            if (!notice.read && !confirm('Aprire questa circolare la segnerà come letta su ClasseViva. Il registro potrebbe aggiornare anche altre circolari dello stesso tipo. Continuare?')) return;
+            const read = notice.read ? Promise.resolve(true) : this.markAsRead(notice.id, notice.evtCode || 'CF');
 
             const hasAttach = Boolean(notice.has_attachment || (notice.attachments && notice.attachments.length > 0));
 
@@ -316,7 +317,14 @@ function bacheca() {
             }
 
             // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
-            read.then(() => this.loadPDF(notice));
+            read.then(ok => {
+                if (this.pdfViewer.noticeId !== notice.id || !this.pdfViewer.visible) return;
+                if (ok) this.loadPDF(notice);
+                else {
+                    this.pdfViewer.loading = false;
+                    this.pdfViewer.error = 'Lettura non registrata su ClasseViva. Riprova.';
+                }
+            });
         },
 
         async loadPDF(notice) {
@@ -357,7 +365,7 @@ function bacheca() {
         previewKindFromMime(mime) {
             if (!mime) return 'text'; // MIME ignoto: mai un iframe vuoto, si mostra il testo
             if (mime === 'application/pdf') return 'pdf';
-            if (mime.startsWith('image/')) return 'image';
+            if (['image/png','image/jpeg','image/gif','image/webp','image/avif','image/bmp','image/tiff'].includes(mime)) return 'image';
             if (mime.startsWith('video/')) return 'video';
             if (mime.startsWith('audio/')) return 'audio';
             if (['text/plain','text/markdown','text/csv','text/html','text/xml','application/json','application/xml','application/javascript'].includes(mime)) return 'text';
@@ -387,7 +395,14 @@ function bacheca() {
 
         async downloadNotice(id, evtCode = 'CF') {
             // ClasseViva nega l'allegato (404 "item must first be read") finché la circolare non è letta
-            await this.markAsRead(id, evtCode);
+            const notice = this.total_list.find(n => n.id === id);
+            if (!notice || !notice.read) {
+                if (!confirm('Scaricare questa circolare la segnerà come letta su ClasseViva. Continuare?')) return;
+                if (!await this.markAsRead(id, evtCode)) {
+                    alert('Impossibile registrare la lettura su ClasseViva.');
+                    return;
+                }
+            }
             window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
             this.downloading = this.total_list.find(n => n.id === id)?.title || 'Circolare';
             clearTimeout(this.downloadTimer);
@@ -401,20 +416,22 @@ function bacheca() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notice_id: id, evt_code: evtCode })
                 });
-                if (!response.ok) return;
+                if (!response.ok) return false;
                 const notice = this.total_list.find(n => n.id === id);
                 if (notice) {
                     notice.read = true;
                     this.unread_list = this.total_list.filter(n => !n.read);
                     this.unread_notices = this.unread_list.length;
                 }
+                return true;
             } catch (error) {
                 console.error('Errore marcatura come letta:', error);
+                return false;
             }
         },
 
         async confirmMarkAllAsRead() {
-            if (!confirm('Sei sicuro di voler segnare tutte le circolari come lette?')) {
+            if (!confirm('Segnare tutte le circolari come lette modifica il registro ufficiale ClasseViva. Confermi?')) {
                 return;
             }
             try {
@@ -425,19 +442,11 @@ function bacheca() {
                 const unread = this.total_list.filter(n => !n.read);
                 if (!unread.length) return;
 
-                // Raggruppiamo per evtCode e prendiamo l'ID più alto (o eseguiamo per ognuna)
-                // Per semplicità e affidabilità, dato che l'utente vuole "tutte", le cicliamo o usiamo l'ultima.
-                // In ClasseMorta, markAsRead chiama l'API per una singola.
+                let failures = 0;
                 for (const notice of unread) {
-                    await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF' })
-                    });
-                    notice.read = true;
+                    if (!await this.markAsRead(notice.id, notice.evtCode || 'CF')) failures++;
                 }
-                this.unread_list = this.total_list.filter(n => !n.read);
-                this.unread_notices = this.unread_list.length;
+                if (failures) alert('Alcune letture non sono state confermate da ClasseViva. Riprova.');
             } catch (error) {
                 console.error('Errore marcatura tutte come lette:', error);
             }

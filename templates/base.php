@@ -146,6 +146,9 @@ $cm_theme = $cm_theme ?? 'auto';
     <?php endif; ?>
 
     <?= $content ?>
+    <?php if ($showHeader ?? false): ?>
+        <footer class="mx-auto max-w-6xl px-4 pb-5 text-center text-xs text-slate-500 dark:text-slate-400"><a href="<?= e(url('/privacy.html')) ?>" class="underline">Privacy</a> · <a href="<?= e(url('/cookie.html')) ?>" class="underline">Cookie</a> · <a href="mailto:classemorta.privacy@gmail.com" class="underline">Contatto privacy</a></footer>
+    <?php endif; ?>
 
     <!-- Alpine.js per interattività leggera -->
     <script nonce="<?= e($nonce) ?>">

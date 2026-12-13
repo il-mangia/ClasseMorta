@@ -14,7 +14,7 @@ config.php             configurazione da variabili d'ambiente
 src/
   bootstrap.php        carica config, helper, database, client, sessioni, route
   helpers.php          e(), url(), asset(), risposte JSON, origin check, CSP, date
-  Database.php         PDO SQLite: utenti, todo, sessioni, tentativi di login
+  Database.php         PDO SQLite: sessioni, preferenze pseudonime, consensi, orari per classe, throttling
   Session.php          cookie opaco, sessione corrente, client associato
   ClasseVivaClient.php login e chiamate REST, normalizzazione dei dati
   Routes.php           routing, rendering template, API, calendario, lezioni
@@ -41,7 +41,7 @@ data/                  database locale (temporaneo)
 
 A differenza del vecchio backend Python, in PHP non esiste uno stato in memoria
 condiviso tra richieste: la sessione opportuna viene salvata sul database in
-`app_sessions` (token opaco, username, `uid` e cookie PHPSESSID di ClasseViva, scadenza).
+`app_sessions` (hash del token opaco, username, `uid` e cookie PHPSESSID cifrato, scadenza).
 Il client PHP ricostruisce da questi dati lo stato della sessione remota.
 
 Login: GET alla pagina di accesso Spaggiari per ottenere il `PHPSESSID`, POST a
@@ -83,7 +83,10 @@ le singole firme.
 
 ## Persistence
 
-La persistenza è SQLite locale per sessioni e throttling del login. La To-Do List usa
+La persistenza è SQLite locale per sessioni, consensi, preferenze, cache classe e throttling del login. La To-Do List usa
 un database SQL esterno (MySQL) con una tabella `{uid}_todo` per utente, attivato
 compilando le chiavi `db_*` in `config.php` sul server (fuori dalla repo); finché
 restano null la To-Do resta disabilitata. Dettagli in [DATABASE.md](DATABASE.md).
+
+
+Il modulo SchoolTimetable recupera automaticamente la pubblicazione scolastica, mostra la fonte originale e invia un PNG al solo provider OCR verificato se abilitato. Non registra utenti locali e non accetta file dagli studenti. Per i dettagli vedere [DATABASE.md](DATABASE.md) e [TIMETABLE_OCR.md](TIMETABLE_OCR.md).

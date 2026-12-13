@@ -16,7 +16,7 @@ ob_start();
             </div>
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Impostazioni</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Le tue preferenze, salvate sul tuo profilo</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Le preferenze facoltative sono associate a un codice dell’utenza, senza un profilo locale permanente.</p>
             </div>
         </div>
 
@@ -50,6 +50,11 @@ ob_start();
                 </select>
             </div>
 
+            <button type="button" @click="resetPreferences()" class="rounded-lg border px-3 py-2 text-sm font-semibold">Ripristina e cancella preferenze</button>
+            <p class="text-xs text-slate-500">Scadenza: 12 mesi dall’ultimo salvataggio della singola preferenza.</p>
+            <?php if (db_sql_enabled()): ?>
+            <button type="button" @click="resetTodos()" class="rounded-lg border px-3 py-2 text-sm font-semibold">Cancella tutti i promemoria personali</button>
+            <?php endif; ?>
             <p x-show="status" class="text-sm text-green-600 dark:text-green-400" x-text="status"></p>
             <p x-show="error" class="text-sm text-red-600 dark:text-red-400" x-text="error"></p>
         </div>
@@ -99,6 +104,24 @@ function impostazioniPage() {
             }
         },
 
+        async resetTodos() {
+            if (!confirm("Cancellare tutti i tuoi promemoria?")) return;
+            try {
+                const r = await fetch(CM_BASE + "/api/todos", {method:"DELETE",credentials:"include"});
+                if (!r.ok) throw new Error();
+                this.status="Promemoria cancellati."; this.error="";
+            } catch { this.error="Impossibile cancellare i promemoria."; }
+        },
+        async resetPreferences() {
+            try {
+                const r = await fetch(CM_BASE + '/api/preferences', {method: 'DELETE', credentials: 'include'});
+                if (!r.ok) throw new Error();
+                this.prefs = { theme:'auto', clock:'analog', media:'votes' };
+                this.applyTheme();
+                this.status = 'Preferenze cancellate.';
+                this.error = '';
+            } catch { this.error = 'Cancellazione non riuscita.'; }
+        },
         applyTheme() {
             const dark = this.prefs.theme === 'dark'
                 || (this.prefs.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);

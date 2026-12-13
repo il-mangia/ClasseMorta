@@ -15,6 +15,7 @@ $config = [
     'app_name' => 'ClasseMorta',
     'app_version' => '0.3.0',
     'debug' => false,
+    'classeviva_api_key' => null, // credenziale di integrazione autorizzata: solo config privata.
 
     'base_dir' => __DIR__,
     'data_dir' => __DIR__ . '/data',
@@ -28,13 +29,21 @@ $config = [
     'db_user' => null,
     'db_password' => null,
     'db_charset' => 'utf8mb4',
+    'db_ssl_ca' => null,
+    'todo_sql_privacy_verified' => false, // solo dopo verifica del fornitore e TLS.
 
     // Persistenza locale SQLite (sessioni e throttling), sempre attiva.
     'db_path' => __DIR__ . '/data' . DIRECTORY_SEPARATOR . 'classemorta.db',
+    'privacy_secret' => null, // 64 cifre hex opzionali; altrimenti chiave privata .secret separata dal DB.
+    'school_ocr_verified' => false, // true solo dopo verifica fornitore, piano, fonti e DPA
+    'school_ocr_base_url' => null, // HTTPS, solo endpoint autorizzato
+    'school_ocr_model' => null, // modello Ministral/Mistral esplicito, mai auto
+    'school_ocr_api_key' => null,
+    'school_ocr_allowed_schools' => [], // codici scolastici con fonti approvate per OCR
 
     // Cookie opaco di sessione. In produzione imposta 'session_secure' => true.
     'session_cookie' => 'cm_session',
-    'session_secure' => false,
+    'session_secure' => false, // HTTPS rilevato impone comunque Secure.
     'session_ttl' => 8 * 3600,
     'remember_ttl' => 7 * 86400,
 

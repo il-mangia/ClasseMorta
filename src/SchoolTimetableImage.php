@@ -17,7 +17,7 @@ function getSchoolTimetableImage(string $schoolCode, string $className): ?string
     $className = trim($className);
     $schoolCode = trim($schoolCode);
 
-    if ($className === '' || $schoolCode === '') {
+    if (!preg_match('/^[A-Za-z0-9_-]{1,32}$/D', $schoolCode) || $className === '' || strlen($className) > 64) {
         return null;
     }
 
@@ -43,55 +43,59 @@ function getSchoolTimetableImage(string $schoolCode, string $className): ?string
     return urlExists($pngUrl) ? $pngUrl : null;
 }
 
-/** HTTP GET con supporto cURL o file_get_contents */
-function httpGet(string $url): ?string
+/** Solo URL HTTPS della pubblicazione scolastica su CSpace, non input arbitrari. */
+function school_public_url(string $url): bool
 {
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_TIMEOUT        => 15,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_USERAGENT      => 'Mozilla/5.0',
-        ]);
-        $r    = curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        return ($r !== false && $code >= 200 && $code < 400) ? (string)$r : null;
-    }
-    $ctx = stream_context_create(['http' => ['timeout' => 15, 'user_agent' => 'Mozilla/5.0']]);
-    $r   = @file_get_contents($url, false, $ctx);
-    return $r === false ? null : $r;
+    $p = parse_url($url);
+    return is_array($p) && ($p['scheme'] ?? '') === 'https'
+        && ($p['host'] ?? '') === 'cspace.spaggiari.eu'
+        && !isset($p['user'], $p['pass']) && !isset($p['user']) && !isset($p['pass'])
+        && !isset($p['port']) && !isset($p['query']) && !isset($p['fragment'])
+        && preg_match('#^/pub/[A-Za-z0-9_-]{1,32}/[A-Za-z0-9_/%.-]+$#D', $p['path'] ?? '') === 1
+        && !str_contains(rawurldecode($p['path']), '..')
+        && !str_contains(rawurldecode($p['path']), '\\');
 }
 
-/** Verifica se l'URL restituisce una risposta HTTP valida */
+function school_public_request(string $url, bool $head = false, int $maxBytes = 10485760): ?string
+{
+    if (!school_public_url($url) || !function_exists('curl_init')) return null;
+    $body = '';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_NOBODY => $head, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 10,
+        CURLOPT_USERAGENT => 'ClasseMorta timetable',
+        CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$body, $maxBytes): int {
+            if (strlen($body) + strlen($chunk) > $maxBytes) return 0;
+            $body .= $chunk;
+            return strlen($chunk);
+        },
+    ]);
+    $ok = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $ok !== false && $status === 200 ? $body : null;
+}
+
+function httpGet(string $url): ?string
+{
+    return school_public_request($url, false, 2097152);
+}
+
 function urlExists(string $url): bool
 {
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_NOBODY         => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_TIMEOUT        => 10,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_USERAGENT      => 'Mozilla/5.0',
-        ]);
-        curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        return $code >= 200 && $code < 400;
-    }
-    $headers = @get_headers($url);
-    return $headers && strpos($headers[0], '200') !== false;
+    return school_public_request($url, true) !== null;
 }
 
 /** Discovery URL base cspace con il codice Spaggiari */
 function discoverCspaceBase(string $codiceSp): ?string
 {
-    $year = date('Y') . '-' . substr((string)((int)date('Y') + 1), -2);
+    $start = (int) date('Y') - ((int) date('n') < 9 ? 1 : 0);
+    $year = $start . '-' . substr((string) ($start + 1), -2);
 
+    if (!preg_match('/^[A-Za-z0-9_-]{1,32}$/D', $codiceSp)) return null;
     $candidates = [
         "https://cspace.spaggiari.eu/pub/{$codiceSp}/orario/",
         "https://cspace.spaggiari.eu/pub/{$codiceSp}/{$year}/ORARIO/",

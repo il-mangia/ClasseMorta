@@ -1,45 +1,13 @@
 # Sicurezza e privacy
 
-## Sessioni
+- Il server PHP riceve temporaneamente username/password e le inoltra a Spaggiari tramite HTTPS con verifica TLS. Non scrive la password su DB. Sono vietati log di credenziali e debug in produzione.
+- Il token locale è memorizzato come hash SHA-256; il cookie remoto è cifrato AES-256-GCM con chiave privata separata dall'archivio. `HttpOnly`, `SameSite=Lax` e `Secure` su HTTPS. Sessioni massime 8 ore, 7 giorni con Ricordami. Logout cancella la sessione locale. Controlli di origine proteggono le mutazioni; consenso assenze con token CSRF e opzione separata.
+- Accesso alle API solo con sessione, file scaricabili solo se l'ID è nella lista accessibile all'utente; i link esterni ammettono solo HTTP(S). Rate limit per IP e utenza. No-store per dati riservati, HSTS su HTTPS, CSP con nonce, referrer-policy no-referrer. Anteprime degli allegati isolate; non pubblicare dati scolastici.
+- Preferenze pseudonime con scadenza e reset, orari per scuola/classe, pulizia periodica. Vedi [DATABASE.md](DATABASE.md). Consenso per motivazioni facoltative validato anche in Agenda, versione e scadenza; revoca sempre disponibile. Nessun dato del registro personale viene inoltrato all'OCR.
+- L'OCR esterno e il SQL esterno sono negati per impostazione predefinita e devono essere abilitati solo dopo le verifiche documentate. Vedi [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
+- Conservare configurazioni, archivi e chiavi fuori da aree accessibili; non includerli nei commit o nel deploy. Verificare protezioni del web server, log, backup, privilegi e MFA degli amministratori sulla reale installazione. Non usare la preview locale in produzione.
+- Informative: [Privacy](../privacy.html) e [Cookie](../cookie.html), contatto classemorta.privacy@gmail.com. Non inserire dati scolastici o screenshot non anonimizzati in issue pubbliche.
 
-Il cookie `cm_session` contiene un identificatore opaco generato dal server. È impostato
-con `HttpOnly` e `SameSite=Lax`; `Secure` viene aggiunto in produzione
-(`SESSION_COOKIE_SECURE=true`). Durata: 8 ore, oppure 7 giorni con «Ricordami».
+## Prima del deploy
 
-L'identificatore è associato a un record in `app_sessions` che contiene lo username e lo
-stato della sessione ClasseViva (uid e cookie remoto). Il logout revoca il record e
-cancella il cookie. Il numero di sessioni è limitato.
-
-## Protezione delle richieste
-
-Le richieste con metodi che modificano lo stato (`POST`, `PATCH`, `DELETE`) devono avere
-un header `Origin` uguale all'origine attesa, oppure essere navigazioni same-origin con
-gli header `Sec-Fetch-*` coerenti. Le richieste da altre origini ricevono `403`.
-
-I tentativi di login sono limitati per indirizzo IP (20) e per account (8) in una
-finestra di 5 minuti; oltre il limite restituisce `429` con `Retry-After: 300`.
-
-## Header e CSP
-
-Ogni risposta imposta `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-`X-Frame-Options: DENY` e `Cache-Control: no-store`. Su HTTPS viene aggiunto HSTS.
-Le pagine HTML usano una Content Security Policy con nonce per gli script inline;
-`unsafe-eval` è necessario al motore di espressioni di Alpine.js. La policy include
-`blob:` in `img-src`, `frame-src` e `media-src` per consentire le anteprime locali
-(PDF, immagini, video, audio) generate via `URL.createObjectURL` senza consentire
-il framing esterno dell'applicazione (`frame-ancestors 'none'`).
-
-## Dati
-
-Le credenziali ClasseViva vengono usate solo per il login e non sono salvate su disco.
-Voti, compiti, assenze e circolari sono letti dal registro; l'apertura di una circolare
-può aggiornarne lo stato di lettura. I dati personali conservati localmente sono quelli
-strettamente necessari (utente, attività, sessione).
-
-## Configurazione e segreti
-
-Tutti i valori sensibili (in particolare le credenziali del database SQL esterno) si
-compilano nelle chiavi `db_*` di `config.php`, sul server, fuori dalla repo: il file è
-tracciato da Git con le `db_*` null e nessun altro segreto. Il progetto non usa file
-`.env`. Nessuna password o token deve essere committato: se accade, va rimosso dalla
-history prima del push.
+Controllare il config effettivo, l'HTTPS autenticato, i permessi dei file, debug e log, e programmare la manutenzione SQLite. Se si abilita un fornitore esterno, identificare destinatari, sede e trasferimenti, DPA, piano e retention, aggiornare l'informativa. Il team deve tenere la DPIA e il registro dei trattamenti in un archivio interno e aggiornare l'esito dopo test di produzione; il repository non sostituisce l'approvazione del titolare. Per un incidente: contenimento, registrazione, valutazione e notifiche quando necessarie ai sensi degli artt. 33–34 GDPR.

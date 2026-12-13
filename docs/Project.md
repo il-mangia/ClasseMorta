@@ -7,7 +7,7 @@
 | Tipologia | Client web non ufficiale per ClasseViva |
 | Backend | PHP 8.2+ (front controller, senza framework) |
 | Frontend | Template PHP · Tailwind CSS · Alpine.js |
-| Persistenza | SQLite locale temporanea → SQL esterno (in configurazione) |
+| Persistenza | SQLite locale; SQL esterno facoltativo solo per promemoria |
 | Stato | Porting PHP completo, sviluppo attivo |
 
 ---
@@ -82,7 +82,7 @@ client ClasseViva → risposta JSON/HTML.
 | Stile | Tailwind CSS (precompilato) |
 | Interattività | Alpine.js (precompilato) |
 | Icone | Font Awesome (asset locali) |
-| Database | SQLite (temporaneo), SQL esterno in arrivo |
+| Database | SQLite locale, SQL esterno facoltativo per promemoria |
 
 ## 5. API e routing
 
@@ -92,7 +92,7 @@ Vedi [API.md](API.md) per l'elenco completo. Le pagine riservate e tutte le rout
 ## 6. Dati e sicurezza
 
 Le credenziali ClasseViva non vengono salvate: vengono usate per il login e poi la
-sessione remota è rappresentata dal cookie PHPSESSID conservato lato server. `config.php`
+sessione remota è rappresentata dal cookie PHPSESSID cifrato lato server. `config.php`
 è tracciato da Git con le chiavi `db_*` null (To-Do List disabilitata); le credenziali
 SQL si compilano sul server, fuori dalla repo. Il progetto non usa file `.env`.
 
@@ -112,13 +112,17 @@ Vedi [INSTALL.md](INSTALL.md). In sintesi:
 | Dashboard, voti, agenda, bacheca | Completati |
 | Lezioni con co-docenza | Completato |
 | Sessioni e login | Completati |
-| To-Do List | Presente, persistenza da migrare a SQL |
+| To-Do List | Disponibile solo con SQL verificato e abilitato |
 | Valutazioni, scrutini | Placeholder |
 | Test automatici | Non ancora riportati in PHP |
 
 ## 9. Prossimi interventi
 
-- Configurare il database SQL esterno e spostare sessioni/todo fuori da SQLite.
+- Verificare il fornitore SQL esterno soltanto se si desidera attivare i promemoria; le sessioni restano in SQLite.
 - Completare le pagine placeholder.
 - Dettaglio circolari.
 - Portare i test automatici in PHP.
+
+## Privacy
+
+Preferenze pseudonime e cancellabili; orario condiviso per scuola/classe, senza upload manuali. Accesso ai documenti limitato all’utenza, conferma delle letture su ClasseViva. Vedi [informativa](../privacy.html), [Cookie](../cookie.html) e [misure](SECURITY.md).

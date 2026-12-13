@@ -8,7 +8,7 @@ Options -Indexes
 RewriteEngine On
 
 # Impedisce l'accesso diretto a codice, dati e file di configurazione
-RewriteRule ^(src|data|_privato)/ - [F,L]
+RewriteRule ^(src|data|_privato|templates|tests)/ - [F,L]
 RewriteRule ^(config\.local\.php|config\.php|composer\.json|\.env.*)$ - [F,L]
 
 # Tutto ciò che non è un file reale passa dal front controller
@@ -23,5 +23,14 @@ RewriteRule ^ index.php [QSA,L]
 
 # File di sviluppo locale: mai servito in produzione
 <Files "router.php">
+    Require all denied
+</Files>
+
+# Archivi locali e chiavi anche se il nome file viene modificato.
+<FilesMatch "(?i)\.(?:db|sqlite3?|secret)(?:-wal|-shm|-journal)?$">
+    Require all denied
+</FilesMatch>
+
+<Files ".php-preview-router.php">
     Require all denied
 </Files>

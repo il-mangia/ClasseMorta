@@ -34,3 +34,8 @@ jobs:
             README.md
             LICENSE
             tests/**
+            data/*.secret
+            data/*.db*
+            _privato/**
+            .php-preview-router.php
+            router.php

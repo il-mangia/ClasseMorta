@@ -123,3 +123,9 @@ il log PHP del sito, escludendo credenziali e cookie.
 | `503` con archivio locale non disponibile | Estensione `pdo_sqlite` nel PHP del sito e permessi di directory e file SQLite. Il log riporta anche lo SQLSTATE. |
 | `502` | Estensione `curl` e connettività del server verso ClasseViva. Il log indica la fase e il codice HTTP o cURL disponibile. |
 | `401` | Autenticazione o sessione rifiutata da ClasseViva. |
+
+## Verifica privacy prima del deploy
+
+Copiare solo i file applicativi, non config privato, DB, chiavi o test. Configurare `privacy_secret` oppure conservare il file locale `.secret`; PHP imposta Secure per richieste HTTPS. Eseguire `php src/privacy-maintenance.php` periodicamente. Configurare servizi esterni solo dopo verifica: [OCR](TIMETABLE_OCR.md), [database](DATABASE.md), [sicurezza](SECURITY.md). Verificare e pubblicare i dettagli reali dei fornitori nell’informativa prima dell’attivazione.
+
+Prima del merge/deploy configurare `classeviva_api_key` con la chiave di integrazione autorizzata già utilizzata dal server, senza riportarla in repository o chat; se manca, il login non inoltra richieste a ClasseViva. Valutare con il legittimo gestore della chiave eventuale rotazione, poiché la versione precedente conteneva un valore hardcoded.

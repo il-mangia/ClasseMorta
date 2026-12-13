@@ -131,10 +131,12 @@ class ClasseVivaClient
     /** Esegue una richiesta HTTP e traccia il cookie PHPSESSID tra le chiamate. */
     private function request(string $method, string $url, ?array $fields = null, bool $binary = false): array
     {
+        $apiKey = trim((string) cm_config('classeviva_api_key', ''));
+        if ($apiKey === '') throw new ApiException('Client ClasseViva non configurato');
         $ch = curl_init($url);
         $headers = [
             'Content-Type: application/x-www-form-urlencoded; charset=UTF-8',
-            'Z-Dev-ApiKey: Tg1NWEwNGIgIC0K',
+            'Z-Dev-ApiKey: ' . $apiKey,
             'User-Agent: CVVS/std/4.2.3 Android/12',
             'X-Requested-With: XMLHttpRequest',
             'Origin: https://web.spaggiari.eu',
@@ -146,8 +148,8 @@ class ClasseVivaClient
             CURLOPT_MAXREDIRS => 5,
             CURLOPT_TIMEOUT => 15,
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_SSL_VERIFYPEER => (bool) cm_config('verify_ssl', true),
-            CURLOPT_SSL_VERIFYHOST => cm_config('verify_ssl', true) ? 2 : 0,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_COOKIEFILE => '',
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
@@ -432,7 +434,7 @@ class ClasseVivaClient
                         'share_dt' => $c['shareDT'] ?? null,
                         // I link puntano a un URL esterno: il nome del campo
                         // varia per version/API, quindi si provano i candidati.
-                        'url' => $c['contentUrl'] ?? $c['objectUrl'] ?? $c['linkUrl'] ?? $c['url'] ?? null,
+                        'url' => safe_external_link($c['contentUrl'] ?? $c['objectUrl'] ?? $c['linkUrl'] ?? $c['url'] ?? null),
                     ];
                 }
                 $folders[] = [

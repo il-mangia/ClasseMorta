@@ -42,7 +42,7 @@ Revoca la sessione lato server e cancella il cookie.
 
 ## 3. To-Do List
 
-> Questi endpoint sono ancora appoggiati alla persistenza SQLite locale temporanea.
+> Questi endpoint To-Do usano MySQL soltanto se verificato e abilitato; sono disabilitati per impostazione predefinita.
 > Vedi [DATABASE.md](DATABASE.md) per la migrazione al SQL esterno.
 
 ### `GET /api/todos`
@@ -81,7 +81,7 @@ oppure `404` se il To-Do non esiste.
 
 | Endpoint | Metodo | Parametri | Descrizione |
 |:--|:--:|:--|:--|
-| `/api/classeviva/profile` | GET | — | Profilo (`whoami`) |
+| `/api/classeviva/profile` | GET | — | Solo descrizione della classe e anno scolastico |
 | `/api/classeviva/grades` | GET | `?anno=YY` | Voti, dal più recente |
 | `/api/classeviva/homework` | GET | — | Compiti |
 | `/api/classeviva/agenda` | GET | — | Eventi agenda dell'anno scolastico |
@@ -118,98 +118,20 @@ Formati normalizzati dal client PHP:
 Una sessione ClasseViva scaduta restituisce `401 {"detail": "Sessione scaduta"}`;
 errori di comunicazione restituiscono `500`.
 
-## 5. Orario Scolastico (OCR Vision: FreeLLMAPI / Gemini)
+## 5. Orario scolastico
 
-Dettagli completi di configurazione (FreeLLMAPI OpenAI-style o Gemini nativo), sicurezza SSRF e cache settimanale in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
+Le API utilizzano la classe e la scuola ricavate dalla sessione autenticata, mai parametri arbitrari. Vedere [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
 
-### `GET /api/timetable`
-Restituisce l'orario salvato su SQLite per l'utente corrente. Se `source_url` è impostato e la cache settimanale (rinnovo ogni lunedì alle 06:00 `Europe/Rome`) è scaduta, verifica automaticamente l'URL e aggiorna via Gemini solo se l'hash SHA-256 è cambiato.
-Query opzionale `?refresh=1` per forzare il controllo/scansione dall'URL salvato.
+| Endpoint | Metodo | Risposta |
+|---|---|---|
+| `/api/timetable` | GET | Orario condiviso della classe, URL originale o nessun orario. |
+| `/api/timetable/class` | GET | Equivalente al precedente. |
+| `/api/school-info`, `/api/timetable-image` | GET | Scuola, classe, URL pubblico; nessun dato identificativo dello studente. |
+| `/api/timetable/scan` | POST | 410, caricamento manuale rimosso. |
+| `/api/timetable` | DELETE | 410, orario condiviso. |
 
-### `POST /api/timetable/scan`
-Accetta `multipart/form-data` (campo `file`: PNG, JPEG, WebP o PDF max 10 MB) oppure JSON (`image_base64` + `mime_type` opzionale, oppure `source_url`).
-Campi opzionali: `target_class` (es. `4 BINF`), `school_code`, `mode` (`extract` default o `list_classes`), `force` (`true`/`1` per ignorare la cache SHA-256 settimanale).
+## 6. Preferenze e cancellazione
 
-### `DELETE /api/timetable`
-Elimina l'orario salvato per l'utente corrente: `{"success": true, "deleted": true}`.
+`GET /api/preferences` legge le preferenze senza creare profili; `POST /api/preferences` salva una preferenza tra i valori ammessi; `DELETE /api/preferences` cancella le preferenze dell'utenza. Scadenza di 365 giorni per singola preferenza. `DELETE /api/todos` cancella i promemoria dell'utenza se SQL abilitato.
 
-### `GET /api/timetable/class`
-Restituisce informazioni sulla classe e sull'orario salvato per l'utente corrente.
-
-**Response (nessun orario salvato):**
-```json
-{
-  "success": true,
-  "has_timetable": false,
-  "class": null,
-  "timetable": null
-}
-```
-
-**Response (orario salvato):**
-```json
-{
-  "success": true,
-  "has_timetable": true,
-  "class": "4 BINF",
-  "timetable": {...},
-  "cached": true,
-  "meta": {...}
-}
-```
-
-**Note:** Richiede MySQL per leggere le informazioni delle lezioni dalla tabella `timetables`. Se MySQL non è disponibile, l'endpoint restituisce `503`.
-
-## 6. Info Scuola
-
-### `GET /api/school-info`
-Restituisce meccanografico scuola, classe e informazioni studente tramite ClasseViva.
-
-**Response:**
-```json
-{
-  "success": true,
-  "school_code": "PGIT0005",
-  "school_code_raw": "511160298",
-  "class": "4DINF INFORMATICA",
-  "class_id": "2181997",
-  "class_year": "2026",
-  "timetable_image": "https://cspace.spaggiari.eu/pub/PGIT0005/orario/classi/edc0000175p00001s3fffffffffffffff_4_dinf_ac.png",
-  "student": {
-    "id": "11160298",
-    "first_name": "ALESSANDRO",
-    "last_name": "MANGIALARDO",
-    "date_of_birth": "2010-03-08"
-  }
-}
-```
-
-## 7. Immagine Orario
-
-### `GET /api/timetable-image`
-Restituisce l'URL diretto dell'immagine PNG dell'orario scolastico.
-
-**Parametri:**
-- `school_code` (opzionale): Codice meccanografico. Se omesso, viene letto dal profilo ClasseViva
-- `class` (opzionale): Nome classe. Se omesso, viene letto dal profilo ClasseViva
-
-**Response:**
-```json
-{
-  "success": true,
-  "school_code": "PGIT0005",
-  "class": "4DINF INFORMATICA",
-  "class_normalized": "4 DINF",
-  "timetable_image": "https://cspace.spaggiari.eu/pub/PGIT0005/orario/classi/edc0000175p00001s3fffffffffffffff_4_dinf_ac.png"
-}
-```
-
-## 8. Health check
-
-`GET /ping` → `pong`
-
-`GET /health` →
-
-```json
-{"status": "ok", "app": "ClasseMorta", "version": "0.3.0", "backend": "php"}
-```
+Le route di download didattica, circolari e scrutini verificano che l'identificativo compaia nell'elenco della sessione autenticata. Le operazioni di lettura circolari modificano lo stato sul registro; l'interfaccia chiede conferma.

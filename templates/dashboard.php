@@ -250,7 +250,8 @@ ob_start();
                     <!-- Add Todo Form -->
                     <div class="px-6 py-5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40" x-show="showAddForm" x-transition>
                             <form @submit.prevent="addTodo" class="space-y-3">
-                                <input
+                                <p class="text-xs text-slate-500">Non inserire dati sanitari o informazioni personali di altre persone nei promemoria.</p>
+<input
                                     type="text"
                                     x-model="newTodo.title"
                                     placeholder="Cosa devi fare?"

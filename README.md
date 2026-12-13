@@ -63,7 +63,7 @@ delle circolari).
 | Integrazione | API REST di ClasseViva via cURL |
 | Template | PHP (ex Jinja2) |
 | Frontend | HTML, Tailwind CSS e Alpine.js (asset precompilati in `static/`) |
-| Persistenza | SQLite locale temporanea → database SQL esterno (in arrivo) |
+| Persistenza | SQLite locale; SQL esterno facoltativo per i promemoria |
 
 ## 📂 Struttura del progetto
 
@@ -87,7 +87,7 @@ ClasseMorta/
 └── README.md
 
 Le chiavi `db_*` di `config.php` (nulle di default) vanno compilate sul server con le
-credenziali SQL per attivare la To-Do List; il file è tracciato da Git senza segreti.
+credenziali SQL soltanto se il relativo fornitore è verificato e la verifica TLS è configurata; `config.example.php` è tracciato senza segreti. Prima del deploy configurare in privato `classeviva_api_key` autorizzata; il login non funziona senza questa impostazione.
 ```
 
 ## 🚀 Installazione
@@ -134,7 +134,7 @@ Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 | `/api/auth/logout` | POST | Logout |
 | `/api/todos` | GET/POST | Lettura/creazione attività |
 | `/api/todos/<id>` | PATCH/DELETE | Aggiornamento/eliminazione attività |
-| `/api/classeviva/profile` | GET | Profilo utente |
+| `/api/classeviva/profile` | GET | Classe e anno scolastico |
 | `/api/classeviva/grades` | GET | Voti (`?anno=YY`) |
 | `/api/classeviva/homework` | GET | Compiti |
 | `/api/classeviva/agenda` | GET | Eventi agenda |
@@ -149,6 +149,10 @@ Vedi [docs/API.md](docs/API.md).
 
 ## 🔒 Sicurezza e privacy
 
+[Informativa Privacy](privacy.html) · [Informativa Cookie](cookie.html) · [Sicurezza e manutenzione](docs/SECURITY.md) · [Controlli di rilascio](docs/PRIVACY_OPERATIONS.md)
+
+L’OCR è automatico da pubblicazioni scolastiche e subordinato alla verifica del provider; nessun upload manuale né Gemini. Leggi [configurazione orario](docs/TIMETABLE_OCR.md). Le preferenze sono pseudonime e cancellabili. Il database SQL dei promemoria è facoltativo.
+
 Sessioni lato server con cookie opaco `HttpOnly`/`SameSite=Lax`, verifica dell'origine
 sulle richieste di scrittura, throttling del login, header di sicurezza e CSP con nonce.
 Le credenziali ClasseViva non vengono salvate su disco. `config.php` è tracciato con
@@ -159,7 +163,7 @@ Vedi [docs/SECURITY.md](docs/SECURITY.md).
 
 - [x] Porting completo a PHP di backend, API e template
 - [x] Dashboard, voti, agenda, bacheca, lezioni con co-docenza
-- [ ] Migrazione della persistenza al database SQL esterno
+- [ ] Verifica del fornitore SQL prima dell’attivazione facoltativa dei promemoria
 - [ ] Completamento pagine placeholder (`valutazioni`, `scrutini`)
 - [x] Anteprima, download (tipo esteso) e collegamenti dei materiali didattici
 - [ ] Dettaglio circolari

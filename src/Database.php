@@ -23,7 +23,7 @@ function db(): PDO
 
     $path = (string) cm_config('db_path');
     $dir = dirname($path);
-    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
         throw new DatabaseUnavailable('Impossibile creare la directory SQLite');
     }
     if (!is_writable($dir) || (file_exists($path) && !is_writable($path))) {
@@ -35,8 +35,11 @@ function db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
     $connection->exec('PRAGMA busy_timeout = 5000');
+    $connection->exec('PRAGMA secure_delete = ON');
+    @chmod($path, 0600);
     $connection->exec('PRAGMA foreign_keys = ON');
     db_init($connection);
+    db_migrate_preferences($connection);
     return $pdo = $connection;
 }
 
@@ -71,6 +74,19 @@ CREATE TABLE IF NOT EXISTS user_preferences (
     key TEXT NOT NULL,
     value TEXT,
     updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_preferences (
+    account_key TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+    updated_at TEXT NOT NULL, PRIMARY KEY(account_key, key)
+);
+CREATE TABLE IF NOT EXISTS class_timetables (
+    school_code TEXT NOT NULL, class_name TEXT NOT NULL, school_year TEXT NOT NULL,
+    source_url TEXT NOT NULL, source_hash TEXT NOT NULL,
+    timetable_json TEXT NOT NULL, updated_at TEXT NOT NULL, next_scan_after TEXT NOT NULL,
+    PRIMARY KEY(school_code, class_name, school_year)
+);
+CREATE TABLE IF NOT EXISTS class_timetable_attempts (
+    cache_key TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS cache_entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,31 +189,112 @@ function find_local_user_id(string $username): ?int
     return $id === false ? null : (int) $id;
 }
 
-/** Preferenze utente (tabella user_preferences) come mappa chiave => valore. */
+/** Chiave locale, separata dal DB. Il file non è pubblico e non va distribuito. */
+function db_privacy_key(): string
+{
+    static $key = null;
+    if ($key !== null) return $key;
+    $configured = cm_config('privacy_secret');
+    if (is_string($configured) && preg_match('/^[a-fA-F0-9]{64}$/D', $configured)) {
+        return $key = hex2bin($configured);
+    }
+    $path = (string) cm_config('db_path') . '.secret';
+    $old = umask(0077);
+    $handle = @fopen($path, 'c+b');
+    umask($old);
+    if (!$handle) throw new DatabaseUnavailable('Chiave privacy non disponibile');
+    try {
+        if (!flock($handle, LOCK_EX)) throw new DatabaseUnavailable('Chiave privacy non disponibile');
+        @chmod($path, 0600);
+        rewind($handle);
+        $value = stream_get_contents($handle);
+        if ($value === '') {
+            $value = random_bytes(32);
+            rewind($handle);
+            if (fwrite($handle, $value) !== 32 || !fflush($handle)) {
+                throw new DatabaseUnavailable('Chiave privacy non disponibile');
+            }
+        }
+        if (!is_string($value) || strlen($value) !== 32) throw new DatabaseUnavailable('Chiave privacy non valida');
+        return $key = $value;
+    } finally {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+    }
+}
+
+function db_preference_key(string $username): string
+{
+    return hash_hmac('sha256', "preferences\0" . $username, db_privacy_key());
+}
+
+/** Lettura senza creare un record utente. Le preferenze storiche sono migrate in fase di manutenzione. */
 function get_user_preferences(string $username): array
 {
-    $user = get_or_create_user($username);
-    $stmt = db()->prepare('SELECT key, value FROM user_preferences WHERE user_id = ? ORDER BY id');
-    $stmt->execute([(int) $user['id']]);
+    $stmt = db()->prepare('SELECT key, value FROM account_preferences WHERE account_key = ? AND updated_at > ?');
+    $stmt->execute([db_preference_key($username), gmdate('Y-m-d\TH:i:s', time() - 365 * 86400)]);
     $prefs = [];
-    foreach ($stmt->fetchAll() as $row) {
-        $prefs[(string) $row['key']] = (string) ($row['value'] ?? '');
-    }
+    foreach ($stmt->fetchAll() as $row) $prefs[(string) $row['key']] = (string) $row['value'];
     return $prefs;
 }
 
-/** Salva (upsert manuale: la tabella non ha UNIQUE(user_id, key)) una preferenza. */
 function set_user_preference(string $username, string $key, string $value): void
 {
-    $user = get_or_create_user($username);
-    $uid = (int) $user['id'];
-    $now = cm_datetime();
-    $stmt = db()->prepare('UPDATE user_preferences SET value = ?, updated_at = ? WHERE user_id = ? AND key = ?');
-    $stmt->execute([$value, $now, $uid, $key]);
-    if ($stmt->rowCount() === 0) {
-        $stmt = db()->prepare('INSERT INTO user_preferences (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$uid, $key, $value, $now]);
+    $stmt = db()->prepare('INSERT INTO account_preferences (account_key, key, value, updated_at)
+        VALUES (?, ?, ?, ?) ON CONFLICT(account_key, key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at');
+    $stmt->execute([db_preference_key($username), $key, $value, cm_datetime()]);
+}
+
+function reset_user_preferences(string $username): void
+{
+    $stmt = db()->prepare('DELETE FROM account_preferences WHERE account_key = ?');
+    $stmt->execute([db_preference_key($username)]);
+}
+
+function db_migrate_preferences(PDO $pdo): void
+{
+    $rows = $pdo->query('SELECT u.username, p.id, p.key, p.value, p.updated_at FROM user_preferences p JOIN users u ON u.id=p.user_id ORDER BY p.updated_at DESC, p.id DESC')->fetchAll();
+    if (!$rows) return;
+    $pdo->beginTransaction();
+    try {
+        $save = $pdo->prepare('INSERT INTO account_preferences (account_key,key,value,updated_at) VALUES (?,?,?,?)
+            ON CONFLICT(account_key,key) DO NOTHING');
+        $remove = $pdo->prepare('DELETE FROM user_preferences WHERE id=?');
+        foreach ($rows as $row) {
+            $save->execute([db_preference_key($row['username']), $row['key'], $row['value'], $row['updated_at']]);
+            $remove->execute([$row['id']]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
     }
+}
+
+/** Autenticazione dei token e cifratura del cookie remote session; niente password. */
+function db_token_hash(string $token): string
+{
+    return 'h1:' . hash('sha256', $token);
+}
+
+function db_seal_session_cookie(?string $cookie): ?string
+{
+    if ($cookie === null) return null;
+    $iv = random_bytes(12);
+    $tag = '';
+    $encrypted = openssl_encrypt($cookie, 'aes-256-gcm', db_privacy_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    if ($encrypted === false) throw new DatabaseUnavailable('Cifratura sessione non disponibile');
+    return 'v1:' . base64_encode($iv . $tag . $encrypted);
+}
+
+function db_open_session_cookie(?string $cookie): ?string
+{
+    if ($cookie === null) return null;
+    if (!str_starts_with($cookie, 'v1:')) return $cookie;
+    $raw = base64_decode(substr($cookie, 3), true);
+    if ($raw === false || strlen($raw) < 28) return null;
+    $value = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', db_privacy_key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $value === false ? null : $value;
 }
 
 /**
@@ -297,7 +394,9 @@ function todo_to_array(array $row): array
 /** La to-do funziona solo se le credenziali SQL sono configurate in config.php. */
 function db_sql_enabled(): bool
 {
-    return !empty(cm_config('db_name'))
+    return cm_config('todo_sql_privacy_verified', false) === true
+        && is_string(cm_config('db_ssl_ca')) && is_readable((string) cm_config('db_ssl_ca'))
+        && !empty(cm_config('db_name'))
         && !empty(cm_config('db_user'))
         && !empty(cm_config('db_host'))
         && extension_loaded('pdo_mysql');
@@ -331,7 +430,9 @@ function db_sql(): PDO
     }
     if (!empty($ca)) {
         $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
     }
+    if (empty($ca)) throw new DatabaseUnavailable('TLS SQL non configurato');
     $pdo = new PDO($dsn, cm_config('db_user'), (string) cm_config('db_password'), $options);
     return $pdo;
 }
@@ -365,8 +466,24 @@ function sql_todo_ensure_table(string $uid): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
+function sql_todo_exists(string $uid): bool
+{
+    $stmt=db_sql()->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');
+    $stmt->execute([sql_todo_table($uid)]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+function sql_reset_todos(string $uid): void
+{
+    if (!sql_todo_exists($uid)) return;
+    $table = sql_todo_table($uid);
+    db_sql()->exec('DELETE FROM `' . $table . '`');
+}
+
 function sql_get_todos(string $uid, ?bool $completed = null): array
 {
+    if (!sql_todo_exists($uid)) return [];
+    db_sql()->prepare('DELETE FROM `' . sql_todo_table($uid) . '` WHERE updated_at <= ?')->execute([gmdate('Y-m-d H:i:s', time()-365*86400)]);
     $table = sql_todo_table($uid);
     $params = [];
     $sql = 'SELECT * FROM `' . $table . '`';
@@ -383,6 +500,7 @@ function sql_get_todos(string $uid, ?bool $completed = null): array
 
 function sql_create_todo(string $uid, array $data): array
 {
+    sql_todo_ensure_table($uid);
     $table = sql_todo_table($uid);
     $now = cm_datetime();
     $stmt = db_sql()->prepare(
@@ -574,65 +692,74 @@ function sql_delete_timetable(string $userKey): bool
 
 /* --- Sessioni lato server --- */
 
+/** Scadenze logiche, pulizia fisica alla successiva richiesta o via job CLI. */
 function db_sessions_cleanup(): void
 {
     $pdo = db();
-    $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE expires_at <= ?');
-    $stmt->execute([time()]);
-
-    $stmt = $pdo->prepare("DELETE FROM cache_entries WHERE key GLOB 'display_name:*' AND expires_at <= ?");
-    $stmt->execute([cm_datetime()]);
+    $now = time();
+    $pdo->prepare('DELETE FROM app_sessions WHERE expires_at <= ?')->execute([$now]);
+    $pdo->prepare('DELETE FROM cache_entries WHERE expires_at <= ?')->execute([cm_datetime()]);
+    $pdo->prepare('DELETE FROM login_attempts WHERE expires_at <= ?')->execute([$now]);
+    $cutoff = gmdate('Y-m-d\TH:i:s', $now - 365 * 86400);
+    $pdo->prepare('DELETE FROM account_preferences WHERE updated_at <= ?')->execute([$cutoff]);
+    // Consenso rinnovabile dopo un anno; prova minima conservata un ulteriore anno.
+    $pdo->prepare('DELETE FROM absence_consents WHERE COALESCE(revoked_at, granted_at + 31536000) <= ?')->execute([$now - 31536000]);
+    $pdo->prepare('DELETE FROM class_timetable_attempts WHERE expires_at <= ?')->execute([$now]);
+    $pdo->prepare('DELETE FROM class_timetables WHERE updated_at <= ?')->execute([gmdate('Y-m-d\TH:i:s', $now - 7 * 86400)]);
+    // Dati della vecchia modalità, non riutilizzati per l'OCR automatico.
+    $pdo->prepare('DELETE FROM timetables WHERE next_scan_after <= ?')->execute([cm_datetime()]);
+    $pdo->prepare('DELETE FROM todo_items WHERE updated_at <= ?')->execute([$cutoff]);
+    $pdo->exec('DELETE FROM users WHERE NOT EXISTS (SELECT 1 FROM user_preferences WHERE user_id=users.id)
+        AND NOT EXISTS (SELECT 1 FROM todo_items WHERE user_id=users.id)
+        AND NOT EXISTS (SELECT 1 FROM timetables WHERE user_id=users.id)');
 }
 
 function db_session_get(?string $token): ?array
 {
-    if (!$token) {
-        return null;
-    }
+    if (!$token || str_starts_with($token, 'h1:')) return null;
     $pdo = db();
     db_sessions_cleanup();
-    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token = ? AND expires_at > ? LIMIT 1');
-    $stmt->execute([$token, time()]);
+    $hash = db_token_hash($token);
+    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token IN (?, ?) AND expires_at > ? LIMIT 1');
+    $stmt->execute([$hash, $token, time()]);
     $row = $stmt->fetch();
-    return $row ?: null;
+    if (!$row) return null;
+    $cookie = db_open_session_cookie($row['cv_cookie']);
+    if ($cookie === null && !empty($row['cv_cookie'])) {
+        db_session_revoke($token);
+        return null;
+    }
+    if ($row['token'] !== $hash || ($row['cv_cookie'] !== null && !str_starts_with($row['cv_cookie'], 'v1:'))) {
+        $pdo->prepare('UPDATE app_sessions SET token=?, cv_cookie=? WHERE token=?')
+            ->execute([$hash, db_seal_session_cookie($cookie), $row['token']]);
+    }
+    $row['token'] = $token;
+    $row['cv_cookie'] = $cookie;
+    return $row;
 }
 
 function db_session_create(string $username, array $clientData, int $lifetime): ?string
 {
     $pdo = db();
     db_sessions_cleanup();
-    $count = (int) $pdo->query('SELECT COUNT(*) FROM app_sessions')->fetchColumn();
-    if ($count >= 1024) {
-        return null;
-    }
+    if ((int) $pdo->query('SELECT COUNT(*) FROM app_sessions')->fetchColumn() >= 1024) return null;
     $token = random_token(32);
-    $stmt = $pdo->prepare(
-        'INSERT INTO app_sessions (token, username, cv_uid, cv_ident, cv_cookie, expires_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    $stmt->execute([
-        $token,
-        $username,
-        $clientData['uid'] ?? null,
-        $clientData['ident'] ?? null,
-        $clientData['cookie'] ?? null,
-        time() + $lifetime,
-        time(),
-    ]);
+    $stmt = $pdo->prepare('INSERT INTO app_sessions (token, username, cv_uid, cv_ident, cv_cookie, expires_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $stmt->execute([db_token_hash($token), $username, $clientData['uid'] ?? null, $clientData['ident'] ?? null,
+        db_seal_session_cookie($clientData['cookie'] ?? null), time() + $lifetime, time()]);
     return $token;
 }
 
 function db_session_revoke(?string $token): ?array
 {
-    if (!$token) {
-        return null;
-    }
+    if (!$token || str_starts_with($token, 'h1:')) return null;
     $pdo = db();
-    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token = ? LIMIT 1');
-    $stmt->execute([$token]);
+    $hash = db_token_hash($token);
+    $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token IN (?, ?) LIMIT 1');
+    $stmt->execute([$hash, $token]);
     $row = $stmt->fetch();
-    $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE token = ?');
-    $stmt->execute([$token]);
+    $pdo->prepare('DELETE FROM app_sessions WHERE token IN (?, ?)')->execute([$hash, $token]);
     return $row ?: null;
 }
 
@@ -643,7 +770,7 @@ function db_absence_consent_key(string $token): ?string
         "SELECT username, COALESCE('ident:' || NULLIF(cv_ident, ''), 'uid:' || NULLIF(cv_uid, '')) AS profile
          FROM app_sessions WHERE token = ? AND expires_at > ?"
     );
-    $stmt->execute([$token, time()]);
+    $stmt->execute([db_token_hash($token), time()]);
     $row = $stmt->fetch();
     if (!$row || $row['profile'] === null) {
         return null;
@@ -659,9 +786,9 @@ function db_absence_consent_id(string $token, string $version): ?string
     }
     $stmt = db()->prepare(
         'SELECT grant_id FROM absence_consents
-         WHERE account_key = ? AND notice_version = ? AND revoked_at IS NULL'
+         WHERE account_key = ? AND notice_version = ? AND revoked_at IS NULL AND granted_at > ?'
     );
-    $stmt->execute([$key, $version]);
+    $stmt->execute([$key, $version, time() - 31536000]);
     $id = $stmt->fetchColumn();
     return is_string($id) ? $id : null;
 }
@@ -683,9 +810,10 @@ function db_grant_absence_consent(string $token, string $version): bool
              granted_at = excluded.granted_at,
              revoked_at = NULL
          WHERE absence_consents.revoked_at IS NOT NULL
-            OR absence_consents.notice_version <> excluded.notice_version'
+            OR absence_consents.notice_version <> excluded.notice_version
+            OR absence_consents.granted_at <= excluded.granted_at - 31536000'
     );
-    $stmt->execute([$key, random_token(), $version, $now, $token, $now]);
+    $stmt->execute([$key, random_token(), $version, $now, db_token_hash($token), $now]);
     return db_absence_consent_id($token, $version) !== null;
 }
 
@@ -701,7 +829,7 @@ function db_revoke_absence_consent(string $token): void
            AND EXISTS (SELECT 1 FROM app_sessions WHERE token = ? AND expires_at > ?)'
     );
     $now = time();
-    $stmt->execute([$now, $key, $token, $now]);
+    $stmt->execute([$now, $key, db_token_hash($token), $now]);
 }
 
 /* --- Throttling login --- */

@@ -110,11 +110,11 @@ function set_session_cookie(string $token, int $lifetime, bool $remember): void
         'expires' => $remember ? time() + $lifetime : 0,
         'path' => $base === '' ? '/' : $base,
         'httponly' => true,
-        'secure' => (bool) cm_config('session_secure', false),
+        'secure' => is_https_request() || (bool) cm_config('session_secure', false),
         'samesite' => 'Lax',
     ];
     setcookie(session_cookie_name(), $token, $params);
-    setcookie('cv_username', '', $params + ['expires' => time() - 3600]);
+    setcookie('cv_username', '', array_replace($params, ['expires' => time() - 3600]));
 }
 
 function clear_session_cookie(): void
@@ -124,7 +124,7 @@ function clear_session_cookie(): void
         'expires' => time() - 3600,
         'path' => $base === '' ? '/' : $base,
         'httponly' => true,
-        'secure' => (bool) cm_config('session_secure', false),
+        'secure' => is_https_request() || (bool) cm_config('session_secure', false),
         'samesite' => 'Lax',
     ];
     setcookie(session_cookie_name(), '', $params);

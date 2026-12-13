@@ -27,10 +27,18 @@ ob_start();
         </div>
     </div>
 
+    <?php if (!empty($source_url)): ?>
+        <p class="text-sm text-slate-500 mb-3">Orario informativo. Verifica sempre la fonte ufficiale. <a class="underline" href="<?= e($source_url) ?>" target="_blank" rel="noopener noreferrer">Orario originale</a><?php if (!empty($updated_at)): ?> · Elaborazione <?= e(str_replace('T',' ', $updated_at)) ?> UTC<?php endif; ?></p>
+    <?php endif; ?>
     <?php if ($error): ?>
     <div class="bg-red-50 dark:bg-red-950 border border-red-200 rounded-xl p-8 text-center">
         <i class="fas fa-triangle-exclamation text-2xl text-red-600 dark:text-red-400"></i>
         <p class="mt-3 font-medium text-red-700 dark:text-red-400"><?= e($error_message ?? 'Errore nel caricamento dell\'orario') ?></p>
+    </div>
+    <?php elseif (!$has_timetable && !empty($source_url)): ?>
+    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+        <p class="text-sm text-slate-500 mb-3">L’orario originale è disponibile; la conversione automatica non è ancora disponibile.</p>
+        <img class="max-w-full mx-auto" src="<?= e($source_url) ?>" referrerpolicy="no-referrer" alt="Orario scolastico pubblicato dalla scuola">
     </div>
     <?php elseif (!$has_timetable): ?>
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
@@ -38,7 +46,7 @@ ob_start();
             <i class="fas fa-hourglass-half text-2xl text-neutral-600 dark:text-neutral-400"></i>
         </div>
         <p class="mt-4 font-semibold text-slate-900 dark:text-white">Nessun orario disponibile</p>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">L'orario verrà generato automaticamente dal prossimo accesso a ClasseViva.</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">La scuola potrebbe non aver pubblicato un orario compatibile. Consulta il registro ufficiale.</p>
     </div>
     <?php else: ?>
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">

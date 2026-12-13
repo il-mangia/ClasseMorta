@@ -7,3 +7,8 @@ LICENSE
 .deployignore
 tests/
 _privato/
+
+data/*.secret
+data/*.db*
+.php-preview-router.php
+router.php

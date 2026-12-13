@@ -19,6 +19,8 @@ assert((tpl.match(/@click="viewNotice\(notice\)"/g) || []).length >= 4, 'click t
 assert((tpl.match(/@click="downloadNotice\(/g) || []).length >= 2, 'download resta azione separata');
 
 global.CM_BASE = '';
+global.confirm = () => true;
+global.alert = () => {};
 global.window = { location: { href: '' } };
 global.URL.createObjectURL = () => 'blob:fake';
 global.URL.revokeObjectURL = () => {};
@@ -72,6 +74,12 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     assert.deepStrictEqual(page.filtered(page.total_list).map(n => n.id), [1, 2, 3, 4, 5, 6], 'lista: stessi elementi di Tutte');
     page.setView('grid');
     assert.strictEqual(page.view, 'grid', 'ritorno a griglia');
+
+    global.confirm = () => false;
+    page.viewNotice(page.total_list[0]);
+    assert.strictEqual(page.total_list[0].read, false, 'rifiuto non registra lettura');
+    assert.strictEqual(page.pdfViewer.visible, false, 'rifiuto non apre allegato');
+    global.confirm = () => true;
 
     // Anteprima su una nuova: segna come letta, esce dalle nuove, resta in Tutte.
     page.viewNotice(page.total_list[0]);

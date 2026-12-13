@@ -110,13 +110,13 @@ ob_start();
                                                 </button>
                                                 <a x-show="item.type !== 'link'"
                                                    :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
-                                                   target="_blank" rel="noopener"
+                                                   target="_blank" rel="noopener noreferrer"
                                                    class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                     <i class="fas fa-download"></i> Scarica
                                                 </a>
                                                 <a x-show="item.type === 'link'"
                                                    :href="item.url || CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
-                                                   target="_blank" rel="noopener"
+                                                   target="_blank" rel="noopener noreferrer"
                                                    :title="item.name || 'Apri il collegamento'"
                                                    class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                     <i class="fas fa-external-link"></i> Apri collegamento
@@ -179,13 +179,13 @@ ob_start();
                                                         </button>
                                                         <a x-show="item.type !== 'link'"
                                                            :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
-                                                           target="_blank" rel="noopener"
+                                                           target="_blank" rel="noopener noreferrer"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                             <i class="fas fa-download leading-none"></i> <span class="hidden sm:inline">Scarica</span>
                                                         </a>
                                                         <a x-show="item.type === 'link'"
                                                            :href="item.url || CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(item) + '/download'"
-                                                           target="_blank" rel="noopener"
+                                                           target="_blank" rel="noopener noreferrer"
                                                            :title="item.url ? (item.name || 'Apri il collegamento') : 'Il collegamento non ha URL; scarica il file'"
                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                                             <i class="fas fa-external-link leading-none"></i> <span class="hidden sm:inline">Apri collegamento</span>
@@ -233,7 +233,7 @@ ob_start();
                 <p x-show="preview.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento anteprima...</p>
                 <p x-show="!preview.loading && preview.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="preview.error"></p>
                 <template x-if="!preview.loading && !preview.error && preview.kind === 'pdf'">
-                    <iframe :src="preview.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
+                    <iframe sandbox :src="preview.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
                 </template>
                 <template x-if="!preview.loading && !preview.error && preview.kind === 'image'">
                     <img :src="preview.src" :alt="preview.item.name || 'Anteprima'" class="mx-auto" style="max-height:72vh" />
@@ -253,7 +253,7 @@ ob_start();
                         <i :class="'fas ' + itemIcon(preview.item)" class="text-4xl text-neutral-600 dark:text-neutral-400"></i>
                         <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Anteprima non disponibile per questo tipo di file.</p>
                         <div class="mt-4 flex justify-center">
-                            <a :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(preview.item) + '/download'" target="_blank" rel="noopener"
+                            <a :href="CM_BASE + '/api/classeviva/didactics/' + itemDownloadId(preview.item) + '/download'" target="_blank" rel="noopener noreferrer"
                                class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                                 <i class="fas fa-download"></i> Scarica invece
                             </a>

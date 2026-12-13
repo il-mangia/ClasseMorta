@@ -32,18 +32,18 @@
             <dl class="facts">
                 <div>
                     <dt>Accesso standard</dt>
-                    <dd>Il cookie è impostato senza una scadenza persistente. Il server accetta la sessione per 8 ore nella configurazione di esempio.</dd>
+                    <dd>Il cookie è impostato senza una scadenza persistente. Il server accetta la sessione al massimo per 8 ore.</dd>
                 </div>
                 <div>
                     <dt>Con «Ricordami»</dt>
-                    <dd>Il cookie e la sessione restano validi per 7 giorni nella configurazione di esempio, anche dopo la chiusura del browser.</dd>
+                    <dd>Il cookie e la sessione restano validi al massimo 7 giorni, anche dopo la chiusura del browser.</dd>
                 </div>
                 <div>
                     <dt>Uscita</dt>
                     <dd>Il pulsante «Esci» chiude la sessione sul server e chiede al browser di rimuovere il cookie. Il sito invia anche la scadenza del vecchio cookie <code>cv_username</code>, per rimuoverlo se è rimasto da una versione precedente.</dd>
                 </div>
             </dl>
-            <p>Il cookie di sessione è impostato con <code>HttpOnly</code> e <code>SameSite=Lax</code>. L’attributo <code>Secure</code>, che ne limita l’invio alle connessioni HTTPS, dipende dalla configurazione del server.</p>
+            <p>Il cookie di sessione è impostato con <code>HttpOnly</code> e <code>SameSite=Lax</code>. Su HTTPS il codice imposta sempre <code>Secure</code>.</p>
         </section>
 
         <section>
@@ -58,7 +58,7 @@
 
         <footer class="page-footer">
             <a href="./privacy.html">Consulta l’informativa privacy</a>
-            <span>8 dicembre 2026</span>
+            <span>13 dicembre 2026</span>
         </footer>
     </main>
 </body>

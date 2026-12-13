@@ -1,76 +1,22 @@
-# Database e persistenza
+# Persistenza e conservazione
 
-## Due layer di persistenza
+SQLite locale è necessario anche senza MySQL. La password del registro non viene registrata.
 
-- **SQLite locale** (`data/classemorta.db`, gestito con PDO): sessioni opache
-  (`app_sessions`) e throttling del login (`login_attempts`). Sempre attivo.
-- **Database SQL esterno (MySQL)**: To-Do List. Attivato solo quando le chiavi
-  `db_*` di `config.php` sono compilate con credenziali valide; finché restano
-  null la To-Do resta disabilitata (l'API restituisce `[]` e le scritture
-  danno 409) e il resto dell'app funziona normalmente.
+| Tabella | Contenuto e durata |
+|---|---|
+| app_sessions | Username, identificativi ClasseViva, hash token locale, cookie remoto cifrato AES-256-GCM, durata massima 8 ore/7 giorni. Logout revoca il record. |
+| cache_entries | Cache nome/cognome e identificativo utenza: 24 h, rimossa dopo scadenza alla pulizia. |
+| account_preferences | HMAC sull'utenza e preferenze ammesse, senza profilo nominativo. Scadenza 365 giorni dal salvataggio, cancellazione nelle Impostazioni. |
+| absence_consents | Codice pseudonimo, grant/versione e date. Validità di 365 giorni, evidenza minima fino a 365 giorni dopo revoca/scadenza. |
+| login_attempts | IP/username normalizzato, contatore e scadenza, finestra predefinita 300 secondi. |
+| class_timetables | Orario per scuola/classe/anno, fonte, hash e timestamp, aggiornamento entro 7 giorni. Nessuna chiave account. |
+| class_timetable_attempts | Lease a breve durata per evitare scansioni duplicate. |
+| users, user_preferences, todo_items, timetables | Tabelle legacy. Migrazione delle preferenze nel nuovo schema, pulizia di orari scaduti e vecchi promemoria dopo 365 giorni. Rimozione profili orfani. Nessun nuovo profilo dal login, dalle preferenze o dall'orario. |
 
-La cartella `data/` è ignorata da Git tranne i file esplicitamente whitelistati,
-quindi il database SQLite non finisce nel repository.
+Chiave di cifratura e HMAC separata dal DB: `privacy_secret` in config privata (64 cifre hex) oppure file `<db_path>.secret`, creato con permessi restrittivi. Non copiare in Git o nel webroot accessibile. Non ruotare o eliminare la chiave senza pianificare l'impatto su sessioni/preferenze. Le sessioni legacy vengono convertite al primo recupero valido, altrimenti scadono.
 
-Tabelle SQLite create automaticamente all'avvio:
+Pulizia: `php src/privacy-maintenance.php` in CLI, e alle operazioni di sessione. Pianificare il job periodico se disponibile; i record scaduti non devono essere riutilizzati. Verificare i backup e i residui del sistema di storage. `secure_delete=ON` non equivale a cancellazione fisica garantita del disco.
 
-| Tabella | Contenuto |
-|:--|:--|
-| `users` | Utenti locali identificati dal codice fiscale/username ClasseViva |
-| `app_sessions` | Sessioni opache: token, utente, uid/cookie ClasseViva, scadenza |
-| `login_attempts` | Contatori per il throttling del login |
-| `todo_items`, `user_preferences`, `cache_entries` | Ereditate dallo schema originale; la To-Do ora usa il layer SQL (vedi sotto) |
+## MySQL facoltativo (solo promemoria)
 
-Le credenziali ClasseViva **non** vengono mai scritte su disco: restano in memoria solo
-durante la chiamata di login; nel database va soltanto il cookie di sessione remoto.
-
-## To-Do List sul database SQL
-
-Ogni utente che effettua il login con `config.php` configurato si vede creare la
-tabella `{uid}_todo` (uid numerico di ClasseViva, validato), con:
-
-| Colonna | Tipo |
-|:--|:--|
-| `id` | INT UNSIGNED PK autoincrement |
-| `title` | VARCHAR(500) |
-| `description` | TEXT |
-| `completed` | TINYINT(1), `completed_at` DATETIME |
-| `priority` | TINYINT (0/1/2) |
-| `due_date` | DATE |
-| `source`, `source_id` | VARCHAR, 'manual' di default |
-| `created_at`, `updated_at` | DATETIME |
-
-I criteri di ordinamento (priorità decrescente, scadenze nulle per ultime, creazione
-decrescente) e la validazione dei campi (`validated_todo()`) restano invariati.
-
-Le credenziali SQL si compilano direttamente nelle chiavi `db_*` di `config.php`
-sul server, fuori dalla repo: il file è tracciato con `db_*` null.
-
-```php
-// In config.php, sul server:
-'db_driver' => 'mysql',
-'db_host' => '...',
-'db_port' => 3306,
-'db_name' => '...',
-'db_user' => '...',
-'db_password' => '...',
-```
-
-Nessun segreto deve essere committato: se compare una credenziale in un file tracciato,
-va rimossa prima del commit.
-
-## Operazioni To-Do (layer SQL)
-
-- `validated_todo()` valida i campi ammessi: `title`, `description`, `priority`
-  (0/1/2), `due_date` (`YYYY-MM-DD`), `completed`.
-- `sql_get_todos()` ordina per priorità decrescente, scadenza crescente con le nulle
-  per ultime, creazione decrescente; filtro opzionale `completed`.
-- `sql_update_todo()` aggiorna solo i campi presenti e imposta/azzera `completed_at`.
-- `sql_delete_todo()` elimina solo i record della tabella dell'utente autenticato
-  (ogni tabella è per-utente, quindi l'accesso è già isolato).
-
-## Sessioni
-
-`app_sessions` conserva il token opaco restituito al browser, lo username, lo uid
-numerico di ClasseViva, il relativo cookie `PHPSESSID` e la scadenza (8 ore, 7 giorni
-con «Ricordami»). Le sessioni scadute vengono eliminate in occasione delle letture.
+`todo_sql_privacy_verified` deve essere true esclusivamente dopo aver verificato fornitore, accordi, trasferimenti, log e conservazione. Impostare `db_host`, `db_name`, `db_user`, `db_password` e `db_ssl_ca` (CA locale leggibile) nel config privato. Connessione con verifica TLS. Nessuna tabella viene creata al login; una tabella per utenza viene creata quando l'utente crea un compito. I campi sono titolo, eventuale descrizione, stato, priorità, scadenza, tipo e timestamps. Scadenza di 365 giorni per singolo compito, pulizia alla consultazione. L'utente può cancellare singoli compiti o tutti i promemoria. Configurare manutenzione/cancellazione anche per utenti inattivi sul server MySQL, senza accedere a dati altrui per finalità diverse dalla manutenzione. I residui delle vecchie tabelle SQL dell'orario devono essere verificati e rimossi dal gestore, senza usare credenziali reali nei test.

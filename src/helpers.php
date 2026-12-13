@@ -132,7 +132,7 @@ function cm_text_length(string $value): int
 
 function internal_error(): void
 {
-    error_log('[ClasseMorta] Richiesta non riuscita: ' . ($_SERVER['REQUEST_URI'] ?? '?'));
+    error_log('[ClasseMorta] Richiesta non riuscita');
     json_error('Impossibile completare la richiesta', 500);
 }
 
@@ -329,7 +329,7 @@ function security_headers(?string $nonce = null, bool $isHtml = false): void
         // lo scarta come fonte non valida e il PDF in iframe resta bloccato).
         header(
             "Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
-            . "form-action 'self'; object-src blob:; img-src 'self' data: blob:; "
+            . "form-action 'self'; object-src blob:; img-src 'self' data: blob: https://cspace.spaggiari.eu; "
             . "frame-src blob:; media-src 'self' blob:; "
             . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'"
         );
@@ -354,4 +354,13 @@ function cm_nonce(?string $nonce = null): string
         $current = random_token(18);
     }
     return $current;
+}
+
+/** Non si inoltra mai un link con schema attivo (javascript:, data:, file:). */
+function safe_external_link(mixed $url): ?string
+{
+    if (!is_string($url) || preg_match('/[\x00-\x20\x7f]/', $url)) return null;
+    $p = parse_url($url);
+    if (!is_array($p) || !in_array($p['scheme'] ?? '', ['https','http'],true) || empty($p['host']) || isset($p['user']) || isset($p['pass'])) return null;
+    return $url;
 }

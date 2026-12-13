@@ -42,3 +42,8 @@ comandiTestLocalhost.sh
 # Diagnostica temporanea (token incorporato)
 dbcheck.php
 netprobe.php
+# Chiavi installazione locali e archivi
+*.secret
+*.db-wal
+*.db-shm
+*.db-journal

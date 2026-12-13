@@ -7,6 +7,7 @@ ob_start();
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <p class="text-xs text-slate-500 mb-3">Medie e suggerimenti sono stime informative: per valutazioni ufficiali consulta ClasseViva.</p>
         <!-- Tab Switch (con "Torna indietro" sulla stessa riga) -->
         <div class="mb-6 flex flex-wrap items-center gap-3">
             <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">

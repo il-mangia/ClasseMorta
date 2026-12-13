@@ -7,13 +7,15 @@
  * I file statici vengono serviti nativamente, il resto passa da index.php.
  */
 $raw = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$raw = rawurldecode($raw);
 $path = $raw;
+if (str_contains($raw, '..') || str_contains($raw, '\\')) { http_response_code(403); exit; }
 // In dev in sottocartella la URL contiene il nome della cartella: lo strip.
 $appName = basename(__DIR__);
 if (str_starts_with($raw, '/' . $appName)) {
     $path = substr($raw, strlen($appName) + 1) ?: '/';
 }
-if (preg_match('#^/(src|data|_privato)(/|$)#', $path)) {
+if (preg_match('#^/(src|data|_privato|templates|tests|config(?:\.local|\.example)?\.php)(/|$)#i', $path) || preg_match('#/\.#', $path)) {
     http_response_code(403);
     exit('Accesso negato');
 }
