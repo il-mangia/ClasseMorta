@@ -374,6 +374,7 @@ class ClasseVivaClient
                 'number' => $n['cntNum'] ?? null,
                 'evtCode' => $n['evtCode'] ?? null,
                 'has_attachment' => !empty($n['cntHasAttach']),
+                'message' => $n['cntValidFrom'] ?? $n['cntText'] ?? $n['pubText'] ?? null,
                 'attachments' => $attachments,
             ];
         }
@@ -505,6 +506,38 @@ class ClasseVivaClient
             $subject['subjectId'] = $subject['subjectId'] ?? $subject['id'] ?? null;
             return $subject;
         }, $subjects);
+    }
+
+    public function getScrutini(): array
+    {
+        // Endpoint per le pagelle/scrutini - ClasseViva usa /students/{uid}/scrutini
+        $result = $this->api($this->student('/scrutini'));
+        $items = is_array($result) ? ($result['scrutini'] ?? $result['items'] ?? []) : [];
+        if (!is_array($items)) {
+            return [];
+        }
+        $formatted = [];
+        foreach ($items as $s) {
+            $s = is_array($s) ? $s : [];
+            $formatted[] = [
+                'id' => $s['evtId'] ?? $s['id'] ?? null,
+                'title' => $s['title'] ?? $s['scrutinioDesc'] ?? 'Pagella',
+                'period' => $s['periodDesc'] ?? $s['periodo'] ?? 'Periodo',
+                'date' => $s['evtDate'] ?? $s['date'] ?? null,
+            ];
+        }
+        return $formatted;
+    }
+
+    public function getScrutinioAttachment(int $id): ?string
+    {
+        $result = $this->api(
+            $this->student('/scrutini/attach/' . $id . '/1'),
+            'GET',
+            null,
+            true
+        );
+        return is_string($result) && $result !== '' ? $result : null;
     }
 
     public function getLessons(string $start, string $end): array

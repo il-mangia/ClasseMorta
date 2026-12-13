@@ -43,8 +43,12 @@ $cm_theme = $cm_theme ?? 'auto';
         .cm-header-wrap { width: 100%; max-width: 72rem; }
         .cm-header-card { padding-inline: 1.25rem; }
         /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
-        .cm-nav { gap: 1rem; margin-inline: 1rem; }
-        .cm-nav i { margin-right: .4rem; }
+        .cm-nav { gap: 0.75rem; margin-inline: 0.5rem; }
+        .cm-nav i { margin-right: 0; }
+        @media (min-width: 640px) {
+            .cm-nav { gap: 1rem; margin-inline: 1rem; }
+            .cm-nav i { margin-right: .4rem; }
+        }
         @media (min-width: 1024px) {
             .cm-nav { gap: 1.25rem; margin-inline: 1.25rem; }
             .cm-nav a { white-space: nowrap; }
@@ -72,12 +76,13 @@ $cm_theme = $cm_theme ?? 'auto';
                     </a>
                 </div>
                 <nav class="cm-nav flex items-center">
-                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-calendar-alt"></i>Agenda</a>
-                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-clock"></i>Orario</a>
-                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-star"></i>Valutazioni</a>
-                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-book"></i>Lezioni</a>
-                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-file"></i>Materiali</a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline"><i class="fas fa-comments"></i>Bacheca</a>
+                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Agenda"><i class="fas fa-calendar-alt"></i><span class="hidden sm:inline">Agenda</span></a>
+                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Orario"><i class="fas fa-clock"></i><span class="hidden sm:inline">Orario</span></a>
+                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Valutazioni"><i class="fas fa-star"></i><span class="hidden sm:inline">Valutazioni</span></a>
+                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Lezioni"><i class="fas fa-book"></i><span class="hidden sm:inline">Lezioni</span></a>
+                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Materiali"><i class="fas fa-file"></i><span class="hidden sm:inline">Materiali</span></a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Sicurezza"><i class="fas fa-shield-halved"></i><span class="hidden sm:inline">Sicurezza</span></a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="hidden sm:inline">Bacheca</span></a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">
                     <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">

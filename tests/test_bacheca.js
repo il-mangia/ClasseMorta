@@ -89,12 +89,12 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     page.closePDFViewer();
 
     // Risposta HTML (pagina di blocco scambiata per allegato): mai in iframe,
-    // messaggio leggibile con il download disponibile dal footer della modale.
+    // mostra il testo della comunicazione invece dell'errore.
     blobType = 'text/html';
     page.viewNotice(page.total_list[4]);
     await tick();
     assert.strictEqual(page.pdfViewer.src, '', 'HTML di blocco non finisce in iframe');
-    assert(page.pdfViewer.error.includes('Anteprima non disponibile'), 'messaggio leggibile per risposta non-PDF');
+    assert.strictEqual(page.pdfViewer.kind, 'text', 'HTML di blocco passa a modalità testo');
     page.closePDFViewer();
     blobType = 'application/pdf';
 
@@ -102,7 +102,9 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     page.viewNotice(page.total_list[5]);
     await tick();
     assert.strictEqual(page.pdfViewer.visible, true, 'modale visibile anche senza allegato');
-    assert.strictEqual(page.pdfViewer.error, 'Nessun allegato disponibile.', 'messaggio nessun allegato');
+    assert.strictEqual(page.pdfViewer.kind, 'text', 'mostra modalità testo quando non c\'è allegato');
+    assert.strictEqual(page.pdfViewer.message, '', 'messaggio vuoto quando non c\'è testo');
+    assert.strictEqual(page.pdfViewer.has_attachment, false, 'has_attachment è false quando non c\'è allegato');
 
     // --- Caricamento a incrementi: 30 circolari (18 nuove, 12 lette) ---
     assert((tpl.match(/Mostra più/g) || []).length >= 2, 'bottoni Mostra più nelle due sezioni');

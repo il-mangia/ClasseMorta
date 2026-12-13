@@ -193,7 +193,7 @@ ob_start();
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Da oggi in poi</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="nextSchoolDayLabel()"></p>
                         </div>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
@@ -507,8 +507,11 @@ function dashboard() {
                 ]);
 
                 this.stats.grades_count = Array.isArray(grades) ? grades.length : 0;
+                // Per i compiti in scadenza: mostra quelli del prossimo giorno scolastico
+                // (dopo le 14:00 o nel weekend -> giorno lavorativo successivo)
+                const nextSchoolDay = this.nextSchoolDayString();
                 this.stats.pending_homework = Array.isArray(homework)
-                    ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) >= this.todayString()).length
+                    ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay).length
                     : 0;
                 this.stats.agenda_count = Array.isArray(agenda)
                     ? agenda.filter(a => String(a.date || a.evtDatetimeBegin || '').slice(0, 10) >= this.todayString()).length
@@ -554,8 +557,10 @@ function dashboard() {
                     fetch(CM_BASE + '/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
                 ]);
                 this.grades = (Array.isArray(grades) ? grades : []).slice(0, 5);
+                // Per i compiti in scadenza: mostra quelli del prossimo giorno scolastico
+                const nextSchoolDay = this.nextSchoolDayString();
                 this.homework = (Array.isArray(homework) ? homework : [])
-                    .filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) >= this.todayString())
+                    .filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay)
                     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
                     .slice(0, 20);
             } catch (e) {
@@ -584,6 +589,28 @@ function dashboard() {
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
             return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        },
+
+        // Determina la data del prossimo giorno scolastico (lun-ven).
+        // Se siamo dopo le 14:00 (orario indicativo fine scuola), mostra i compiti del giorno successivo.
+        // Sabato e domenica -> lunedi successivo.
+        nextSchoolDayString() {
+            const now = new Date();
+            const hour = now.getHours();
+            // Se siamo dopo le 14:00, "oggi" per i compiti è il giorno successivo
+            let baseDate = new Date(now);
+            if (hour >= 14) {
+                baseDate.setDate(baseDate.getDate() + 1);
+            }
+            // Se baseDate è sabato (6) o domenica (0), avanza al lunedì
+            const dayOfWeek = baseDate.getDay(); // 0 = Dom, 6 = Sab
+            if (dayOfWeek === 0) { // Domenica -> Lunedi (+1)
+                baseDate.setDate(baseDate.getDate() + 1);
+            } else if (dayOfWeek === 6) { // Sabato -> Lunedi (+2)
+                baseDate.setDate(baseDate.getDate() + 2);
+            }
+            const pad = n => String(n).padStart(2, '0');
+            return baseDate.getFullYear() + '-' + pad(baseDate.getMonth() + 1) + '-' + pad(baseDate.getDate());
         },
 
         shortText(value, max) {

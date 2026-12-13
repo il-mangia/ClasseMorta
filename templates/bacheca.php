@@ -59,10 +59,18 @@ ob_start();
                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
                 <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="unread_notices"></p>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-                <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
+            <div class="flex items-center gap-2">
+                <button type="button" x-show="unread_notices > 0" @click="confirmMarkAllAsRead()"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+                        title="Segna tutte come lette">
+                    <i class="fas fa-check-double" aria-hidden="true"></i>
+                    <span>Segna tutte lette</span>
+                </button>
+                <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                </div>
             </div>
         </div>
         <div class="px-6 py-4">
@@ -150,17 +158,23 @@ ob_start();
                 <i class="fas fa-xmark"></i>
             </button>
         </div>
-        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col">
-            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento PDF...</div>
+        <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col overflow-y-auto">
+            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento...</div>
             <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
-            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src">
-                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
+
+            <template x-if="!pdfViewer.loading && pdfViewer.kind === 'text'">
+                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto whitespace-pre-line" x-text="pdfViewer.message || pdfViewer.title"></div>
             </template>
-            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src" class="py-6">
+
+            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src && pdfViewer.kind !== 'text'">
+                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima"></iframe>
+            </template>
+
+            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src && pdfViewer.kind !== 'text' && !pdfViewer.message" class="py-6">
                 <p class="text-sm text-slate-500 dark:text-slate-400">Nessun allegato disponibile.</p>
             </div>
         </div>
-        <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
+        <div x-show="pdfViewer.has_attachment" class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
             <button @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
                     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
                 <i class="fas fa-download"></i> Scarica
@@ -206,9 +220,11 @@ function bacheca() {
             error: '',
             src: '',
             title: '',
+            message: '',
             noticeId: 0,
             evtCode: 'CF',
-            kind: 'pdf'
+            kind: 'pdf',
+            has_attachment: false
         },
 
         async init() {
@@ -274,30 +290,25 @@ function bacheca() {
             // Segna come letta immediatamente
             const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
-            // Se non ha allegato, mostra il messaggio nella modale (prima: clic senza risposta)
-            if (notice.has_attachment === false) {
-                this.pdfViewer = {
-                    visible: true,
-                    loading: false,
-                    error: 'Nessun allegato disponibile.',
-                    src: '',
-                    title: notice.title || '',
-                    noticeId: notice.id,
-                    evtCode: notice.evtCode || 'CF'
-                };
-                return;
-            }
+            const hasAttach = Boolean(notice.has_attachment || (notice.attachments && notice.attachments.length > 0));
 
             // Apri il visualizzatore
             this.pdfViewer = {
                 visible: true,
-                loading: true,
+                loading: hasAttach,
                 error: '',
                 src: '',
                 title: notice.title || '',
+                message: notice.message || '',
                 noticeId: notice.id,
-                evtCode: notice.evtCode || 'CF'
+                evtCode: notice.evtCode || 'CF',
+                has_attachment: hasAttach,
+                kind: hasAttach ? 'pdf' : 'text'
             };
+
+            if (!hasAttach) {
+                return;
+            }
 
             // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
             read.then(() => this.loadPDF(notice));
@@ -309,7 +320,8 @@ function bacheca() {
                     credentials: 'include'
                 });
                 if (!response.ok) {
-                    this.pdfViewer.error = 'Impossibile caricare il file.';
+                    // Se il caricamento fallisce, mostriamo il testo della comunicazione invece dell'errore (issue #48)
+                    this.pdfViewer.kind = 'text';
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -319,7 +331,7 @@ function bacheca() {
                 // Mai mostrare in iframe una pagina HTML/di blocco scambiata per allegato:
                 // solo PDF/immagini sono visualizzabili qui, il resto ha messaggio + download.
                 if (this.pdfViewer.kind !== 'pdf' && this.pdfViewer.kind !== 'image') {
-                    this.pdfViewer.error = 'Anteprima non disponibile per questo file. Puoi scaricarlo con il pulsante qui sotto.';
+                    this.pdfViewer.kind = 'text';
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -327,7 +339,7 @@ function bacheca() {
                 this.pdfViewer.src = objectUrl;
                 this.pdfViewerTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));
             } catch (e) {
-                this.pdfViewer.error = 'Errore nel caricamento del file.';
+                this.pdfViewer.kind = 'text';
                 console.error('Errore caricamento file:', e);
             } finally {
                 this.pdfViewer.loading = false;
@@ -356,9 +368,11 @@ function bacheca() {
                 error: '',
                 src: '',
                 title: '',
+                message: '',
                 noticeId: 0,
                 evtCode: 'CF',
-                kind: 'pdf'
+                kind: 'pdf',
+                has_attachment: false
             };
         },
 
@@ -387,6 +401,36 @@ function bacheca() {
                 }
             } catch (error) {
                 console.error('Errore marcatura come letta:', error);
+            }
+        },
+
+        async confirmMarkAllAsRead() {
+            if (!confirm('Sei sicuro di voler segnare tutte le circolari come lette?')) {
+                return;
+            }
+            try {
+                // In ClasseViva segnare come letta l'ultima circolare in ordine cronologico
+                // marca come lette tutte le precedenti dello stesso tipo (evtCode).
+                // Per sicurezza le marchiamo tutte via API se necessario, o ci affidiamo al comportamento dell'ultima.
+                // L'API noticeboard/readmulti/.../101 usata dal client sembra suggerire che supporti la marcatura multipla.
+                const unread = this.total_list.filter(n => !n.read);
+                if (!unread.length) return;
+
+                // Raggruppiamo per evtCode e prendiamo l'ID più alto (o eseguiamo per ognuna)
+                // Per semplicità e affidabilità, dato che l'utente vuole "tutte", le cicliamo o usiamo l'ultima.
+                // In ClasseMorta, markAsRead chiama l'API per una singola.
+                for (const notice of unread) {
+                    await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF' })
+                    });
+                    notice.read = true;
+                }
+                this.unread_list = this.total_list.filter(n => !n.read);
+                this.unread_notices = this.unread_list.length;
+            } catch (error) {
+                console.error('Errore marcatura tutte come lette:', error);
             }
         },
 
