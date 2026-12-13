@@ -34,7 +34,7 @@ ob_start();
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Bottone torna indietro -->
     <div class="mb-6 flex items-center gap-2">
-        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium transition-colors">
+        <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
             <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
         </a>
     </div>
@@ -58,8 +58,12 @@ ob_start();
                 </button>
             </div>
 
-            <!-- Colonna destra: legenda assenze -->
+            <!-- Colonna destra: pulsante assenze + legenda -->
             <div class="flex flex-col items-end gap-3">
+                <a href="<?= e(url('/lezioni/sezione/assenze?return_to=agenda')) ?>"
+                   class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800">
+                    <i class="fas fa-clipboard-check" aria-hidden="true"></i> Controlla le assenze
+                </a>
                 <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
                     <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Legenda:</p>
                     <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400">

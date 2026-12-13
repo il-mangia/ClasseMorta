@@ -9,7 +9,7 @@ ob_start();
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Bottone torna indietro -->
         <div class="mb-6 flex items-center gap-2">
-            <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white text-sm font-medium transition-colors">
+            <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
             </a>
         </div>
@@ -567,10 +567,8 @@ function votiPage() {
                 return;
             }
 
-            // Stesso criterio di dashboard e Medie per Materia: gradeNumber
-            // include i codici lettera a voto (b=7.5, ds=8.5, ...), parseFloat no.
             const numericGrades = this.grades
-                .map(g => gradeNumber(g.value))
+                .map(g => parseFloat(g.value))
                 .filter(v => !isNaN(v));
 
             if (numericGrades.length === 0) {
@@ -601,7 +599,7 @@ function votiPage() {
             if (this.grades.length === 0) return;
 
             const numericGrades = this.grades
-                .map(g => gradeNumber(g.value))
+                .map(g => parseFloat(g.value))
                 .filter(v => !isNaN(v));
 
             if (numericGrades.length === 0) return;
@@ -627,7 +625,7 @@ function votiPage() {
                 if (gradesInPeriod.length === 0) return;
 
                 const numericGradesInPeriod = gradesInPeriod
-                    .map(g => gradeNumber(g.value))
+                    .map(g => parseFloat(g.value))
                     .filter(v => !isNaN(v));
 
                 if (numericGradesInPeriod.length === 0) return;
@@ -675,7 +673,7 @@ function votiPage() {
             Object.keys(subjectGroups).forEach(subject => {
                 const grades = subjectGroups[subject];
                 const numericGrades = grades
-                    .map(g => gradeNumber(g.value))
+                    .map(g => parseFloat(g.value))
                     .filter(v => !isNaN(v));
 
                 if (numericGrades.length === 0) return;
