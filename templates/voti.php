@@ -6,35 +6,18 @@ ob_start();
 
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="votiPage()">
     <!-- Main Content -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- Tab Switch (con "Torna indietro" sulla stessa riga) -->
-        <div class="mb-6 flex flex-wrap items-center gap-3">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Bottone torna indietro -->
+        <div class="mb-6 flex items-center gap-2">
             <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
             </a>
-            <div class="flex space-x-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 inline-flex">
-                <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button">
-                    <i class="fas fa-list mr-2"></i> Elenco voti
-                </button>
-                <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button">
-                    <i class="fas fa-chart-line mr-2"></i> Medie per Materia
-                </button>
-                <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button">
-                    <i class="fas fa-file-invoice mr-2"></i> Scrutini
-                </button>
-            </div>
         </div>
-        <!-- Errore di caricamento voti (es. sessione scaduta lato API) -->
-        <div x-show="loadError" x-cloak class="mb-6 p-4 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm" role="alert">
-            <span x-text="loadError"></span>
+        <!-- Page Header -->
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
         </div>
-        <!-- Elenco Voti Tab -->
-        <div x-show="activeView === 'voti'" x-transition>
-            <!-- Page Header -->
-            <div class="mb-6">
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
-            </div>
 
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -165,7 +148,7 @@ ob_start();
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="subject.recoveryHint"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="'Per recuperare ti serve almeno un ' + subject.gradeToTake"></p>
                                 </div>
                             </div>
                         </template>
@@ -290,156 +273,10 @@ ob_start();
                 </table>
             </div>
         </div>
-        </div>
-        <!-- Medie per Materia Tab -->
-        <div x-show="activeView === 'medie'" x-transition>
-            <!-- Page Header -->
-            <div class="mb-6">
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Medie per Materia</h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">Media delle materie per periodo</p>
-            </div>
-
-            <!-- Media generale per materia: media delle medie per materia (non ponderata per numero di voti) -->
-            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 mb-6">
-                <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                    <!-- Circular progress ring for overall subject average -->
-                    <div class="shrink-0 flex flex-col items-center">
-                        <div class="relative w-32 h-32">
-                            <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
-                                <!-- Track -->
-                                <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
-                                        class="stroke-neutral-200 dark:stroke-neutral-800"></circle>
-                                <!-- Progress -->
-                                <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
-                                        stroke-dasharray="263.9"
-                                        :stroke-dashoffset="263.9 - (subjectGeneralAverageRingRatio() * 263.9)"
-                                        class="transition-all duration-700"
-                                        :class="getGradeStrokeClass(subjectGeneralAverage())"></circle>
-                            </svg>
-                            <div class="absolute inset-0 flex items-center justify-center">
-                                <span class="text-2xl font-bold" :class="getGradeValueClass(subjectGeneralAverage())" x-text="subjectGeneralAverage()"></span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex-1 min-w-0 text-center sm:text-left">
-                        <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Media generale per materia</h3>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Media delle medie per materia, ogni materia pesa uguale</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-                <div x-show="subjectPeriodStats.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
-                    Nessuna media disponibile
-                </div>
-                <div x-show="subjectPeriodStats.length > 0" class="grid grid-cols-1 gap-4">
-                    <template x-for="subject in subjectPeriodStats" :key="subject.subject">
-                        <div class="border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
-                            <div class="flex items-center justify-between mb-3">
-                                <button type="button" @click="openSubjectGrades(subject.subject)" :aria-label="'Vedi i voti di ' + subject.subject" class="text-lg font-semibold text-slate-900 dark:text-white text-left cursor-pointer hover:underline" x-text="subject.subject"></button>
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
-                                      :class="getGradeValueClass(subject.overallAverage)"
-                                      x-text="subject.overallAverage"></span>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <template x-for="p in subject.periodAverages" :key="p.period">
-                                    <div class="bg-neutral-50 dark:bg-neutral-800/50 rounded-lg p-3 text-center">
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1" x-text="p.period"></p>
-                                        <p class="text-sm font-bold" :class="getGradeValueClass(p.average)" x-text="p.average"></p>
-                                        <p class="text-xs text-slate-400 dark:text-slate-500" x-text="p.count + ' voto' + (p.count > 1 ? 'i' : '')"></p>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-            </div>
-        </div>
-        <!-- Scrutini Tab -->
-        <div x-show="activeView === 'scrutini'" x-transition>
-            <!-- Page Header -->
-            <div class="mb-6">
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Scrutini</h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">Pagelle e risultati test di valutazione</p>
-            </div>
-
-            <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-file-invoice text-2xl text-primary-600 dark:text-primary-400"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Pagelle</h3>
-                    <p class="text-slate-500 dark:text-slate-400 mb-4">Visualizza e scarica le tue pagelle</p>
-                </div>
-
-                <!-- Pagelle list -->
-                <div x-show="loadingScrutini" class="p-8 text-center">
-                    <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                    </svg>
-                    <p class="mt-2 text-slate-500 dark:text-slate-400">Caricamento scrutini...</p>
-                </div>
-
-                <div x-show="!loadingScrutini && scrutini.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
-                    <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <p>Nessuna pagella disponibile per questo anno scolastico</p>
-                </div>
-
-                <div x-show="!loadingScrutini && scrutini.length > 0" class="space-y-4">
-                    <template x-for="scrutinio in scrutini" :key="scrutinio.id">
-                        <div class="bg-neutral-50 dark:bg-neutral-800/50 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 hover:border-primary-300 dark:hover:border-primary-700/50 transition-colors">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
-                                        <i class="fas fa-file-alt text-xl text-primary-600 dark:text-primary-400"></i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-slate-900 dark:text-white" x-text="scrutinio.title"></h4>
-                                        <p class="text-sm text-slate-500 dark:text-slate-400" x-text="scrutinio.period"></p>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button @click="downloadScrutinio(scrutinio.id)"
-                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors text-sm font-medium"
-                                            :disabled="downloadingScrutinio === scrutinio.id">
-                                        <svg x-show="downloadingScrutinio !== scrutinio.id" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                        </svg>
-                                        <svg x-show="downloadingScrutinio === scrutinio.id" class="animate-spin w-4 h-4" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                        </svg>
-                                        <span x-text="downloadingScrutinio === scrutinio.id ? 'Download...' : 'Scarica'"></span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-
-                <!-- Messaggio quando non ci sono scrutini ma l'API ha risposto -->
-                <div x-show="!loadingScrutini && scrutini.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
-                    <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <p>Nessuna pagella disponibile per questo anno scolastico</p>
-                </div>
-
-                <!-- Reindirizzamento a recuperi -->
-                <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
-                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-                        <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
-                        <div class="text-sm text-slate-700 dark:text-slate-300">
-                            <strong>Materiali da recuperare:</strong> <a href="#" @click.prevent="activeView = 'voti'" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
     </main>
+    <!-- Divider between main content and table -->
+    <div class="h-px bg-slate-200/20 dark:bg-slate-800/20 mt-6 mb-6 animate-fade-in"></div>
+</div>
 
 <style>
     /* Badge in classe completa (Tailwind CDN non processa @apply in fogli iniettati a runtime) */
@@ -576,18 +413,15 @@ function votiPage() {
 
     return {
         username: '',
-        activeView: 'voti',
         grades: [],
         filteredGrades: [],
         loading: true,
-        loadError: '',
         stats: { total: 0, average: '-', max: '-', min: '-' },
         periodStats: {
             overallAverage: 0,
             ringRatio: 0,
             periodAverages: []
         },
-        subjectPeriodStats: [],
         recoverySubjects: [],
         trends: {},
         filters: { subject: '', month: '', period: '', order: 'recent' },
@@ -598,89 +432,24 @@ function votiPage() {
         pendingGradeId: '',
         legendOpen: false,
         gradeLegend: GRADE_LEGEND,
-        // Scrutini
-        scrutini: [],
-        loadingScrutini: false,
-        downloadingScrutinio: null,
 
         async init() {
             // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
             const params = new URLSearchParams(window.location.search);
             this.pendingGradeId = params.get('grade') || '';
             if (params.get('subject')) this.filters.subject = params.get('subject');
-            // Supporto ?view=scrutini per integrare la pagina scrutini nella sezione voti
-            if (params.get('view') === 'scrutini') this.activeView = 'scrutini';
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
-        },
-
-        // Watch per caricare scrutini quando si passa alla scheda
-        watch: {
-            activeView(newValue) {
-                if (newValue === 'scrutini' && this.scrutini.length === 0) {
-                    this.loadScrutini();
-                }
-            }
-        },
-
-        async loadScrutini() {
-            this.loadingScrutini = true;
-            try {
-                const response = await fetch(CM_BASE + '/api/classeviva/scrutini', { credentials: 'include' });
-                const data = await response.json().catch(() => null);
-                if (!response.ok || !Array.isArray(data)) {
-                    this.scrutini = [];
-                    return;
-                }
-                this.scrutini = data;
-            } catch (e) {
-                console.error('Errore caricamento scrutini:', e);
-                this.scrutini = [];
-            } finally {
-                this.loadingScrutini = false;
-            }
-        },
-
-        async downloadScrutinio(id) {
-            this.downloadingScrutinio = id;
-            try {
-                const response = await fetch(CM_BASE + `/api/classeviva/scrutini/${id}/download`, { credentials: 'include' });
-                if (!response.ok) {
-                    alert('Errore durante il download della pagella');
-                    return;
-                }
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `pagella_${id}.pdf`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-            } catch (e) {
-                console.error('Errore download scrutinio:', e);
-                alert('Errore durante il download');
-            } finally {
-                this.downloadingScrutinio = null;
-            }
         },
 
         async loadGrades() {
             this.loading = true;
             try {
                 const response = await fetch(CM_BASE + '/api/classeviva/grades', { credentials: 'include' });
-                const data = await response.json().catch(() => null);
-                if (!response.ok || !Array.isArray(data)) {
-                    this.grades = [];
-                    this.loadError = 'Impossibile caricare i voti. Riprova più tardi.';
-                    return;
-                }
-                this.grades = data;
+                this.grades = await response.json();
 
                 this.calculateStats();
                 this.calculatePeriodStats();
-                this.calculateSubjectPeriodStats();
                 this.calculateRecoverySubjects();
                 this.buildTrends();
                 this.buildFilterOptions();
@@ -915,25 +684,13 @@ function votiPage() {
                 const avg = sum / numericGrades.length;
 
                 if (avg < 6) {
-                    // Voti aggiuntivi minimi per tornare a media 6 supponendo max 10 a voto:
-                    // serve sum + 10k >= 6(n+k), cioè k >= (6n - sum)/4.
-                    // Mostriamo i primi k-1 voti da 10 e l'ultimo a copertura del resto
-                    // (k=1: il singolo voto, come prima).
-                    const n = numericGrades.length;
-                    const votesNeeded = Math.max(1, Math.ceil((6 * n - sum) / 4 - 1e-9));
-                    const lastVote = 6 * (n + votesNeeded) - sum - 10 * (votesNeeded - 1);
-                    const neededVotes = [
-                        ...Array(votesNeeded - 1).fill('10'),
-                        lastVote.toFixed(2)
-                    ].join(', ').replace(/, ([^,]*)$/, ' e $1');
+                    // voto da prendere = (media desiderata × (n voti + 1)) − somma voti
+                    // shortcut: se >10 un singolo voto non basta per arrivare a 6, non è gestito
+                    const gradeToTake = 6 * (numericGrades.length + 1) - sum;
                     this.recoverySubjects.push({
                         subject: subject,
                         average: avg.toFixed(2),
-                        gradeToTake: lastVote.toFixed(2),
-                        votesNeeded: votesNeeded,
-                        recoveryHint: votesNeeded === 1
-                            ? 'Per recuperare ti serve almeno un ' + lastVote.toFixed(2)
-                            : `Per recuperare ti servono almeno ${votesNeeded} voti: ${neededVotes}`
+                        gradeToTake: gradeToTake.toFixed(2)
                     });
                 }
             });
@@ -1021,110 +778,6 @@ function votiPage() {
             const num = gradeNumber(value);
             // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
             return !isNaN(num) && num <= 5;
-        },
-
-        tabBtnCls(view) {
-            const base = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors';
-            if (this.activeView === view) {
-                return view === 'scrutini'
-                    ? `${base} bg-primary-600 text-white cursor-pointer`
-                    : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
-            }
-            return view === 'scrutini'
-                ? `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`
-                : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
-        },
-
-        // Click su una materia nella scheda Medie: vai all'elenco filtrato per quella materia.
-        openSubjectGrades(subject) {
-            this.filters.subject = subject;
-            this.activeView = 'voti';
-            this.applyFilters();
-        },
-
-        calculateSubjectPeriodStats() {
-            this.subjectPeriodStats = [];
-
-            if (this.grades.length === 0) return;
-
-            // Group grades by subject
-            const subjectGroups = {};
-            this.grades.forEach(grade => {
-                const subject = grade.subject || 'Altro';
-                if (!subjectGroups[subject]) {
-                    subjectGroups[subject] = [];
-                }
-                subjectGroups[subject].push(grade);
-            });
-
-            // For each subject, calculate averages per period
-            Object.keys(subjectGroups).forEach(subject => {
-                const grades = subjectGroups[subject];
-                const periodGroups = {};
-
-                grades.forEach(g => {
-                    const period = g.period || 'N/A';
-                    if (!periodGroups[period]) {
-                        periodGroups[period] = [];
-                    }
-                    periodGroups[period].push(g);
-                });
-
-                const periodAverages = [];
-                let subjectTotal = 0;
-                let subjectCount = 0;
-
-                Object.keys(periodGroups).forEach(period => {
-                    const pg = periodGroups[period];
-                    // Stesso criterio dei badge/dashboard: accetta anche i codici lettera (b, ds, ...),
-                    // non solo le stringhe numeriche (parseFloat li escludeva tutti).
-                    const numericGrades = pg
-                        .map(g => gradeNumber(g.value))
-                        .filter(v => !isNaN(v));
-
-                    if (numericGrades.length === 0) return;
-
-                    const sum = numericGrades.reduce((a, b) => a + b, 0);
-                    const avg = (sum / numericGrades.length).toFixed(2);
-                    periodAverages.push({
-                        period: period,
-                        average: avg,
-                        count: numericGrades.length
-                    });
-                    subjectTotal += sum;
-                    subjectCount += numericGrades.length;
-                });
-
-                if (periodAverages.length > 0) {
-                    periodAverages.sort((a, b) => a.period.localeCompare(b.period));
-                    const overallAvg = subjectCount > 0 ? (subjectTotal / subjectCount).toFixed(2) : '-';
-                    this.subjectPeriodStats.push({
-                        subject: subject,
-                        overallAverage: overallAvg,
-                        periodAverages: periodAverages
-                    });
-                }
-            });
-
-            this.subjectPeriodStats.sort((a, b) => a.subject.localeCompare(b.subject));
-        },
-
-        // Media delle medie per materia: ogni materia presente in
-        // subjectPeriodStats (media generale valida) pesa uguale.
-        subjectGeneralAverage() {
-            const values = this.subjectPeriodStats
-                .map(s => parseFloat(s.overallAverage))
-                .filter(v => !isNaN(v));
-            return values.length
-                ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)
-                : '--';
-        },
-
-        // Ring ratio for the circular chart (overall average / 10, like in Elenco voti)
-        subjectGeneralAverageRingRatio() {
-            const avg = this.subjectGeneralAverage();
-            if (avg === '--') return 0;
-            return parseFloat(avg) / 10;
         },
 
         async loadProfile() {
