@@ -59,10 +59,18 @@ ob_start();
                 <p class="text-sm text-slate-500 dark:text-slate-400">Circolari nuove</p>
                 <p class="text-2xl font-bold text-slate-900 dark:text-white" x-text="unread_notices"></p>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-                <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
+            <div class="flex items-center gap-2">
+                <button type="button" x-show="unread_notices > 0" @click="confirmMarkAllAsRead()"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+                        title="Segna tutte come lette">
+                    <i class="fas fa-check-double" aria-hidden="true"></i>
+                    <span>Segna tutte lette</span>
+                </button>
+                <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                </div>
             </div>
         </div>
         <div class="px-6 py-4">
@@ -310,21 +318,6 @@ function bacheca() {
             read.then(() => this.loadPDF(notice));
         },
 
-            // Apri il visualizzatore
-            this.pdfViewer = {
-                visible: true,
-                loading: true,
-                error: '',
-                src: '',
-                title: notice.title || '',
-                noticeId: notice.id,
-                evtCode: notice.evtCode || 'CF'
-            };
-
-            // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
-            read.then(() => this.loadPDF(notice));
-        },
-
         async loadPDF(notice) {
             try {
                 const response = await fetch(CM_BASE + '/api/classeviva/noticeboard/' + notice.id + '/download?evtCode=' + (notice.evtCode || 'CF'), {
@@ -409,6 +402,36 @@ function bacheca() {
                 }
             } catch (error) {
                 console.error('Errore marcatura come letta:', error);
+            }
+        },
+
+        async confirmMarkAllAsRead() {
+            if (!confirm('Sei sicuro di voler segnare tutte le circolari come lette?')) {
+                return;
+            }
+            try {
+                // In ClasseViva segnare come letta l'ultima circolare in ordine cronologico
+                // marca come lette tutte le precedenti dello stesso tipo (evtCode).
+                // Per sicurezza le marchiamo tutte via API se necessario, o ci affidiamo al comportamento dell'ultima.
+                // L'API noticeboard/readmulti/.../101 usata dal client sembra suggerire che supporti la marcatura multipla.
+                const unread = this.total_list.filter(n => !n.read);
+                if (!unread.length) return;
+
+                // Raggruppiamo per evtCode e prendiamo l'ID più alto (o eseguiamo per ognuna)
+                // Per semplicità e affidabilità, dato che l'utente vuole "tutte", le cicliamo o usiamo l'ultima.
+                // In ClasseMorta, markAsRead chiama l'API per una singola.
+                for (const notice of unread) {
+                    await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF' })
+                    });
+                    notice.read = true;
+                }
+                this.unread_list = this.total_list.filter(n => !n.read);
+                this.unread_notices = this.unread_list.length;
+            } catch (error) {
+                console.error('Errore marcatura tutte come lette:', error);
             }
         },
 
