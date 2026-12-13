@@ -359,6 +359,8 @@ class ClasseVivaClient
         foreach ($items as $n) {
             $n = is_array($n) ? $n : [];
             $pub = (string) ($n['pubDT'] ?? $n['dinsert_allegato'] ?? '');
+            // Testo della comunicazione: cntText (cntValidFrom è una data, non il corpo).
+            $bodyText = trim((string) ($n['cntText'] ?? ''));
             $attachments = [];
             foreach (($n['attachments'] ?? []) as $attachment) {
                 if (is_array($attachment) && !empty($attachment['fileName'])) {
@@ -374,7 +376,7 @@ class ClasseVivaClient
                 'number' => $n['cntNum'] ?? null,
                 'evtCode' => $n['evtCode'] ?? null,
                 'has_attachment' => !empty($n['cntHasAttach']),
-                'message' => $n['cntValidFrom'] ?? $n['cntText'] ?? $n['pubText'] ?? null,
+                'message' => $bodyText !== '' ? $bodyText : ($n['pubText'] ?? null),
                 'attachments' => $attachments,
             ];
         }

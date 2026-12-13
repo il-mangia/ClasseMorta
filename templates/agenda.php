@@ -13,15 +13,31 @@ ob_start();
   max-width: 600px !important;
 }
 
-/* Event Pills */
+/* Event Pills: CSS puro, niente @apply (non viene compilato nei fogli runtime). */
 .event-pill {
-  @apply mb-1 px-2 py-1 rounded-md text-xs font-medium leading-tight border transition-all duration-200 cursor-pointer hover:shadow-sm;
+  margin-bottom: .25rem; padding: .25rem .5rem; border-radius: .375rem;
+  font-size: .75rem; font-weight: 500; line-height: 1.25; border: 1px solid;
+  cursor: pointer; overflow-wrap: break-word; transition: box-shadow .2s;
 }
-.event-pill-homework {
-  @apply bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:border-amber-400;
-}
-.event-pill-event {
-  @apply bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:border-blue-400;
+.event-pill:hover { box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.event-pill-homework { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.event-pill-event { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.dark .event-pill-homework { background: rgba(69,26,3,.35); color: #fcd34d; border-color: #92400e; }
+.dark .event-pill-event { background: rgba(23,37,84,.35); color: #93c5fd; border-color: #1e3a8a; }
+/* Vista mese: chip compatte, titolo troncato a 2 righe con ellipsis.
+   Giorno/Settimana restano senza clamp: testo completo leggibile. */
+.cm-month .event-pill { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-cell { display: flex; flex-direction: column; }
+.cm-cell-body { display: flex; flex-direction: column; flex: 1; }
+.cm-more { margin-top: auto; padding-top: .25rem; }
+/* Header agenda: una linea da desktop, impilato ordinato sotto. Classi
+   custom perché lg:flex-nowrap/order-* non esistono nel Tailwind compilato. */
+.cm-agenda-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.5rem; }
+.cm-agenda-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cm-agenda-title { min-width: 10rem; text-align: center; }
+@media (min-width: 1200px) {
+  .cm-agenda-head { flex-wrap: nowrap; }
+  .cm-agenda-group { flex-wrap: nowrap; }
 }
 </style>
 
@@ -33,63 +49,57 @@ ob_start();
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <!-- Header Agenda: nav mese, selezione vista, azioni - tutto su una riga responsive -->
-        <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-4 mb-6">
-            <!-- Colonna sinistra: navigazione mese -->
-            <div class="flex items-center gap-3 w-full lg:w-auto">
-                <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 hidden lg:inline-flex">
+        <div class="cm-agenda-head">
+            <!-- Sinistra: indietro, frecce + periodo, Oggi -->
+            <div class="cm-agenda-group">
+                <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
                 </a>
-                <button @click="prevView()" :disabled="loading"
+                <button @click="prevView()" :disabled="loading" aria-label="Periodo precedente"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-left"></i>
                 </button>
-                <h1 class="text-xl font-bold text-slate-900 dark:text-white min-w-[13rem] text-center" x-text="rangeLabel"></h1>
-                <button @click="nextView()" :disabled="loading"
+                <h1 class="cm-agenda-title text-xl font-bold text-slate-900 dark:text-white" x-text="rangeLabel"></h1>
+                <button @click="nextView()" :disabled="loading" aria-label="Periodo successivo"
                         class="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50">
                     <i class="fas fa-chevron-right"></i>
                 </button>
                 <button @click="goToday()" :disabled="loading || isTodayView"
-                        class="px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed hidden lg:inline-flex">
+                        class="px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
                     <i class="fas fa-redo-alt mr-1"></i> Oggi
                 </button>
             </div>
 
-            <!-- Colonna centrale: selezione vista (Giorno/Settimana/Mese) -->
-            <div class="w-full lg:w-auto flex justify-center order-3 lg:order-2 lg:mx-4">
-                <div class="inline-flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1" role="group" aria-label="Vista calendario">
-                    <button type="button" @click="setView('day')" :aria-pressed="viewMode === 'day'" :class="viewMode === 'day' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Giorno</button>
-                    <button type="button" @click="setView('week')" :aria-pressed="viewMode === 'week'" :class="viewMode === 'week' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Settimana</button>
-                    <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
-                </div>
+            <!-- Centro: selezione vista (Giorno/Settimana/Mese) -->
+            <div class="inline-flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1" role="group" aria-label="Vista calendario">
+                <button type="button" @click="setView('day')" :aria-pressed="viewMode === 'day'" :class="viewMode === 'day' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Giorno</button>
+                <button type="button" @click="setView('week')" :aria-pressed="viewMode === 'week'" :class="viewMode === 'week' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Settimana</button>
+                <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
             </div>
 
-            <!-- Colonna destra: pulsante assenze + legenda -->
-            <div class="flex flex-col items-end gap-3 w-full lg:w-auto order-2 lg:order-3 lg:mx-0">
-                <a href="<?= e(lezioni_url('assenze')) ?>"
-                   class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800 hidden lg:inline-flex">
-                    <i class="fas fa-clipboard-check" aria-hidden="true"></i> Controlla le assenze
-                </a>
-                <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm w-full lg:w-auto">
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Legenda:</p>
-                        <?php if ($absence_consent_active || $absence_consent_enabled): ?>
-                        <button @click="showAbsence = !showAbsence" class="text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
-                            <i class="fas fa-info-circle"></i>
-                        </button>
-                        <?php endif ?>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400 flex-wrap justify-center lg:justify-end">
-                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
-                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
-                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
-                        <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
-                    </div>
+            <!-- Destra: legenda inline + i Consensi (rimostra il banner) -->
+            <div class="cm-agenda-group">
+                <div x-show="attendanceAvailable" x-cloak class="flex items-center gap-3 text-xs text-slate-600 dark:text-neutral-400">
+                    <span class="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Legenda:</span>
+                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
+                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
+                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
+                    <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 inline-flex items-center justify-center font-bold text-[10px]">A</span> Assenza</span>
                 </div>
+                <?php if ($absence_consent_active || $absence_consent_enabled): ?>
+                <button type="button" @click="showAbsence = !showAbsence" aria-label="Mostra o nascondi il banner consensi"
+                        class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+                    <i class="fas fa-info-circle" aria-hidden="true"></i> Consensi
+                </button>
+                <?php endif ?>
             </div>
         </div>
 
         <?php if ($absence_consent_active || $absence_consent_enabled): ?>
-        <aside x-show="showAbsence" x-cloak class="mx-4 mt-4 mb-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
+        <aside x-show="showAbsence" x-cloak class="relative mt-4 mb-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900" aria-labelledby="absence-consent-title">
+            <button type="button" @click="showAbsence = false" aria-label="Nascondi banner consensi" class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
             <h2 id="absence-consent-title" class="font-semibold">Dettagli e motivazioni delle assenze</h2>
             <?php if ($absence_consent_active): ?>
             <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
@@ -133,7 +143,7 @@ ob_start();
         </div>
 
         <!-- Calendar grid: 7 columns (Lun->Dom), one row per week -->
-        <div x-show="viewMode === 'month' && days.length" x-cloak class="overflow-x-auto">
+        <div x-show="viewMode === 'month' && days.length" x-cloak class="cm-month overflow-x-auto">
             <div class="min-w-[64rem] bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                 <!-- Header row: weekday names -->
                 <div class="grid border-b border-neutral-200 dark:border-neutral-800" style="grid-template-columns: repeat(7, minmax(0, 1fr))">
@@ -149,10 +159,10 @@ ob_start();
 
                         <!-- Day cells Mon..Sun -->
                         <template x-for="(day, ci) in row" :key="'cell-' + wi + '-' + ci">
-                            <div class="border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[7.5rem] p-2 relative"
+                            <div class="cm-cell border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 min-h-[7.5rem] p-2 relative"
                                  :class="day ? '' : 'bg-neutral-50/50 dark:bg-neutral-800/20')">
                                 <template x-if="day">
-                                    <div>
+                                    <div class="cm-cell-body">
                                         <!-- Day number + attendance badge -->
                                         <div class="flex items-center justify-between mb-1.5">
                                             <span class="text-sm font-bold"
@@ -172,19 +182,12 @@ ob_start();
                                                  x-text="ev.title"
                                                  @click="openModal(ev, 'event')"></div>
                                         </template>
-                                        <!-- Bottone per espandere gli eventi nascosti -->
-                                        <div x-show="day.events && day.events.length > 3" class="mb-1">
-                                            <button @click="day.showAllEvents = !day.showAllEvents"
+                                        <!-- "+N eventi" in fondo alla cella: apre la vista giorno con i testi completi -->
+                                        <div x-show="day.events && day.events.length > 3" class="cm-more">
+                                            <button @click="openDay(day)"
                                                     class="text-[10px] text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 cursor-pointer transition-colors">
                                                 <span x-text="'+' + (day.events.length - 3) + ' eventi'"></span>
                                             </button>
-                                            <template x-for="ev in day.events.slice(3)" :key="'ev-hidden-' + ev.id">
-                                                <div x-show="day.showAllEvents" x-cloak
-                                                     class="event-pill event-pill-event"
-                                                     :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
-                                                     x-text="ev.title"
-                                                     @click="day.showAllEvents = false; openModal(ev, 'event')"></div>
-                                            </template>
                                         </div>
 
                                         <!-- Homework -->
@@ -196,20 +199,11 @@ ob_start();
                                                 <span x-text="hw.title"></span>
                                             </div>
                                         </template>
-                                        <div x-show="(day.homework || []).length > 2" class="mb-1">
-                                            <button @click="day.showAllHomeworks = !day.showAllHomeworks"
+                                        <div x-show="(day.homework || []).length > 2" class="cm-more">
+                                            <button @click="openDay(day)"
                                                     class="text-[10px] text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 hover:bg-amber-100 dark:hover:bg-amber-900/40 cursor-pointer transition-colors">
                                                 <span x-text="'+' + (day.homework.length - 2) + ' compiti'"></span>
                                             </button>
-                                            <template x-for="hw in day.homework.slice(2)" :key="'hw-hidden-' + (hw.id || hw.title)">
-                                                <div x-show="day.showAllHomeworks" x-cloak
-                                                     class="event-pill event-pill-homework"
-                                                     :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
-                                                     @click="day.showAllHomeworks = false; openModal(hw, 'homework')">
-                                                    <i class="fas fa-pencil-alt mr-1 text-[10px] opacity-70"></i>
-                                                    <span x-text="hw.title"></span>
-                                                </div>
-                                            </template>
                                         </div>
                                     </div>
                                 </template>
@@ -505,6 +499,13 @@ function agendaPage() {
                 this.ensureMonths(this.viewMode === 'week');
             }
         },
+        // Dalla vista mese: "+N eventi/compiti" apre il dettaglio del giorno
+        openDay(day) {
+            if (!day || !day.date) return;
+            this.anchorDate = day.date;
+            this.setView('day');
+        },
+
         setView(mode) {
             this.viewMode = mode;
             if (mode === 'month') return;

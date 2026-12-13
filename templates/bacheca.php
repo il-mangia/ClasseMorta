@@ -163,7 +163,10 @@ ob_start();
             <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
 
             <template x-if="!pdfViewer.loading && pdfViewer.kind === 'text'">
-                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto whitespace-pre-line" x-text="pdfViewer.message || pdfViewer.title"></div>
+                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto">
+                    <p class="mb-2 text-xs text-slate-500 dark:text-slate-400" x-text="pdfViewer.date"></p>
+                    <p class="whitespace-pre-line" x-text="pdfViewer.message || pdfViewer.title"></p>
+                </div>
             </template>
 
             <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src && pdfViewer.kind !== 'text'">
@@ -221,6 +224,7 @@ function bacheca() {
             src: '',
             title: '',
             message: '',
+            date: '',
             noticeId: 0,
             evtCode: 'CF',
             kind: 'pdf',
@@ -300,6 +304,7 @@ function bacheca() {
                 src: '',
                 title: notice.title || '',
                 message: notice.message || '',
+                date: notice.date || '',
                 noticeId: notice.id,
                 evtCode: notice.evtCode || 'CF',
                 has_attachment: hasAttach,
@@ -322,6 +327,7 @@ function bacheca() {
                 if (!response.ok) {
                     // Se il caricamento fallisce, mostriamo il testo della comunicazione invece dell'errore (issue #48)
                     this.pdfViewer.kind = 'text';
+                    this.pdfViewer.has_attachment = false;
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -332,6 +338,7 @@ function bacheca() {
                 // solo PDF/immagini sono visualizzabili qui, il resto ha messaggio + download.
                 if (this.pdfViewer.kind !== 'pdf' && this.pdfViewer.kind !== 'image') {
                     this.pdfViewer.kind = 'text';
+                    this.pdfViewer.has_attachment = false;
                     this.pdfViewer.loading = false;
                     return;
                 }
@@ -340,6 +347,7 @@ function bacheca() {
                 this.pdfViewerTimers.push(setTimeout(() => URL.revokeObjectURL(objectUrl), 10 * 60 * 1000));
             } catch (e) {
                 this.pdfViewer.kind = 'text';
+                this.pdfViewer.has_attachment = false;
                 console.error('Errore caricamento file:', e);
             } finally {
                 this.pdfViewer.loading = false;
@@ -347,7 +355,7 @@ function bacheca() {
         },
 
         previewKindFromMime(mime) {
-            if (!mime) return 'pdf'; // Fallback a PDF se MIME ignoto
+            if (!mime) return 'text'; // MIME ignoto: mai un iframe vuoto, si mostra il testo
             if (mime === 'application/pdf') return 'pdf';
             if (mime.startsWith('image/')) return 'image';
             if (mime.startsWith('video/')) return 'video';
@@ -369,6 +377,7 @@ function bacheca() {
                 src: '',
                 title: '',
                 message: '',
+                date: '',
                 noticeId: 0,
                 evtCode: 'CF',
                 kind: 'pdf',

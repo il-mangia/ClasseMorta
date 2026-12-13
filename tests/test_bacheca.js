@@ -33,11 +33,12 @@ const notices = [
 ];
 
 let blobType = 'application/pdf';
+let downloadOk = true;
 let noticesData = notices;
 global.fetch = async (url) => {
     const u = String(url);
     if (u.includes('/noticeboard/read')) return { ok: true, json: async () => ({}) };
-    if (u.includes('/download')) return { ok: true, blob: async () => ({ type: blobType }) };
+    if (u.includes('/download')) return { ok: downloadOk, blob: async () => ({ type: blobType }) };
     if (u.includes('/noticeboard')) return { ok: true, json: async () => noticesData };
     return { ok: true, json: async () => ({}) };
 };
@@ -95,7 +96,27 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     await tick();
     assert.strictEqual(page.pdfViewer.src, '', 'HTML di blocco non finisce in iframe');
     assert.strictEqual(page.pdfViewer.kind, 'text', 'HTML di blocco passa a modalità testo');
+    assert.strictEqual(page.pdfViewer.has_attachment, false, 'con testo di fallback niente bottone Scarica a vuoto');
+    assert.strictEqual(page.pdfViewer.date, '2026-12-11', 'data della comunicazione esposta in modale');
     page.closePDFViewer();
+
+    // MIME vuoto (es. octet-stream di un errore upstream): mai iframe "PDF" vuoto.
+    blobType = '';
+    page.viewNotice(page.total_list[4]);
+    await tick();
+    assert.strictEqual(page.pdfViewer.kind, 'text', 'MIME vuoto passa a modalità testo');
+    assert.strictEqual(page.pdfViewer.src, '', 'MIME vuoto non finisce in iframe');
+    assert.strictEqual(page.pdfViewer.has_attachment, false, 'MIME vuoto: niente Scarica');
+    page.closePDFViewer();
+
+    // Download HTTP non ok (es. allegato negato): testo + niente Scarica a vuoto.
+    downloadOk = false;
+    page.viewNotice(page.total_list[4]);
+    await tick();
+    assert.strictEqual(page.pdfViewer.kind, 'text', 'download fallito mostra il testo');
+    assert.strictEqual(page.pdfViewer.has_attachment, false, 'download fallito: niente Scarica');
+    page.closePDFViewer();
+    downloadOk = true;
     blobType = 'application/pdf';
 
     // Senza allegato: messaggio visibile invece di click senza risposta.
