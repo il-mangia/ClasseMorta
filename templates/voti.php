@@ -349,22 +349,60 @@ ob_start();
             </div>
 
             <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
-                <div class="text-center">
+                <div class="text-center mb-6">
                     <div class="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto mb-4">
                         <i class="fas fa-file-invoice text-2xl text-primary-600 dark:text-primary-400"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Pagelle</h3>
-                    <p class="text-slate-500 dark:text-slate-400 mb-4">Scarica le tue pagelle ai documenti della tua classe</p>
+                    <p class="text-slate-500 dark:text-slate-400 mb-4">Visualizza e scarica le tue pagelle</p>
                 </div>
 
-                <!-- Pagelle placeholder - link che reindirizza alla pagina /scrutini -->
-                <div class="border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center">
-                    <a href="<?= e(url('/scrutini')) ?>" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors">
-                        <i class="fas fa-download"></i> Vai a Scrutini
-                    </a>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">
-                        Qui potrai visualizzare e scaricare le pagelle e reperire informazioni sui recuperi
-                    </p>
+                <!-- Pagelle list -->
+                <div x-show="loadingScrutini" class="p-8 text-center">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    <p class="mt-2 text-slate-500 dark:text-slate-400">Caricamento scrutini...</p>
+                </div>
+
+                <div x-show="!loadingScrutini && scrutini.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
+                    <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p>Nessuna pagella disponibile per questo anno scolastico</p>
+                </div>
+
+                <div x-show="!loadingScrutini && scrutini.length > 0" class="space-y-4">
+                    <template x-for="scrutinio in scrutini" :key="scrutinio.id">
+                        <div class="bg-neutral-50 dark:bg-neutral-800/50 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 hover:border-primary-300 dark:hover:border-primary-700/50 transition-colors">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
+                                        <i class="fas fa-file-alt text-xl text-primary-600 dark:text-primary-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 dark:text-white" x-text="scrutinio.title"></h4>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400" x-text="scrutinio.period"></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button @click="downloadScrutinio(scrutinio.id)"
+                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors text-sm font-medium"
+                                            :disabled="downloadingScrutinio === scrutinio.id">
+                                        <svg x-show="downloadingScrutinio !== scrutinio.id" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                        </svg>
+                                        <svg x-show="downloadingScrutinio === scrutinio.id" class="animate-spin w-4 h-4" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <span x-text="downloadingScrutinio === scrutinio.id ? 'Download...' : 'Scarica'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- Reindirizzamento a recuperi -->
@@ -372,7 +410,7 @@ ob_start();
                     <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
                         <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
                         <div class="text-sm text-slate-700 dark:text-slate-300">
-                            <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
+                            <strong>Materiali da recuperare:</strong> <a href="#" @click.prevent="activeView = 'voti'" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
                         </div>
                     </div>
                 </div>
@@ -537,6 +575,10 @@ function votiPage() {
         pendingGradeId: '',
         legendOpen: false,
         gradeLegend: GRADE_LEGEND,
+        // Scrutini
+        scrutini: [],
+        loadingScrutini: false,
+        downloadingScrutinio: null,
 
         async init() {
             // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
@@ -545,6 +587,58 @@ function votiPage() {
             if (params.get('subject')) this.filters.subject = params.get('subject');
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
+        },
+
+        // Watch per caricare scrutini quando si passa alla scheda
+        watch: {
+            activeView(newValue) {
+                if (newValue === 'scrutini' && this.scrutini.length === 0) {
+                    this.loadScrutini();
+                }
+            }
+        },
+
+        async loadScrutini() {
+            this.loadingScrutini = true;
+            try {
+                const response = await fetch(CM_BASE + '/api/classeviva/scrutini', { credentials: 'include' });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !Array.isArray(data)) {
+                    this.scrutini = [];
+                    return;
+                }
+                this.scrutini = data;
+            } catch (e) {
+                console.error('Errore caricamento scrutini:', e);
+                this.scrutini = [];
+            } finally {
+                this.loadingScrutini = false;
+            }
+        },
+
+        async downloadScrutinio(id) {
+            this.downloadingScrutinio = id;
+            try {
+                const response = await fetch(CM_BASE + `/api/classeviva/scrutini/${id}/download`, { credentials: 'include' });
+                if (!response.ok) {
+                    alert('Errore durante il download della pagella');
+                    return;
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `pagella_${id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } catch (e) {
+                console.error('Errore download scrutinio:', e);
+                alert('Errore durante il download');
+            } finally {
+                this.downloadingScrutinio = null;
+            }
         },
 
         async loadGrades() {

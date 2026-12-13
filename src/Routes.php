@@ -112,7 +112,6 @@ final class Routes
             '/agenda' => 'agenda.php',
             '/orario' => 'orario.php',
             '/bacheca' => 'bacheca.php',
-            '/scrutini' => 'scrutini.php',
             '/materiali' => 'materiali.php',
             '/impostazioni' => 'impostazioni.php',
         ];
@@ -747,6 +746,13 @@ final class Routes
             case '/api/classeviva/calendar':
                 self::api_calendar();
                 return;
+            case '/api/classeviva/scrutini':
+                self::cv('getScrutini');
+                return;
+        }
+        if (preg_match('#^/api/classeviva/scrutini/(\d+)/download$#', $path, $m)) {
+            self::api_scrutinio_download((int) $m[1]);
+            return;
         }
         if ($method === 'GET' && $path === '/api/timetable-image') {
             self::api_timetable_image();
@@ -1208,6 +1214,30 @@ final class Routes
                 : $stem . '.' . $type['ext'];
             header('Content-Type: ' . $type['mime']);
             header('Content-Disposition: attachment; filename="' . $name . '"');
+            header('Content-Length: ' . strlen($content));
+            echo $content;
+            exit;
+        } catch (AuthException $e) {
+            json_error('Sessione scaduta', 401);
+        } catch (Throwable $e) {
+            internal_error();
+        }
+    }
+
+    /** Download di una pagella scrutinio. */
+    private static function api_scrutinio_download(int $id): void
+    {
+        if ($id <= 0) {
+            json_error('Scrutinio non valido', 400);
+        }
+        try {
+            $content = current_client()->getScrutinioAttachment($id);
+            if ($content === null) {
+                json_error('Pagella non disponibile', 404);
+            }
+            $type = sniff_file_type($content);
+            header('Content-Type: ' . $type['mime']);
+            header('Content-Disposition: attachment; filename="pagella_' . $id . '.' . $type['ext'] . '"');
             header('Content-Length: ' . strlen($content));
             echo $content;
             exit;
