@@ -47,6 +47,19 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     assert.strictEqual(page.viewMode, 'month', 'default: vista mese');
     assert.strictEqual(page.rangeLabel, page.monthLabel, 'label mese invariata in vista mese');
 
+    // CSS pill in puro CSS (niente @apply runtime) + chip mese con clamp.
+    assert(!tpl.includes('@apply mb-1'), 'event-pill senza @apply non compilabile');
+    assert(tpl.includes('.cm-month .event-pill'), 'clamp 2 righe solo in vista mese');
+    assert(tpl.includes('Nascondi banner consensi'), 'X sul banner consensi');
+
+    // "+N eventi" in vista mese: openDay apre il dettaglio del giorno.
+    page.openDay({ date: '2026-12-15' });
+    await tick();
+    assert.strictEqual(page.viewMode, 'day', 'openDay dalla cella mese apre la vista giorno');
+    assert.strictEqual(page.anchorDate, '2026-12-15', 'openDay ancora al giorno della cella');
+    page.setView('month');
+    page.anchorDate = '2026-12-31';
+
     // Settimana a cavallo di mese: carica gennaio come mese extra.
     page.setView('week');
     await tick();

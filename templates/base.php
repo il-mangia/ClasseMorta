@@ -37,13 +37,12 @@ $cm_theme = $cm_theme ?? 'auto';
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
-        .cm-header { top: 0; }
-        .cm-header .user-menu-dropdown { @apply z-50; }
-        .cm-header.is-scrolled .user-menu-dropdown { @apply z-52; }
+        .cm-header { top: 0; background-color: #fdf2f2; }
+        .dark .cm-header { background-color: #260a0c; }
         /* Stesso asse delle pagine (issue #37): contenitore largo come i contenuti
            (max-w-6xl = 72rem, stessi padding) e mai "fit-content"/piena larghezza
            allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
-        .cm-header-wrap { width: 100%; max-width: 72rem; }
+        .cm-header-wrap { width: 100%; max-width: 72rem; padding-top: 1rem; }
         .cm-header-card { padding-inline: 1.25rem; }
         /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
         .cm-nav { gap: 0.75rem; margin-inline: 0.5rem; }
@@ -59,6 +58,12 @@ $cm_theme = $cm_theme ?? 'auto';
         @media (min-width: 1280px) {
             .cm-nav { gap: 1.75rem; margin-inline: 2rem; }
         }
+        /* Etichette nav: solo sopra la soglia 1024px. Classe custom perché
+           `sm:inline` non esiste nel CSS Tailwind precompilato. */
+        .cm-nav-label { display: none; }
+        @media (min-width: 1024px) {
+            .cm-nav-label { display: inline; }
+        }
         /* Logo: un filo più grande e con la scritta allineata al testo della nav
            (l'arco sopra "MORTA" occupa la metà alta dell'immagine). */
         .cm-logo { height: 2.25rem; width: auto; transform: translateY(-6px); }
@@ -69,7 +74,7 @@ $cm_theme = $cm_theme ?? 'auto';
     <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
-    <header class="cm-header sticky mt-4 z-40">
+    <header class="cm-header sticky z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
             <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
                 <div class="flex items-center shrink-0">
@@ -79,13 +84,13 @@ $cm_theme = $cm_theme ?? 'auto';
                     </a>
                 </div>
                 <nav class="cm-nav flex items-center">
-                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Agenda"><i class="fas fa-calendar-alt"></i><span class="hidden sm:inline">Agenda</span></a>
-                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Orario"><i class="fas fa-clock"></i><span class="hidden sm:inline">Orario</span></a>
-                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Valutazioni"><i class="fas fa-star"></i><span class="hidden sm:inline">Valutazioni</span></a>
-                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Lezioni"><i class="fas fa-book"></i><span class="hidden sm:inline">Lezioni</span></a>
-                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Materiali"><i class="fas fa-file"></i><span class="hidden sm:inline">Materiali</span></a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Sicurezza"><i class="fas fa-shield-halved"></i><span class="hidden sm:inline">Sicurezza</span></a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="hidden sm:inline">Bacheca</span></a>
+                    <a href="<?= e(url('/agenda')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Agenda"><i class="fas fa-calendar-alt"></i><span class="cm-nav-label">Agenda</span></a>
+                    <a href="<?= e(url('/orario')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Orario"><i class="fas fa-clock"></i><span class="cm-nav-label">Orario</span></a>
+                    <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Valutazioni"><i class="fas fa-star"></i><span class="cm-nav-label">Valutazioni</span></a>
+                    <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Lezioni"><i class="fas fa-book"></i><span class="cm-nav-label">Lezioni</span></a>
+                    <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Materiali"><i class="fas fa-file"></i><span class="cm-nav-label">Materiali</span></a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Sicurezza"><i class="fas fa-shield-halved"></i><span class="cm-nav-label">Sicurezza</span></a>
+                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="cm-nav-label">Bacheca</span></a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">
                     <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
@@ -93,7 +98,7 @@ $cm_theme = $cm_theme ?? 'auto';
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
                             </div>
-                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 block" x-text="username"></span>
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 hidden sm:block" x-text="username"></span>
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>

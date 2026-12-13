@@ -6,9 +6,7 @@ ob_start();
 
 <div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative overflow-hidden" x-data="dashboard()">
     <!-- Decorazioni di sfondo: restano dietro ai contenuti -->
-    <div class="absolute bottom-0 right-0 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-25 blur-[100px] pointer-events-none z-0"></div>
-    <div class="absolute top-0 left-0 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-red-400 opacity-25 blur-[100px] pointer-events-none z-0"></div>
-    <div class="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-red-500 opacity-10 blur-[50px] pointer-events-none z-0"></div>
+    <div class="cm-bg-glow" aria-hidden="true"></div>
     <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-[0.06] dark:opacity-10 pointer-events-none z-0"></div>
 
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -26,6 +24,10 @@ ob_start();
             .dark .grade-badge-orange { background-image: linear-gradient(to right, #ea580c, #c2410c); }
             .dark .grade-badge-green { background-image: linear-gradient(to right, #16a34a, #15803d); }
             .dark .grade-badge-blue { background-image: linear-gradient(to right, #2563eb, #1e40af); }
+            /* Bagliori d'angolo: radial-gradient che sfuma nel trasparente
+               prima dei bordi, niente taglio netto in alto a sinistra. */
+            .cm-bg-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.30), transparent 70%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.20), transparent 70%); }
+            .dark .cm-bg-glow { background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.38), transparent 70%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.28), transparent 70%); }
         </style>
         <!-- Welcome Banner -->
         <div class="mb-6 rounded-2xl overflow-hidden relative hidden">

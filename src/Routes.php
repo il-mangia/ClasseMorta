@@ -1142,8 +1142,9 @@ final class Routes
 
     private static function valid_notice_code(mixed $value): bool
     {
+        // Alcuni evtCode ClasseViva contengono '_' (es. comunicazioni PNRR): vanno accettati.
         return is_string($value) && strlen($value) >= 1 && strlen($value) <= 12
-            && preg_match('/^[a-zA-Z0-9]+$/', $value) === 1;
+            && preg_match('/^[A-Za-z0-9_-]+$/', $value) === 1;
     }
 
     private static function api_notice_read(): void
