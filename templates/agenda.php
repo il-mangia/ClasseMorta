@@ -236,15 +236,16 @@ ob_start();
                                       :title="attendanceLabel(day.attendance)"></span>
                             </div>
                             <template x-for="ev in (day.events || [])" :key="'wkev-' + ev.id">
-                                <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-l-2 border-blue-500 truncate cursor-pointer hover:opacity-80"
+                                <div class="event-pill event-pill-event"
                                      :title="ev.title + (ev.subject ? ' (' + ev.subject + ')' : '')"
                                      x-text="ev.title"
                                      @click="openModal(ev, 'event')"></div>
                             </template>
                             <template x-for="hw in (day.homework || [])" :key="'wkhw-' + (hw.id || hw.title)">
-                                <div class="mb-1 px-1.5 py-0.5 rounded text-[11px] leading-tight bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-l-2 border-amber-500 truncate cursor-pointer hover:opacity-80"
+                                <div class="event-pill event-pill-homework"
                                      :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
                                      @click="openModal(hw, 'homework')">
+                                    <i class="fas fa-pencil-alt mr-1 text-[10px] opacity-70"></i>
                                     <span x-text="hw.title"></span>
                                 </div>
                             </template>
@@ -258,15 +259,16 @@ ob_start();
         <!-- Vista giorno: eventi del singolo giorno ancora -->
         <div x-show="viewMode === 'day'" x-cloak class="mb-6 space-y-3">
             <template x-for="ev in (anchorDay?.events || [])" :key="'dev-' + ev.id">
-                <div @click="openModal(ev, 'event')" class="flex items-center gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border-l-2 border-blue-500 cursor-pointer hover:opacity-80">
-                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-blue-800 dark:text-blue-300" x-text="ev.title"></span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400 shrink-0" x-text="ev.subject || ''"></span>
+                <div @click="openModal(ev, 'event')" class="event-pill event-pill-event flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:opacity-80">
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-blue-700 dark:text-blue-300" x-text="ev.title"></span>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0" x-text="ev.subject || ''"></span>
                 </div>
             </template>
             <template x-for="hw in (anchorDay?.homework || [])" :key="'dhw-' + (hw.id || hw.title)">
-                <div @click="openModal(hw, 'homework')" class="flex items-center gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 cursor-pointer hover:opacity-80">
-                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-amber-800 dark:text-amber-300" x-text="hw.title"></span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400 shrink-0" x-text="hw.subject || ''"></span>
+                <div @click="openModal(hw, 'homework')" class="event-pill event-pill-homework flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:opacity-80">
+                    <i class="fas fa-pencil-alt text-[10px] opacity-70 mr-2"></i>
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-amber-700 dark:text-amber-300" x-text="hw.title"></span>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0" x-text="hw.subject || ''"></span>
                 </div>
             </template>
             <p x-show="!anchorDay || (!(anchorDay.events || []).length && !(anchorDay.homework || []).length)" class="text-sm text-center py-8 text-slate-500 dark:text-neutral-400">Nessun evento per questo giorno.</p>
@@ -279,23 +281,23 @@ ob_start();
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
         <div x-show="modalOpen" x-cloak class="fixed inset-0 flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-white/20 dark:bg-gray-800/80 rounded-lg p-6 min-w-[300px] max-w-xs sm:max-w-md md:max-w-[600px] w-auto shadow-xl relative border-solid modal-neon backdrop-blur-sm modal-fixed-width" :style="modalBorderStyle" style="max-height: 80vh; overflow-y: auto;">
-                <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-500 rounded-full transition-colors hover:bg-red-900 dark:hover:bg-red-800">
+            <div @click.stop class="bg-neutral-950/60 dark:bg-neutral-950/80 rounded-2xl p-6 min-w-[300px] max-w-xs sm:max-w-md md:max-w-[600px] w-auto relative border border-neutral-700 backdrop-blur-sm fixed" style="max-height: 80vh; overflow-y: auto;">
+                <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-neutral-400 dark:text-neutral-600 rounded-full transition-colors hover:bg-neutral-300 dark:hover:bg-neutral-600">
                     <i class="fas fa-times text-sm"></i>
                 </button>
-                <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
+                <h3 class="text-lg font-bold mb-2 text-neutral-100 dark:text-neutral-900" x-text="modalTitle"></h3>
                 <hr x-cloak class="w-[280px] h-0.5 border-0 mb-4 ml-4 mr-2" :class="modalDividerClass">
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
-                <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
-                    <p><strong>Data pubblicazione</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
-                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
+                <div class="mb-3 space-y-1 text-sm text-neutral-400 dark:text-neutral-500">
+                    <p><strong>Data pubblicazione</strong>: <span class="font-medium text-neutral-200 dark:text-neutral-600" x-text="modalPubDate"></span></p>
+                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-neutral-200 dark:text-neutral-600" x-text="modalDueDate"></span></p>
                 </div>
-                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
-                <div class="mb-4 p-2 rounded border-l-2 w-fit inline-block" :class="modalBannerClass" x-text="modalBannerText"></div>
+                <p class="text-sm text-neutral-300 dark:text-neutral-500 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
+                <div class="mb-4 p-3 rounded-xl" :class="modalBannerClass" x-text="modalBannerText"></div>
                 <!-- Punto 3: Note (riquadro con testo) -->
                 <div class="mb-4">
-                    <p class="text-xs font-bold text-gray-600 dark:text-white mb-1"><strong>Note:</strong></p>
-                    <div class="p-3 note-box rounded-lg border border-neutral-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line" x-text="modalDescription"></div>
+                    <p class="text-xs font-bold text-neutral-500 dark:text-neutral-400 mb-1"><strong>Note:</strong></p>
+                    <div class="p-3 note-box rounded-lg border border-neutral-500/20 text-neutral-300 dark:text-neutral-400 whitespace-pre-line" x-text="modalDescription"></div>
                 </div>
             </div>
         </div>
