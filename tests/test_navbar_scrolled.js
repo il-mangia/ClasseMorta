@@ -6,8 +6,8 @@
 // - le voci nav (.cm-nav) aumentano il gap allo scroll mantenendo lo stesso asse centrale;
 // - animazione fluida via CSS transition su max-width e gap (mai su top), disattivata
 //   con @media (prefers-reduced-motion: reduce);
-// - sticky opaco invariato (top 0), 6 voci nav con aria-label, nessuna traccia di
-//   localStorage o --cm-ui-width in base.php.
+// - sticky (top 0) trasparente a riposo con scrim sfumato allo scroll (PR #64),
+//   6 voci nav con aria-label, nessuna traccia di localStorage o --cm-ui-width.
 // Uso: `node tests/test_navbar_scrolled.js`
 const fs = require('fs');
 const path = require('path');
@@ -51,8 +51,12 @@ assert(!tpl.includes('cm_ui_width'), 'base.php non deve contenere riferimenti a 
 
 assert(tpl.includes('class="cm-header-row flex items-center justify-between h-full w-full"'),
     'markup: riga interna flex a tutta larghezza dentro la card');
-assert(tpl.includes('.cm-header { top: 0; background-color: #fdf2f2; }'),
-    'sticky opaco invariato (top 0)');
+assert(tpl.includes('.cm-header { top: 0; }'),
+    'sticky a riposo senza sfondo pieno: il bagliore pagina resta continuo dietro la card (niente stacco a y=72)');
+assert(tpl.includes('.cm-header.is-scrolled { background: linear-gradient(to bottom, #fdf2f2 0, #fdf2f2 calc(100% - 1.5rem), transparent 100%); }'),
+    'allo scroll scrim chiaro pieno in alto (PR58) con coda trasparente in basso, nessuno spigolo netto');
+assert(tpl.includes('.dark .cm-header.is-scrolled { background: linear-gradient(to bottom, #260a0c 0, #260a0c calc(100% - 1.5rem), transparent 100%); }'),
+    'allo scroll scrim scuro pieno in alto con coda trasparente in basso');
 assert.strictEqual((tpl.match(/aria-label="(Agenda|Orario|Valutazioni|Lezioni|Materiali|Bacheca)"/g) || []).length, 6,
     'sei voci nav con aria-label');
 

@@ -37,8 +37,16 @@ $cm_theme = $cm_theme ?? 'auto';
         /* Header fluttuante: staccato a riposo (mt-4), scivola 1:1 col scroll
            fino a toccare il bordo e scivola a piena larghezza.
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
-        .cm-header { top: 0; background-color: #fdf2f2; }
-        .dark .cm-header { background-color: #260a0c; }
+        .cm-header { top: 0; }
+        /* A riposo niente sfondo pieno: il bagliore della pagina (dashboard)
+           deve salire continuo dietro la card fino all'angolo (0,0), senza
+           stacco orizzontale a y=72px. La card resta opaca da sola.
+           Allo scroll (.is-scrolled) torna lo scrim pieno di PR #58 (niente
+           contenuti visibili nella striscia 16px sopra/attorno alla card),
+           ma con coda trasparente negli ultimi 1.5rem: nessuno spigolo netto
+           sul bordo inferiore verso i contenuti sottostanti. */
+        .cm-header.is-scrolled { background: linear-gradient(to bottom, #fdf2f2 0, #fdf2f2 calc(100% - 1.5rem), transparent 100%); }
+        .dark .cm-header.is-scrolled { background: linear-gradient(to bottom, #260a0c 0, #260a0c calc(100% - 1.5rem), transparent 100%); }
         /* Stesso asse delle pagine (issue #37): a riposo contenitore largo come i
            contenuti (max-w-6xl = 72rem, stessi padding). Allo scroll (.is-scrolled)
            la card navbar e la riga interna (logo, nav, utente) si allargano insieme
