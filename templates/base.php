@@ -57,7 +57,7 @@ $cm_theme = $cm_theme ?? 'auto';
             width: 100%;
             max-width: 72rem;
             padding-top: 1rem;
-            transition: max-width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: max-width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .cm-header-card { padding-inline: 1.25rem; }
         .cm-header.is-scrolled .cm-header-wrap { max-width: 100%; }
@@ -71,7 +71,7 @@ $cm_theme = $cm_theme ?? 'auto';
             flex: 1 1 auto;
             justify-content: center;
             min-width: 0;
-            transition: gap 0.32s cubic-bezier(0.22, 1, 0.36, 1), margin-inline 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: gap 0.45s cubic-bezier(0.4, 0, 0.2, 1), margin-inline 0.45s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .cm-nav i { margin-right: 0; }
         @media (min-width: 640px) {
@@ -104,12 +104,6 @@ $cm_theme = $cm_theme ?? 'auto';
             .cm-logo { height: 1.5rem; }
             .cm-nav { gap: 0.5rem; margin-inline: 0.25rem; }
             .cm-header-card { padding-inline: 0.75rem; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .cm-header-wrap,
-            .cm-nav {
-                transition: none;
-            }
         }
     </style>
     <?= $head ?>

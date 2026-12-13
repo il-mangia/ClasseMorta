@@ -4,8 +4,9 @@
 //   (100%, mai none) e la riga interna (logo/nav/utente) si espande insieme senza
 //   restare bloccata a 72rem;
 // - le voci nav (.cm-nav) aumentano il gap allo scroll mantenendo lo stesso asse centrale;
-// - animazione fluida via CSS transition su max-width e gap (mai su top), disattivata
-//   con @media (prefers-reduced-motion: reduce);
+// - animazione fluida via CSS transition su max-width e gap (mai su top) con curva
+//   progressiva, attiva anche con prefers-reduced-motion: reduce (scelta esplicita
+//   del proprietario, come nella versione 9-10 dic);
 // - sticky (top 0) trasparente a riposo con scrim sfumato allo scroll (PR #64),
 //   6 voci nav con aria-label, nessuna traccia di localStorage o --cm-ui-width.
 // Uso: `node tests/test_navbar_scrolled.js`
@@ -20,8 +21,8 @@ const wrapRule = tpl.match(/\.cm-header-wrap\s*\{([^}]*)\}/);
 assert(wrapRule, 'regola .cm-header-wrap presente');
 assert(/max-width:\s*72rem;/.test(wrapRule[1]),
     'a riposo .cm-header-wrap deve avere max-width: 72rem');
-assert(/transition:[^;]*\bmax-width\b/.test(wrapRule[1]),
-    '.cm-header-wrap deve animare max-width con transition');
+assert(/transition:[^;]*\bmax-width\s+0\.45s\s+cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/.test(wrapRule[1]),
+    '.cm-header-wrap deve animare max-width con curva progressiva (0.45s cubic-bezier(0.4, 0, 0.2, 1))');
 
 // Allo scroll: max-width: 100% animabile, niente max-width: none, riga interna sbloccata.
 assert(tpl.includes('.cm-header.is-scrolled .cm-header-wrap { max-width: 100%; }'),
@@ -38,11 +39,15 @@ assert(!/\btransition:[^;]*\btop\b/.test(tpl),
     'nessuna transition su top: la sticky deve restare nativa');
 
 const navRule = tpl.match(/\.cm-nav\s*\{([^}]*)\}/);
-assert(navRule && /transition:[^;]*\bgap\b/.test(navRule[1]),
-    '.cm-nav deve animare gap con transition');
+assert(navRule && /transition:[^;]*\bgap\s+0\.45s\s+cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/.test(navRule[1])
+    && /margin-inline\s+0\.45s\s+cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/.test(navRule[1]),
+    '.cm-nav deve animare gap e margin-inline in sincronia con .cm-header-wrap (0.45s cubic-bezier(0.4, 0, 0.2, 1))');
 
-assert(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.cm-header-wrap[\s\S]*?\.cm-nav[\s\S]*?transition:\s*none;/.test(tpl),
-    '@media (prefers-reduced-motion: reduce) deve disattivare le transizioni su .cm-header-wrap e .cm-nav');
+// Scelta esplicita del proprietario: @media (prefers-reduced-motion: reduce) NON deve
+// disattivare le transizioni della navbar (.cm-header-wrap / .cm-nav), cosi l'animazione
+// resta visibile anche su Windows con "Effetti di animazione" (ClientAreaAnimation) disattivati.
+assert(!/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{(?:[^{}]|\{[^{}]*\})*(?:\.cm-header-wrap|\.cm-nav)/.test(tpl),
+    '@media (prefers-reduced-motion: reduce) non deve disattivare le transizioni su .cm-header-wrap e .cm-nav (scelta esplicita del proprietario)');
 
 // Privacy / perimetro pulito: nessuna traccia di localStorage o --cm-ui-width in base.php.
 assert(!tpl.includes('localStorage'), 'base.php non deve usare localStorage');
