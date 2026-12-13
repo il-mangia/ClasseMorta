@@ -151,17 +151,23 @@ ob_start();
             </button>
         </div>
         <div class="p-4 text-center bg-neutral-50 dark:bg-neutral-800 flex-1 min-h-0 flex flex-col">
-            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento PDF...</div>
+            <div x-show="pdfViewer.loading" class="text-sm text-slate-500 dark:text-slate-400 py-6">Caricamento...</div>
             <div x-show="!pdfViewer.loading && pdfViewer.error" class="text-sm text-red-600 dark:text-red-400 py-6" x-text="pdfViewer.error"></div>
-            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src">
-                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima PDF"></iframe>
+
+            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.kind === 'text'">
+                <div class="text-left text-sm text-slate-800 dark:text-slate-200 p-4 overflow-y-auto" x-text="pdfViewer.title"></div>
             </template>
-            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src" class="py-6">
+
+            <template x-if="!pdfViewer.loading && !pdfViewer.error && pdfViewer.src && pdfViewer.kind !== 'text'">
+                <iframe :src="pdfViewer.src" class="w-full flex-1 min-h-0 block" style="height:100%" title="Anteprima"></iframe>
+            </template>
+
+            <div x-show="!pdfViewer.loading && !pdfViewer.error && !pdfViewer.src && pdfViewer.kind !== 'text'" class="py-6">
                 <p class="text-sm text-slate-500 dark:text-slate-400">Nessun allegato disponibile.</p>
             </div>
         </div>
         <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 flex shrink-0" style="justify-content:flex-end">
-            <button @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
+            <button x-show="pdfViewer.kind !== 'text'" @click="downloadNotice(pdfViewer.noticeId, pdfViewer.evtCode)"
                     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition-colors">
                 <i class="fas fa-download"></i> Scarica
             </button>
@@ -274,19 +280,35 @@ function bacheca() {
             // Segna come letta immediatamente
             const read = this.markAsRead(notice.id, notice.evtCode || 'CF');
 
-            // Se non ha allegato, mostra il messaggio nella modale (prima: clic senza risposta)
+            // Se non ha allegato, mostra il messaggio nella modale
             if (notice.has_attachment === false) {
                 this.pdfViewer = {
                     visible: true,
                     loading: false,
-                    error: 'Nessun allegato disponibile.',
+                    error: '',
                     src: '',
-                    title: notice.title || '',
+                    title: notice.title || notice.message || '',
                     noticeId: notice.id,
-                    evtCode: notice.evtCode || 'CF'
+                    evtCode: notice.evtCode || 'CF',
+                    kind: 'text'
                 };
                 return;
             }
+
+            // Apri il visualizzatore
+            this.pdfViewer = {
+                visible: true,
+                loading: true,
+                error: '',
+                src: '',
+                title: notice.title || '',
+                noticeId: notice.id,
+                evtCode: notice.evtCode || 'CF'
+            };
+
+            // Carica il PDF solo dopo la lettura: prima ClasseViva nega l'allegato
+            read.then(() => this.loadPDF(notice));
+        },
 
             // Apri il visualizzatore
             this.pdfViewer = {
