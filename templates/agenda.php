@@ -6,24 +6,41 @@ ob_start();
 
 <style>
 [x-cloak] { display: none !important; }
-.note-box { background-color: #f3f4f6; }
-@media (prefers-color-scheme: dark) { .note-box { background-color: #1f2937; } }
+.note-box { background-color: #e5e7eb; }
+@media (prefers-color-scheme: dark) { .note-box { background-color: #111827; } }
+.dark .note-box { background-color: #111827; }
 
 .modal-fixed-width {
   max-width: 600px !important;
 }
+/* Modale neon (grafica fix/graphics): sfondo in CSS puro, i bordi colorati
+   arrivano da :style="modalBorderStyle" impostato in openModal(). */
+.modal-neon { background-color: rgba(255,255,255,.85); }
+.dark .modal-neon { background-color: rgba(31,41,55,.88); }
 
-/* Event Pills: CSS puro, niente @apply (non viene compilato nei fogli runtime). */
+hr.divider-homework {
+  background: #f59e0b !important;
+  box-shadow: 0 0 10px #f59e0b !important;
+  height: 2px !important;
+}
+hr.divider-note {
+  background: #3b82f6 !important;
+  box-shadow: 0 0 10px #3b82f6 !important;
+  height: 2px !important;
+}
+
+/* Event Pills (grafica fix/graphics): CSS puro, niente @apply (non viene
+   compilato nei fogli runtime). Blu eventi / ambra compiti, bordo sinistro 2px. */
 .event-pill {
   margin-bottom: .25rem; padding: .25rem .5rem; border-radius: .375rem;
   font-size: .75rem; font-weight: 500; line-height: 1.25; border: 1px solid;
   cursor: pointer; overflow-wrap: break-word; transition: box-shadow .2s;
 }
 .event-pill:hover { box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-.event-pill-homework { background: #fffbeb; color: #b45309; border-color: #fde68a; }
-.event-pill-event { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-.dark .event-pill-homework { background: rgba(69,26,3,.35); color: #fcd34d; border-color: #92400e; }
-.dark .event-pill-event { background: rgba(69,10,10,.35); color: #fca5a5; border-color: #991b1b; }
+.event-pill-homework { background: #fffbeb; color: #92400e; border-color: #fde68a; border-left: 2px solid #f59e0b; }
+.event-pill-event { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; border-left: 2px solid #3b82f6; }
+.dark .event-pill-homework { background: rgba(69,26,3,.35); color: #fcd34d; border-color: #92400e; border-left-color: #f59e0b; }
+.dark .event-pill-event { background: rgba(23,37,84,.4); color: #93c5fd; border-color: #1e3a8a; border-left-color: #3b82f6; }
 /* Vista mese: chip compatte, titolo troncato a 2 righe con ellipsis.
    Giorno/Settimana restano senza clamp: testo completo leggibile. */
 .cm-month .event-pill { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -195,7 +212,7 @@ ob_start();
                                             <div class="event-pill event-pill-homework"
                                                  :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
                                                  @click="openModal(hw, 'homework')">
-                                                <i class="fas fa-pencil-alt mr-1 text-[10px] opacity-70"></i>
+                                                <svg xmlns="http://www.w3.org" viewBox="0 0 128 128" width="16" height="16" class="inline-block mr-1 -top-0.5" aria-hidden="true"><g transform="rotate(45 64 64)"><rect x="48" y="8" width="32" height="18" rx="6" fill="#FF7AA2" stroke="#2D2D2D" stroke-width="4" /><rect x="48" y="24" width="32" height="12" fill="#D0D7DE" stroke="#2D2D2D" stroke-width="4" /><line x1="56" y1="26" x2="56" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="64" y1="26" x2="64" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="72" y1="26" x2="72" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><rect x="48" y="36" width="32" height="54" fill="#FFD43B" stroke="#2D2D2D" stroke-width="4" /><line x1="58" y1="38" x2="58" y2="88" stroke="#F59F00" stroke-width="3" /><line x1="70" y1="38" x2="70" y2="88" stroke="#FFE066" stroke-width="3" /><polygon points="48,90 80,90 64,120" fill="#F3C68F" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round" /><polygon points="59,110 69,110 64,120" fill="#2D2D2D" /></g></svg>
                                                 <span x-text="hw.title"></span>
                                             </div>
                                         </template>
@@ -246,7 +263,7 @@ ob_start();
                                 <div class="event-pill event-pill-homework"
                                      :title="'Compito: ' + hw.title + (hw.subject ? ' (' + hw.subject + ')' : '')"
                                      @click="openModal(hw, 'homework')">
-                                    <i class="fas fa-pencil-alt mr-1 text-[10px] opacity-70"></i>
+                                    <svg xmlns="http://www.w3.org" viewBox="0 0 128 128" width="16" height="16" class="inline-block mr-1 -top-0.5" aria-hidden="true"><g transform="rotate(45 64 64)"><rect x="48" y="8" width="32" height="18" rx="6" fill="#FF7AA2" stroke="#2D2D2D" stroke-width="4" /><rect x="48" y="24" width="32" height="12" fill="#D0D7DE" stroke="#2D2D2D" stroke-width="4" /><line x1="56" y1="26" x2="56" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="64" y1="26" x2="64" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="72" y1="26" x2="72" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><rect x="48" y="36" width="32" height="54" fill="#FFD43B" stroke="#2D2D2D" stroke-width="4" /><line x1="58" y1="38" x2="58" y2="88" stroke="#F59F00" stroke-width="3" /><line x1="70" y1="38" x2="70" y2="88" stroke="#FFE066" stroke-width="3" /><polygon points="48,90 80,90 64,120" fill="#F3C68F" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round" /><polygon points="59,110 69,110 64,120" fill="#2D2D2D" /></g></svg>
                                     <span x-text="hw.title"></span>
                                 </div>
                             </template>
@@ -267,7 +284,7 @@ ob_start();
             </template>
             <template x-for="hw in (anchorDay?.homework || [])" :key="'dhw-' + (hw.id || hw.title)">
                 <div @click="openModal(hw, 'homework')" class="event-pill event-pill-homework flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer hover:opacity-80">
-                    <i class="fas fa-pencil-alt text-[10px] opacity-70 mr-2"></i>
+                    <svg xmlns="http://www.w3.org" viewBox="0 0 128 128" width="16" height="16" class="inline-block mr-2 -top-0.5 shrink-0" aria-hidden="true"><g transform="rotate(45 64 64)"><rect x="48" y="8" width="32" height="18" rx="6" fill="#FF7AA2" stroke="#2D2D2D" stroke-width="4" /><rect x="48" y="24" width="32" height="12" fill="#D0D7DE" stroke="#2D2D2D" stroke-width="4" /><line x1="56" y1="26" x2="56" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="64" y1="26" x2="64" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><line x1="72" y1="26" x2="72" y2="34" stroke="#2D2D2D" stroke-width="2.5" stroke-linecap="round" /><rect x="48" y="36" width="32" height="54" fill="#FFD43B" stroke="#2D2D2D" stroke-width="4" /><line x1="58" y1="38" x2="58" y2="88" stroke="#F59F00" stroke-width="3" /><line x1="70" y1="38" x2="70" y2="88" stroke="#FFE066" stroke-width="3" /><polygon points="48,90 80,90 64,120" fill="#F3C68F" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round" /><polygon points="59,110 69,110 64,120" fill="#2D2D2D" /></g></svg>
                     <span class="flex-1 min-w-0 truncate text-sm font-medium text-amber-700 dark:text-amber-300" x-text="hw.title"></span>
                     <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0" x-text="hw.subject || ''"></span>
                 </div>
@@ -282,23 +299,23 @@ ob_start();
 
         <!-- Modal per dettagli evento (dentro x-data per vedere modalOpen/modalTitle) -->
         <div x-show="modalOpen" x-cloak class="fixed inset-0 flex items-center justify-center z-50" @click="modalOpen = false">
-            <div @click.stop class="bg-neutral-950/60 dark:bg-neutral-950/80 rounded-2xl p-6 min-w-[300px] max-w-xs sm:max-w-md md:max-w-[600px] w-auto relative border border-neutral-700 backdrop-blur-sm fixed" style="max-height: 80vh; overflow-y: auto;">
-                <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-neutral-400 dark:text-neutral-600 rounded-full transition-colors hover:bg-neutral-300 dark:hover:bg-neutral-600">
+            <div @click.stop class="rounded-lg p-6 min-w-[300px] max-w-xs sm:max-w-md md:max-w-[600px] w-auto shadow-xl relative border-solid modal-neon backdrop-blur-sm modal-fixed-width" :style="modalBorderStyle" style="max-height: 80vh; overflow-y: auto;">
+                <button @click="modalOpen = false" class="absolute top-2 right-2 w-9 h-9 flex items-center justify-center text-red-600 dark:text-red-400 rounded-full transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800">
                     <i class="fas fa-times text-sm"></i>
                 </button>
-                <h3 class="text-lg font-bold mb-2 text-neutral-100 dark:text-neutral-900" x-text="modalTitle"></h3>
+                <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white" x-text="modalTitle"></h3>
                 <hr x-cloak class="w-[280px] h-0.5 border-0 mb-4 ml-4 mr-2" :class="modalDividerClass">
                 <!-- Punto 1: Data pubblicazione e data scadenza (solo se compito) -->
-                <div class="mb-3 space-y-1 text-sm text-neutral-400 dark:text-neutral-500">
-                    <p><strong>Data pubblicazione</strong>: <span class="font-medium text-neutral-200 dark:text-neutral-600" x-text="modalPubDate"></span></p>
-                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-neutral-200 dark:text-neutral-600" x-text="modalDueDate"></span></p>
+                <div class="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
+                    <p><strong>Data pubblicazione</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalPubDate"></span></p>
+                    <p x-show="modalIsTask" x-cloak><strong>Data scadenza</strong>: <span class="font-medium text-gray-800 dark:text-gray-200" x-text="modalDueDate"></span></p>
                 </div>
-                <p class="text-sm text-neutral-300 dark:text-neutral-500 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
-                <div class="mb-4 p-3 rounded-xl" :class="modalBannerClass" x-text="modalBannerText"></div>
+                <p class="text-sm text-gray-700 dark:text-gray-200 mb-4"><strong>Docente:</strong> <span x-text="modalAuthor"></span></p>
+                <div class="mb-4 p-2 rounded border-l-2 w-fit inline-block" :class="modalBannerClass" x-text="modalBannerText"></div>
                 <!-- Punto 3: Note (riquadro con testo) -->
                 <div class="mb-4">
-                    <p class="text-xs font-bold text-neutral-500 dark:text-neutral-400 mb-1"><strong>Note:</strong></p>
-                    <div class="p-3 note-box rounded-lg border border-neutral-500/20 text-neutral-300 dark:text-neutral-400 whitespace-pre-line" x-text="modalDescription"></div>
+                    <p class="text-xs font-bold text-gray-600 dark:text-white mb-1"><strong>Note:</strong></p>
+                    <div class="p-3 note-box rounded-lg border border-neutral-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line" x-text="modalDescription"></div>
                 </div>
             </div>
         </div>

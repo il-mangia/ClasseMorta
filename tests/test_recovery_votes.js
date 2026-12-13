@@ -45,6 +45,13 @@ r = recoveryFor([2, 2]);
 assert.strictEqual(r.votesNeeded, 2);
 assert.strictEqual(r.recoveryHint, 'Per recuperare ti servono almeno 2 voti: 10 e 10.00');
 
+// Voti in codice lettera conteggiati come gradeNumber (i=4.5): media 4.75,
+// con un solo voto si torna a 6 prendendo 8.50. Prima della correzione
+// il codice lettera era escluso e il suggerimento era 7.00 (media del solo 5).
+r = recoveryFor(['i', 5]);
+assert.strictEqual(r.votesNeeded, 1);
+assert.strictEqual(r.recoveryHint, 'Per recuperare ti serve almeno un 8.50');
+
 // Media già sufficiente: nessuna materia da recuperare.
 const page = votiPage();
 page.grades = [{ id: '1', subject: 'Ok', value: '6', period: 'Primo periodo', date: '2026-01-01' }];

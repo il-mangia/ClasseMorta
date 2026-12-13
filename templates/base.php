@@ -44,8 +44,10 @@ $cm_theme = $cm_theme ?? 'auto';
            allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
         .cm-header-wrap { width: 100%; max-width: 72rem; padding-top: 1rem; }
         .cm-header-card { padding-inline: 1.25rem; }
-        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl). */
-        .cm-nav { gap: 0.75rem; margin-inline: 0.5rem; }
+        /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl).
+           La nav occupa lo spazio centrale e centra le voci al suo interno
+           (min-width:0 evita lo sforamento flex, es. Firefox Windows). */
+        .cm-nav { gap: 0.75rem; margin-inline: 0.5rem; flex: 1 1 auto; justify-content: center; min-width: 0; }
         .cm-nav i { margin-right: 0; }
         @media (min-width: 640px) {
             .cm-nav { gap: 1rem; margin-inline: 1rem; }
@@ -96,7 +98,6 @@ $cm_theme = $cm_theme ?? 'auto';
                     <a href="<?= e(url('/voti')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Valutazioni"><i class="fas fa-star"></i><span class="cm-nav-label">Valutazioni</span></a>
                     <a href="<?= e(url('/lezioni')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Lezioni"><i class="fas fa-book"></i><span class="cm-nav-label">Lezioni</span></a>
                     <a href="<?= e(url('/materiali')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Materiali"><i class="fas fa-file"></i><span class="cm-nav-label">Materiali</span></a>
-                    <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Sicurezza"><i class="fas fa-shield-halved"></i><span class="cm-nav-label">Sicurezza</span></a>
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="cm-nav-label">Bacheca</span></a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">
@@ -212,8 +213,8 @@ $cm_theme = $cm_theme ?? 'auto';
 
             const snowContainer = document.createElement('div');
             snowContainer.className = 'cm-snow absolute inset-0 pointer-events-none z-50';
-            navbar.style.position = 'relative';
-            navbar.style.zIndex = '50';
+            // Niente style.position/zIndex inline: sostituirebbe lo sticky della
+            // navbar (classe .sticky) e la romperebbe durante il periodo neve.
             navbar.appendChild(snowContainer);
 
             // Snowflakes count based on screen width
