@@ -107,7 +107,7 @@ $cm_theme = $cm_theme ?? 'auto';
                     <a href="<?= e(url('/bacheca')) ?>" class="text-slate-900 dark:text-white hover:underline flex items-center" aria-label="Bacheca"><i class="fas fa-comments"></i><span class="cm-nav-label">Bacheca</span></a>
                 </nav>
                 <div class="cm-header-actions flex items-center gap-4">
-                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>" data-account="<?= e($account) ?>">
+                    <div class="relative" x-data="userMenu()" data-username="<?= e($username) ?>">
                         <button @click="open = !open" class="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
@@ -120,7 +120,7 @@ $cm_theme = $cm_theme ?? 'auto';
                         <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
-                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="account"></p>
+                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="username"></p>
                             </div>
                             <div x-show="profile" class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Classe</p>
