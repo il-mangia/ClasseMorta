@@ -59,6 +59,16 @@ global.fetch = (...args) => fetchImpl(...args);
         [['Primo periodo', '8.00', 2], ['Secondo periodo', '5.00', 1]],
         'medie per periodo di MATEMATICA (lettere b/ds conteggiate)',
     );
+    // Coerenza medie: stesso criterio della dashboard e della scheda Medie
+    // (gradeNumber include i codici lettera) anche per stats e medie di periodo.
+    // Prima della correzione stats.average era 5.00 (solo il voto numerico).
+    assert.strictEqual(page.stats.average, '7.00', `media elenco voti con codici lettera attesa 7.00, ottenuta ${page.stats.average}`);
+    assert.strictEqual(page.periodStats.overallAverage, '7.00', 'media periodo complessiva con codici lettera');
+    assert.deepStrictEqual(
+        page.periodStats.periodAverages.map(p => [p.period, p.average, p.count]),
+        [['Primo periodo', '8.00', 2], ['Secondo periodo', '5.00', 1]],
+        'medie di periodo con codici lettera b/ds conteggiati',
+    );
     assert(!page.subjectPeriodStats.some(s => s.subject === 'ITALIANO'), 'ITALIANO senza voti numerici assente');
     assert(!page.subjectPeriodStats.some(s => s.subject === 'STORIA'), 'STORIA senza voti numerici assente');
     assert.strictEqual(page.subjectGeneralAverage(), '7.00', 'banner con una sola materia valida: la sua media');

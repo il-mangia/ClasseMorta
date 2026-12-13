@@ -798,8 +798,10 @@ function votiPage() {
                 return;
             }
 
+            // Stesso criterio di dashboard e Medie per Materia: gradeNumber
+            // include i codici lettera a voto (b=7.5, ds=8.5, ...), parseFloat no.
             const numericGrades = this.grades
-                .map(g => parseFloat(g.value))
+                .map(g => gradeNumber(g.value))
                 .filter(v => !isNaN(v));
 
             if (numericGrades.length === 0) {
@@ -830,7 +832,7 @@ function votiPage() {
             if (this.grades.length === 0) return;
 
             const numericGrades = this.grades
-                .map(g => parseFloat(g.value))
+                .map(g => gradeNumber(g.value))
                 .filter(v => !isNaN(v));
 
             if (numericGrades.length === 0) return;
@@ -856,7 +858,7 @@ function votiPage() {
                 if (gradesInPeriod.length === 0) return;
 
                 const numericGradesInPeriod = gradesInPeriod
-                    .map(g => parseFloat(g.value))
+                    .map(g => gradeNumber(g.value))
                     .filter(v => !isNaN(v));
 
                 if (numericGradesInPeriod.length === 0) return;
@@ -904,7 +906,7 @@ function votiPage() {
             Object.keys(subjectGroups).forEach(subject => {
                 const grades = subjectGroups[subject];
                 const numericGrades = grades
-                    .map(g => parseFloat(g.value))
+                    .map(g => gradeNumber(g.value))
                     .filter(v => !isNaN(v));
 
                 if (numericGrades.length === 0) return;
