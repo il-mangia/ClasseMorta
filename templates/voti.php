@@ -1026,11 +1026,11 @@ function votiPage() {
             if (this.activeView === view) {
                 return view === 'scrutini'
                     ? `${base} bg-primary-600 text-white cursor-pointer`
-                    : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+                    : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
             }
             return view === 'scrutini'
-                ? `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`
-                : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+                ? `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`
+                : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
         },
 
         // Click su una materia nella scheda Medie: vai all'elenco filtrato per quella materia.
