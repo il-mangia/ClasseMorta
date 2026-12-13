@@ -67,6 +67,13 @@ $cm_theme = $cm_theme ?? 'auto';
         /* Logo: un filo più grande e con la scritta allineata al testo della nav
            (l'arco sopra "MORTA" occupa la metà alta dell'immagine). */
         .cm-logo { height: 2.25rem; width: auto; transform: translateY(-6px); }
+        /* Sotto 640px: logo/nav compatti, altrimenti la riga sfora a 375px
+           (logo+7 icone+utente = 452px misurati in produzione). */
+        @media (max-width: 639px) {
+            .cm-logo { height: 1.5rem; }
+            .cm-nav { gap: 0.5rem; margin-inline: 0.25rem; }
+            .cm-header-card { padding-inline: 0.75rem; }
+        }
     </style>
     <?= $head ?>
 </head>

@@ -807,8 +807,9 @@ final class Routes
 
             // Al primo login l'utente si ottiene la sua tabella to-do SQL.
             if (db_sql_enabled()) {
-                $data = $client->sessionData();
-                $key = (string) ($data['ident'] ?? '') !== '' ? (string) $data['ident'] : (string) ($data['uid'] ?? '');
+                // Nome dedicato: $data e' il body della richiesta, $data['remember'] serve sotto.
+                $sessionData = $client->sessionData();
+                $key = (string) ($sessionData['ident'] ?? '') !== '' ? (string) $sessionData['ident'] : (string) ($sessionData['uid'] ?? '');
                 if ($key !== '') {
                     try {
                         sql_todo_ensure_table($key);
