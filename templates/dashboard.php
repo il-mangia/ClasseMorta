@@ -4,10 +4,13 @@ $showHeader = true;
 ob_start();
 ?>
 
-<div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative overflow-hidden" x-data="dashboard()">
-    <!-- Decorazioni di sfondo: restano dietro ai contenuti -->
+<div class="min-h-screen w-full bg-blush-50 dark:bg-blush-950 relative" x-data="dashboard()">
+    <!-- Decorazioni di sfondo: restano dietro ai contenuti. Niente overflow-hidden
+         sul wrapper: il bagliore deve salire dietro la navbar (top -4.5rem =
+         altezza header in base.php: 1rem padding wrap + card h-14) invece di
+         essere tagliato a y=72px. -->
     <div class="cm-bg-glow" aria-hidden="true"></div>
-    <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-[0.06] dark:opacity-10 pointer-events-none z-0"></div>
+    <div class="absolute inset-0 bg-[url(\"data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M24 0v24H0V0zM12 0v24M0 12h24' stroke='%23dc2626' stroke-width='1' fill='none'/%3E%3C/svg%3E\")] bg-[length:24px_24px] opacity-[0.06] dark:opacity-10 pointer-events-none z-0" style="top: -4.5rem"></div>
 
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <style>
@@ -26,9 +29,11 @@ ob_start();
             .dark .grade-badge-blue { background-image: linear-gradient(to right, #2563eb, #1e40af); }
             /* Bagliori d'angolo: radial-gradient con caduta morbida dell'alpha
                (stop intermedi, coda a pendenza ~zero): la vecchia fine netta
-               al 70% lasciava un contorno ellittico a tangente
-               verticale in alto che si leggeva come un taglio netto. */
-            .cm-bg-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.30), rgba(220,38,38,.19) 35%, rgba(220,38,38,.09) 62%, rgba(220,38,38,.03) 82%, transparent 100%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.20), rgba(220,38,38,.13) 35%, rgba(220,38,38,.06) 62%, rgba(220,38,38,.02) 82%, transparent 100%); }
+               al 70% lasciava un contorno ellittico a tangente verticale.
+               Il box parte a top -4.5rem (altezza header): il centro 0% 0% è
+               l'angolo reale della pagina (0,0), dietro la navbar trasparente
+               a riposo, così il bagliore è continuo anche nella fascia y=0..72. */
+            .cm-bg-glow { position: absolute; top: -4.5rem; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.30), rgba(220,38,38,.19) 35%, rgba(220,38,38,.09) 62%, rgba(220,38,38,.03) 82%, transparent 100%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.20), rgba(220,38,38,.13) 35%, rgba(220,38,38,.06) 62%, rgba(220,38,38,.02) 82%, transparent 100%); }
             .dark .cm-bg-glow { background: radial-gradient(38rem 26rem at 0% 0%, rgba(220,38,38,.38), rgba(220,38,38,.24) 35%, rgba(220,38,38,.11) 62%, rgba(220,38,38,.035) 82%, transparent 100%), radial-gradient(38rem 26rem at 100% 100%, rgba(220,38,38,.28), rgba(220,38,38,.18) 35%, rgba(220,38,38,.08) 62%, rgba(220,38,38,.025) 82%, transparent 100%); }
         </style>
         <!-- Welcome Banner -->
