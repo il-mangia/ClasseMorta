@@ -21,9 +21,9 @@ ob_start();
 }
 .event-pill:hover { box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .event-pill-homework { background: #fffbeb; color: #b45309; border-color: #fde68a; }
-.event-pill-event { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.event-pill-event { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 .dark .event-pill-homework { background: rgba(69,26,3,.35); color: #fcd34d; border-color: #92400e; }
-.dark .event-pill-event { background: rgba(23,37,84,.35); color: #93c5fd; border-color: #1e3a8a; }
+.dark .event-pill-event { background: rgba(69,10,10,.35); color: #fca5a5; border-color: #991b1b; }
 /* Vista mese: chip compatte, titolo troncato a 2 righe con ellipsis.
    Giorno/Settimana restano senza clamp: testo completo leggibile. */
 .cm-month .event-pill { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
