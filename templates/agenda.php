@@ -32,11 +32,11 @@ ob_start();
 
 <div class="min-h-screen bg-blush-50 dark:bg-blush-950" x-data="agendaPage()" x-init="init()">
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- Month navigation (con "Torna indietro" sulla stessa riga) -->
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <!-- Riquadro -->
-            <div class="p-4 flex items-center gap-3">
-                <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+    <!-- Header Agenda: nav mese, selezione vista, azioni - tutto su una riga responsive -->
+        <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-4 mb-6">
+            <!-- Colonna sinistra: navigazione mese -->
+            <div class="flex items-center gap-3 w-full lg:w-auto">
+                <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 hidden lg:inline-flex">
                     <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
                 </a>
                 <button @click="prevView()" :disabled="loading"
@@ -49,20 +49,36 @@ ob_start();
                     <i class="fas fa-chevron-right"></i>
                 </button>
                 <button @click="goToday()" :disabled="loading || isTodayView"
-                        class="ml-2 px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm disabled:opacity-50 disabled:cursor-not-allowed hidden lg:inline-flex">
                     <i class="fas fa-redo-alt mr-1"></i> Oggi
                 </button>
             </div>
 
+            <!-- Colonna centrale: selezione vista (Giorno/Settimana/Mese) -->
+            <div class="w-full lg:w-auto flex justify-center order-3 lg:order-2 lg:mx-4">
+                <div class="inline-flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1" role="group" aria-label="Vista calendario">
+                    <button type="button" @click="setView('day')" :aria-pressed="viewMode === 'day'" :class="viewMode === 'day' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Giorno</button>
+                    <button type="button" @click="setView('week')" :aria-pressed="viewMode === 'week'" :class="viewMode === 'week' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Settimana</button>
+                    <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
+                </div>
+            </div>
+
             <!-- Colonna destra: pulsante assenze + legenda -->
-            <div class="flex flex-col items-end gap-3">
+            <div class="flex flex-col items-end gap-3 w-full lg:w-auto order-2 lg:order-3 lg:mx-0">
                 <a href="<?= e(lezioni_url('assenze')) ?>"
-                   class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800">
+                   class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800 hidden lg:inline-flex">
                     <i class="fas fa-clipboard-check" aria-hidden="true"></i> Controlla le assenze
                 </a>
-                <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Legenda:</p>
-                    <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400">
+                <div x-show="attendanceAvailable" x-cloak class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm w-full lg:w-auto">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Legenda:</p>
+                        <?php if ($absence_consent_active || $absence_consent_enabled): ?>
+                        <button @click="showAbsence = !showAbsence" class="text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
+                            <i class="fas fa-info-circle"></i>
+                        </button>
+                        <?php endif ?>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-neutral-400 flex-wrap justify-center lg:justify-end">
                         <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-green-600 text-white inline-flex items-center justify-center font-bold text-[10px]">P</span> Presenza</span>
                         <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-yellow-400 text-neutral-900 inline-flex items-center justify-center font-bold text-[10px]">R</span> Ritardo</span>
                         <span class="flex items-center gap-1"><span class="w-4 h-4 rounded bg-blue-600 text-white inline-flex items-center justify-center font-bold text-[10px]">U</span> Uscita</span>
@@ -72,17 +88,8 @@ ob_start();
             </div>
         </div>
 
-        <!-- Slider vista Giorno/Settimana/Mese -->
-        <div class="mb-4 flex" role="group" aria-label="Vista calendario">
-            <div class="inline-flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 w-full">
-                <button type="button" @click="setView('day')" :aria-pressed="viewMode === 'day'" :class="viewMode === 'day' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Giorno</button>
-                <button type="button" @click="setView('week')" :aria-pressed="viewMode === 'week'" :class="viewMode === 'week' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Settimana</button>
-                <button type="button" @click="setView('month')" :aria-pressed="viewMode === 'month'" :class="viewMode === 'month' ? 'cm-view-active' : ''" class="flex-1 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">Mese</button>
-            </div>
-        </div>
-
         <?php if ($absence_consent_active || $absence_consent_enabled): ?>
-        <aside class="mx-4 mt-4 mb-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
+        <aside x-show="showAbsence" x-cloak class="mx-4 mt-4 mb-4 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm dark:border-neutral-700 dark:bg-neutral-900 sm:mx-6" aria-labelledby="absence-consent-title">
             <h2 id="absence-consent-title" class="font-semibold">Dettagli e motivazioni delle assenze</h2>
             <?php if ($absence_consent_active): ?>
             <p class="text-slate-700 dark:text-slate-300">Hai autorizzato la consultazione per questo profilo. La scelta vale anche ai prossimi accessi.</p>
@@ -321,7 +328,8 @@ function agendaPage() {
         loading: false,
         error: null,
         pendingTaskId: '',
-        viewMode: 'month',   // 'month' | 'week' | 'day' (slider sotto i pulsanti)
+        viewMode: 'month',   // 'month' | 'week' | 'day' (button row under header)
+        showAbsence: true,    // toggleable absence banner
         anchorDate: '',       // 'YYYY-MM-DD': oggi, o la scadenza arrivata dalla Dashboard
         extraDays: [],        // giorni di mesi adiacenti caricati per la vista settimana
         extraMonths: [],      // 'YYYY-MM' gia presenti in extraDays
