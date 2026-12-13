@@ -105,9 +105,10 @@ function require_auth(bool $api = false): void
 
 function set_session_cookie(string $token, int $lifetime, bool $remember): void
 {
+    $base = rtrim(cm_base_path(), '/');
     $params = [
         'expires' => $remember ? time() + $lifetime : 0,
-        'path' => '/',
+        'path' => $base === '' ? '/' : $base,
         'httponly' => true,
         'secure' => (bool) cm_config('session_secure', false),
         'samesite' => 'Lax',
@@ -118,9 +119,10 @@ function set_session_cookie(string $token, int $lifetime, bool $remember): void
 
 function clear_session_cookie(): void
 {
+    $base = rtrim(cm_base_path(), '/');
     $params = [
         'expires' => time() - 3600,
-        'path' => '/',
+        'path' => $base === '' ? '/' : $base,
         'httponly' => true,
         'secure' => (bool) cm_config('session_secure', false),
         'samesite' => 'Lax',
