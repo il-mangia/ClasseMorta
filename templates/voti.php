@@ -585,6 +585,8 @@ function votiPage() {
             const params = new URLSearchParams(window.location.search);
             this.pendingGradeId = params.get('grade') || '';
             if (params.get('subject')) this.filters.subject = params.get('subject');
+            // Supporto ?view=scrutini per integrare la pagina scrutini nella sezione voti
+            if (params.get('view') === 'scrutini') this.activeView = 'scrutini';
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
