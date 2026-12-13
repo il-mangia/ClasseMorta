@@ -420,6 +420,14 @@ ob_start();
                     </template>
                 </div>
 
+                <!-- Messaggio quando non ci sono scrutini ma l'API ha risposto -->
+                <div x-show="!loadingScrutini && scrutini.length === 0" class="text-center py-8 text-slate-500 dark:text-slate-400">
+                    <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p>Nessuna pagella disponibile per questo anno scolastico</p>
+                </div>
+
                 <!-- Reindirizzamento a recuperi -->
                 <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
                     <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
