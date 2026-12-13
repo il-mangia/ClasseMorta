@@ -509,8 +509,8 @@ function dashboard() {
                 ]);
 
                 this.stats.grades_count = Array.isArray(grades) ? grades.length : 0;
-                // Per i compiti in scadenza: mostra quelli del prossimo giorno scolastico
-                // (dopo le 14:00 o nel weekend -> giorno lavorativo successivo)
+                // Per i compiti in scadenza: giorno scolastico di riferimento
+                // (soglia mezzanotte Europe/Rome, weekend saltato; issue #40)
                 const nextSchoolDay = this.nextSchoolDayString();
                 this.stats.pending_homework = Array.isArray(homework)
                     ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay).length
@@ -593,18 +593,19 @@ function dashboard() {
             return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
         },
 
-        // Determina la data del prossimo giorno scolastico (lun-ven).
-        // Se siamo dopo le 14:00 (orario indicativo fine scuola), mostra i compiti del giorno successivo.
-        // Sabato e domenica -> lunedi successivo.
+        // Giorno scolastico di riferimento per i compiti in scadenza.
+        // Decisione proprietario (issue #40): soglia mezzanotte Europe/Rome,
+        // niente anticipi pomeridiani; sabato/domenica -> lunedi successivo.
         nextSchoolDayString() {
-            const now = new Date();
-            const hour = now.getHours();
-            // Se siamo dopo le 14:00, "oggi" per i compiti è il giorno successivo
-            let baseDate = new Date(now);
-            if (hour >= 14) {
-                baseDate.setDate(baseDate.getDate() + 1);
+            let baseDate;
+            try {
+                const romeToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+                const [y, m, d] = romeToday.split('-').map(Number);
+                baseDate = new Date(y, m - 1, d);
+            } catch (e) {
+                const now = new Date();
+                baseDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             }
-            // Se baseDate è sabato (6) o domenica (0), avanza al lunedì
             const dayOfWeek = baseDate.getDay(); // 0 = Dom, 6 = Sab
             if (dayOfWeek === 0) { // Domenica -> Lunedi (+1)
                 baseDate.setDate(baseDate.getDate() + 1);
@@ -613,6 +614,14 @@ function dashboard() {
             }
             const pad = n => String(n).padStart(2, '0');
             return baseDate.getFullYear() + '-' + pad(baseDate.getMonth() + 1) + '-' + pad(baseDate.getDate());
+        },
+
+        // Etichetta esplicita del giorno mostrato nella sezione compiti.
+        nextSchoolDayLabel() {
+            const d = new Date(this.nextSchoolDayString() + 'T00:00:00');
+            if (isNaN(d)) return '';
+            const label = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+            return label.charAt(0).toUpperCase() + label.slice(1);
         },
 
         shortText(value, max) {

@@ -67,5 +67,29 @@ function isoDay(offset) {
     assert.strictEqual(page.prefs.clock, 'digital', 'preferenza orologio digitale caricata');
     assert.strictEqual(page.prefs.media, 'subjects', 'preferenza media materie caricata');
 
+    // Issue #40: soglia mezzanotte Europe/Rome (niente regola 14:00), weekend saltato.
+    assert(!tpl.includes('hour >= 14'), 'nessuna soglia 14:00 nel template');
+    const RealDate = Date;
+    const mockNow = (iso) => {
+        const fixed = new RealDate(iso).getTime();
+        global.Date = class extends RealDate {
+            constructor(...args) { super(...(args.length ? args : [fixed])); }
+            static now() { return fixed; }
+        };
+    };
+    try {
+        mockNow('2026-12-14T15:00:00+01:00'); // lunedi pomeriggio a Roma
+        assert.strictEqual(page.nextSchoolDayString(), '2026-12-14', 'pomeriggio: resta il giorno corrente (niente anticipo al giorno dopo)');
+        assert(page.nextSchoolDayLabel().startsWith('Lunedì') && page.nextSchoolDayLabel().includes('14'), `label esplicita: ${page.nextSchoolDayLabel()}`);
+        mockNow('2026-12-13T23:30:00Z'); // 00:30 Europe/Rome del lunedi
+        assert.strictEqual(page.nextSchoolDayString(), '2026-12-14', 'passata mezzanotte Rome: riferimento al nuovo giorno');
+        mockNow('2026-12-12T10:00:00+01:00'); // sabato
+        assert.strictEqual(page.nextSchoolDayString(), '2026-12-14', 'sabato -> lunedi successivo');
+        mockNow('2026-12-13T10:00:00+01:00'); // domenica
+        assert.strictEqual(page.nextSchoolDayString(), '2026-12-14', 'domenica -> lunedi successivo');
+    } finally {
+        global.Date = RealDate;
+    }
+
     console.log('test_dashboard_agenda_count.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });
