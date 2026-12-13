@@ -39,11 +39,16 @@ $cm_theme = $cm_theme ?? 'auto';
            Nessuna transition su top: la sticky lo muove nativamente, senza scatti. */
         .cm-header { top: 0; background-color: #fdf2f2; }
         .dark .cm-header { background-color: #260a0c; }
-        /* Stesso asse delle pagine (issue #37): contenitore largo come i contenuti
-           (max-w-6xl = 72rem, stessi padding) e mai "fit-content"/piena larghezza
-           allo scroll, così navbar e pulsanti restano sugli stessi bordi. */
+        /* Stesso asse delle pagine (issue #37): a riposo contenitore largo come i
+           contenuti (max-w-6xl = 72rem, stessi padding). Allo scroll (.is-scrolled)
+           si allarga solo la superficie della card, a tutto schermo meno il margine
+           del wrap (px-4/6/8); la riga logo/nav/utente resta centrata sulla larghezza
+           che aveva a riposo (72rem meno padding wrap lg e padding card), così
+           logo, voci e utente non si spostano: allargamento simmetrico, asse fermo. */
         .cm-header-wrap { width: 100%; max-width: 72rem; padding-top: 1rem; }
         .cm-header-card { padding-inline: 1.25rem; }
+        .cm-header.is-scrolled .cm-header-wrap { max-width: none; }
+        .cm-header.is-scrolled .cm-header-row { max-width: calc(72rem - 4rem - 2.5rem - 2px); margin-inline: auto; }
         /* Respiro tra le voci: cresce con lo spazio disponibile (lg, xl).
            La nav occupa lo spazio centrale e centra le voci al suo interno
            (min-width:0 evita lo sforamento flex, es. Firefox Windows). */
@@ -85,7 +90,8 @@ $cm_theme = $cm_theme ?? 'auto';
     <!-- Global Navbar -->
     <header class="cm-header sticky z-40">
         <div class="cm-header-wrap mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="cm-header-card flex items-center justify-between h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
+            <div class="cm-header-card h-14 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg shadow-black/5">
+              <div class="cm-header-row flex items-center justify-between h-full w-full">
                 <div class="flex items-center shrink-0">
                     <a href="<?= e(url('/dashboard')) ?>" class="inline-flex items-center">
                         <img src="<?= e(asset('logo.png')) ?>" alt="ClasseMorta" class="cm-logo dark:hidden" />
@@ -133,6 +139,7 @@ $cm_theme = $cm_theme ?? 'auto';
                         </div>
                     </div>
                 </div>
+              </div>
             </div>
         </div>
     </header>
