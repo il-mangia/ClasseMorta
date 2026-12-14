@@ -110,19 +110,10 @@ ob_start();
         const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday); // 0 = Lunedì, come le colonne
         const now = Number(p.hour) * 60 + Number(p.minute);
         let hasCurrentLesson = false;
-        let currentLessonRow = null;
         document.querySelectorAll('td[data-start]').forEach(td => {
             const on = Number(td.dataset.day) === day && now >= Number(td.dataset.start) && now < Number(td.dataset.end);
             td.classList.toggle('cm-now', on);
             on ? td.setAttribute('aria-current', 'time') : td.removeAttribute('aria-current');
-            if (on) {
-                hasCurrentLesson = true;
-                currentLessonRow = td.closest('tr');
-            }
-        });
-        // Evidenzia tutta la riga della lezione in corso
-        document.querySelectorAll('tbody tr').forEach(tr => {
-            tr.classList.toggle('cm-now-row', tr === currentLessonRow);
         });
         // Segna anche la colonna dell'oggi nell'intestazione (solo nei giorni feriali 0-4).
         document.querySelectorAll('th[data-daycol]').forEach(th => {
