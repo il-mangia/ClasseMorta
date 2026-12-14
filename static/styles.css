@@ -97,22 +97,13 @@
     50%      { box-shadow: 0 0 6px 1px rgba(16, 185, 129, 0.55); opacity: 0.85; }
 }
 
-/* Orario: riga intera evidenziata quando c'è una lezione in corso */
+/* Orario: riga intera evidenziata quando c'è una lezione in corso
+   Usa lo stesso colore della cella cm-now per coerenza visiva */
 .cm-now-row {
-    /* Overlay verde chiaro per evidenziare la riga corrente */
-    position: relative;
+    /* Facciamo sembrare le celle con uno sfondo verde chiaro */
 }
-.cm-now-row::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(16, 185, 129, 0.08);
-    pointer-events: none;
-    z-index: 1;
-}
-.cm-now-row > td:first-child {
-    position: relative;
-    z-index: 2;
+.cm-now-row td {
+    background: rgba(16, 185, 129, 0.08) !important;
 }
 .cm-now-row .fa-clock {
     color: #059669;
@@ -171,14 +162,10 @@
     background: #34d399;
 }
 
-/* Orario: riga intera evidenziata in modalità scura */
-.dark .cm-now-row::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(52, 211, 153, 0.12);
-    pointer-events: none;
-    z-index: 1;
+/* Orario: riga intera evidenziata in modalità scura
+   Usa lo stesso colore della cella cm-now per coerenza visiva */
+.dark .cm-now-row td {
+    background: rgba(52, 211, 153, 0.16) !important;
 }
 
 @keyframes cm-now-pulse-dark {
