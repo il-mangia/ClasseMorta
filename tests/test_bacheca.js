@@ -14,6 +14,10 @@ eval(match[1]);
 assert(tpl.includes("notice.read ? 'bg-green-500' : 'bg-red-500'"), 'pallino verde/rosso nel template');
 assert(tpl.includes(':aria-pressed="view === \'grid\'"'), 'aria-pressed sul bottone griglia');
 assert(tpl.includes(':aria-pressed="view === \'list\'"'), 'aria-pressed sul bottone lista');
+// Le due sezioni cambiano griglia/lista col selettore vista (prima "Tutte" usava space-y-3 statico).
+// Vista Griglia: 1 colonna base + 2 su tablet + 3 su desktop (la base evita la colonna auto che
+// sforava su mobile). Vista Lista: colonna unica.
+assert(tpl.includes("view === 'list' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'"), 'entrambe le sezioni cambiano griglia/lista col selettore vista');
 // Titolo/riga cliccabile con la stessa viewNotice dell'occhio, download separato.
 assert((tpl.match(/@click="viewNotice\(notice\)"/g) || []).length >= 4, 'click titolo e occhio in entrambe le sezioni');
 assert((tpl.match(/@click="downloadNotice\(/g) || []).length >= 2, 'download resta azione separata');

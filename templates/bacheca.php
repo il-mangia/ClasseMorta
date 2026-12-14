@@ -74,8 +74,9 @@ ob_start();
             </div>
         </div>
         <div class="px-6 py-4">
-            <!-- Con molte circolari da leggere si va su più colonne invece di allungare la card -->
-            <div class="grid gap-3" :class="view === 'list' ? 'grid-cols-1' : (filtered(unread_list).length > 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : '')">
+            <!-- Vista Griglia = più colonne (2 su tablet, 3 su desktop); Vista Lista = colonna unica. -->
+            <!-- grid-cols-1 di base evita la colonna auto che sfora su mobile. -->
+            <div class="grid gap-3" :class="view === 'list' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'">
                 <p x-show="!filtered(unread_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
                 <template x-for="notice in visibleItems(filtered(unread_list), shownUnread)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50">
@@ -115,7 +116,7 @@ ob_start();
             </div>
         </div>
         <div class="px-6 py-4">
-            <div class="space-y-3">
+            <div class="grid gap-3" :class="view === 'list' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'">
                 <p x-show="!filtered(total_list).length" class="text-sm text-center py-6 text-slate-500 dark:text-slate-400">Nessuna circolare trovata.</p>
                 <template x-for="notice in visibleItems(filtered(total_list), shownTotal)" :key="notice.id">
                     <div class="flex items-center gap-3 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
