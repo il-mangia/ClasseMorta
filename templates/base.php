@@ -136,7 +136,7 @@ $cm_theme = $cm_theme ?? 'auto';
                             <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
                                 <span class="text-xs font-medium text-primary-700 dark:text-primary-300" x-text="username.charAt(0).toUpperCase()"></span>
                             </div>
-                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300 hidden sm:block" x-text="username"></span>
+                            <span class="text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap hidden sm:block" x-text="username"></span>
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
@@ -144,7 +144,7 @@ $cm_theme = $cm_theme ?? 'auto';
                         <div x-show="open" @click.outside="open = false" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 py-2 z-50">
                             <div class="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Connesso come</p>
-                                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate" x-text="username"></p>
+                                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate" x-text="username"></p>
                             </div>
                             <div x-show="profile" class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
                                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Classe</p>
