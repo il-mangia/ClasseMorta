@@ -44,6 +44,9 @@
                 </div>
             </dl>
             <p>Il cookie di sessione è impostato con <code>HttpOnly</code> e <code>SameSite=Lax</code>. L’attributo <code>Secure</code>, che ne limita l’invio alle connessioni HTTPS, dipende dalla configurazione del server.</p>
+
+            <h3>Crittografia dei dati di sessione</h3>
+            <p>I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) vengono crittografati nel database locale usando l’algoritmo <a href="https://doc.libsodium.org/encryption/secret-key_cryptography/secretbox">XChaCha20-Poly1305</a> di libsodium. Questo protegge i dati anche in caso di accesso non autorizzato al file SQLite. La chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</p>
         </section>
 
         <section>

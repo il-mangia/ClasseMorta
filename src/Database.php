@@ -591,6 +591,72 @@ function sql_delete_timetable(string $userKey): bool
     return $stmt->rowCount() > 0;
 }
 
+/* --- Sessione crittografia --- */
+
+/** Chiave segreta per la crittografia dei cookie di sessione. */
+function session_encryption_key(): string
+{
+    static $key = null;
+    if ($key !== null) {
+        return $key;
+    }
+    $key = (string) cm_config('session_encryption_key');
+    if ($key === '') {
+        // Genera una chiave casuale da tenere in /data/session.key se non configurata
+        $keyPath = (string) cm_config('data_dir', __DIR__ . '/../data') . '/session.key';
+        $dir = dirname($keyPath);
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            $key = random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+            return $key;
+        }
+        if (file_exists($keyPath)) {
+            $key = file_get_contents($keyPath);
+            if (is_string($key) && strlen($key) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+                return $key;
+            }
+        }
+        $key = random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+        if (@file_put_contents($keyPath, $key, LOCK_EX) === false) {
+            // Fallback: chiave in memoria (persa al riavvio)
+        }
+    }
+    return $key;
+}
+
+/** Crittografa un valore usando sodium_crypto_secretbox. */
+function session_encrypt(mixed $value): string
+{
+    if ($value === null || $value === '') {
+        return '';
+    }
+    $plaintext = is_string($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE);
+    $key = session_encryption_key();
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $ciphertext = sodium_crypto_secretbox($plaintext, $nonce, $key);
+    return base64_encode($nonce . $ciphertext);
+}
+
+/** Decrittografa un valore precedentemente crittografato. */
+function session_decrypt(string $encrypted): mixed
+{
+    if ($encrypted === '') {
+        return '';
+    }
+    $raw = base64_decode($encrypted, true);
+    if ($raw === false || strlen($raw) < SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + 1) {
+        return '';
+    }
+    $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $ciphertext = substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $key = session_encryption_key();
+    $plaintext = sodium_crypto_secretbox_open($ciphertext, $nonce, $key);
+    if ($plaintext === false) {
+        return '';
+    }
+    $decoded = json_decode($plaintext, true);
+    return $decoded ?? $plaintext;
+}
+
 /* --- Sessioni lato server --- */
 
 function db_sessions_cleanup(): void
@@ -613,7 +679,17 @@ function db_session_get(?string $token): ?array
     $stmt = $pdo->prepare('SELECT * FROM app_sessions WHERE token = ? AND expires_at > ? LIMIT 1');
     $stmt->execute([$token, time()]);
     $row = $stmt->fetch();
-    return $row ?: null;
+    if ($row === false) {
+        return null;
+    }
+    // Decrittografa cv_cookie se presente
+    if (!empty($row['cv_cookie'])) {
+        $decrypted = session_decrypt((string) $row['cv_cookie']);
+        if ($decrypted !== '' && is_string($decrypted)) {
+            $row['cv_cookie'] = $decrypted;
+        }
+    }
+    return $row;
 }
 
 function db_session_create(string $username, array $clientData, int $lifetime): ?string
@@ -634,7 +710,7 @@ function db_session_create(string $username, array $clientData, int $lifetime): 
         $username,
         $clientData['uid'] ?? null,
         $clientData['ident'] ?? null,
-        $clientData['cookie'] ?? null,
+        session_encrypt($clientData['cookie'] ?? null),
         time() + $lifetime,
         time(),
     ]);
@@ -652,6 +728,9 @@ function db_session_revoke(?string $token): ?array
     $row = $stmt->fetch();
     $stmt = $pdo->prepare('DELETE FROM app_sessions WHERE token = ?');
     $stmt->execute([$token]);
+    if ($row && isset($row['cv_cookie'])) {
+        $row['cv_cookie'] = session_decrypt($row['cv_cookie']);
+    }
     return $row ?: null;
 }
 

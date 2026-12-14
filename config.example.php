@@ -38,6 +38,11 @@ $config = [
     'session_ttl' => 8 * 3600,
     'remember_ttl' => 7 * 86400,
 
+    // Chiave per la crittografia dei dati di sessione (cv_cookie in app_sessions).
+    // Se null, viene generata automaticamente in data/session.key.
+    // Per sicurezza, imposta questa chiave manualmente in una installazione produttiva.
+    'session_encryption_key' => null,
+
     'public_origin' => null,
     // Prefisso URL dell'installazione ('' = rilevato da solo, '/nome-cartella' = fisso).
     'base_path' => null,

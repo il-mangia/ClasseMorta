@@ -83,7 +83,7 @@
         <section>
             <h2>Quanto conserviamo i dati</h2>
             <ul>
-                <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con «Ricordami». Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia.</li>
+                <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con «Ricordami». Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia. I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) sono crittografati nel database locale usando l'algoritmo XChaCha20-Poly1305 di libsodium; la chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</li>
                 <li><strong>Nome nel menu.</strong> Riusiamo nome e cognome per 24 ore. Dopo la scadenza, la voce è eliminata alla prima verifica o creazione di una sessione.</li>
                 <li><strong>Tentativi di accesso.</strong> La finestra predefinita è di 5 minuti. I record scaduti vengono rimossi quando il backend elabora altri tentativi.</li>
                 <li><strong>Profili, log e backup.</strong> Secondo la configurazione comunicata dal team, i log delle richieste alle API sono conservati per tre giorni per gestire eventuali abusi. Il termine si riferisce ai log delle API. Il criterio di cancellazione dei profili locali salvati da versioni precedenti resta da definire.</li>

@@ -17,7 +17,7 @@ Tabelle SQLite create automaticamente all'avvio:
 | Tabella | Contenuto |
 |:--|:--|
 | `users` | Utenti locali identificati dal codice fiscale/username ClasseViva |
-| `app_sessions` | Sessioni opache: token, utente, uid/cookie ClasseViva, scadenza |
+| `app_sessions` | Sessioni opache: token, utente, uid/cookie ClasseViva crittografato, scadenza |
 | `login_attempts` | Contatori per il throttling del login |
 | `todo_items`, `user_preferences`, `cache_entries` | Ereditate dallo schema originale; la To-Do ora usa il layer SQL (vedi sotto) |
 
@@ -72,5 +72,6 @@ va rimossa prima del commit.
 ## Sessioni
 
 `app_sessions` conserva il token opaco restituito al browser, lo username, lo uid
-numerico di ClasseViva, il relativo cookie `PHPSESSID` e la scadenza (8 ore, 7 giorni
-con «Ricordami»). Le sessioni scadute vengono eliminate in occasione delle letture.
+numerico di ClasseViva, il relativo cookie `PHPSESSID` crittografato (XChaCha20-Poly1305)
+e la scadenza (8 ore, 7 giorni con «Ricordami»). Le sessioni scadute vengono eliminate
+in occasione delle letture. Il cookie di cifratura è in `data/session.key`.
