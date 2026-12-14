@@ -58,17 +58,8 @@ ob_start();
                     <?php foreach ($timetableDays as $lessonRow): ?>
                     <?php
                     $isLastRow = ((int) $lessonRow['day'] === $lastDay);
-                    $dayNum = (int) $lessonRow['day'];
-                    // Indicazioni visive per pause/ricreazione ITTS
-                    // Ora 1: ricreazione mattina, Ora 4: ricreazione pomeriggio
-                    // Ora 6: ricreazione (fine giornata), Ora 7: pranzo
-                    $isBreakRow = ($dayNum === 1 || $dayNum === 4 || $dayNum === 6);
-                    $isLunchRow = ($dayNum === 7);
-                    $rowClasses = [];
-                    if ($isBreakRow) { $rowClasses[] = 'bg-amber-50'; $rowClasses[] = 'dark:bg-amber-900/20'; }
-                    if ($isLunchRow) { $rowClasses[] = 'bg-green-50'; $rowClasses[] = 'dark:bg-green-900/20'; }
                     ?>
-                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?> <?= implode(' ', $rowClasses) ?>">
+                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
                         <td class="px-4 py-3 border-r border-neutral-200 dark:border-neutral-800">
                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-semibold">
                                 <?= (int) ($lessonRow['day'] ?? 0) ?>
@@ -110,19 +101,10 @@ ob_start();
         const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday); // 0 = Lunedì, come le colonne
         const now = Number(p.hour) * 60 + Number(p.minute);
         let hasCurrentLesson = false;
-        let currentLessonRow = null;
         document.querySelectorAll('td[data-start]').forEach(td => {
             const on = Number(td.dataset.day) === day && now >= Number(td.dataset.start) && now < Number(td.dataset.end);
             td.classList.toggle('cm-now', on);
             on ? td.setAttribute('aria-current', 'time') : td.removeAttribute('aria-current');
-            if (on) {
-                hasCurrentLesson = true;
-                currentLessonRow = td.closest('tr');
-            }
-        });
-        // Evidenzia tutta la riga della lezione in corso
-        document.querySelectorAll('tbody tr').forEach(tr => {
-            tr.classList.toggle('cm-now-row', tr === currentLessonRow);
         });
         // Segna anche la colonna dell'oggi nell'intestazione (solo nei giorni feriali 0-4).
         document.querySelectorAll('th[data-daycol]').forEach(th => {
