@@ -10,10 +10,11 @@ $raw = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = $raw;
 // In dev in sottocartella la URL contiene il nome della cartella: lo strip.
 $appName = basename(__DIR__);
-if (str_starts_with($raw, '/' . $appName)) {
+if ($raw === '/' . $appName || str_starts_with($raw, '/' . $appName . '/')) {
     $path = substr($raw, strlen($appName) + 1) ?: '/';
 }
-if (preg_match('#^/(src|data|_privato)(/|$)#', $path)) {
+// Qualsiasi segmento e /i: /./data, /static/../data e /DATA (macOS case-insensitive) arrivano comunque a data/.
+if (preg_match('#(^|/)(src|data|_privato)(/|$)#i', $path)) {
     http_response_code(403);
     exit('Accesso negato');
 }
