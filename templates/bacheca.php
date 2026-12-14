@@ -404,7 +404,7 @@ function bacheca() {
                 this.unread_notices = this.unread_list.length;
                 this.total_notices = notices.length;
             } catch (e) {
-                console.error('Errore caricamento bacheca:', e);
+                console.error('Errore caricamento bacheca');
             }
         },
 
@@ -466,7 +466,7 @@ function bacheca() {
             } catch (e) {
                 this.pdfViewer.kind = 'text';
                 this.pdfViewer.has_attachment = false;
-                console.error('Errore caricamento file:', e);
+                console.error('Errore caricamento file');
             } finally {
                 this.pdfViewer.loading = false;
             }
@@ -527,7 +527,7 @@ function bacheca() {
                     this.unread_notices = this.unread_list.length;
                 }
             } catch (error) {
-                console.error('Errore marcatura come letta:', error);
+                console.error('Errore marcatura come letta');
             }
         },
 
@@ -557,7 +557,7 @@ function bacheca() {
                 this.unread_list = this.total_list.filter(n => !n.read);
                 this.unread_notices = this.unread_list.length;
             } catch (error) {
-                console.error('Errore marcatura tutte come lette:', error);
+                console.error('Errore marcatura tutte come lette');
             }
         },
 

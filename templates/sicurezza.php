@@ -107,7 +107,7 @@ function sicurezzaPage() {
                     });
                 }
             } catch (e) {
-                console.error('Errore caricamento corsi sicurezza:', e);
+                console.error('Errore caricamento corsi sicurezza');
             }
         },
 
@@ -127,7 +127,7 @@ function sicurezzaPage() {
                     });
                 }
             } catch (e) {
-                console.error('Errore caricamento storico corsi sicurezza:', e);
+                console.error('Errore caricamento storico corsi sicurezza');
             }
         }
     }

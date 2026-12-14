@@ -559,7 +559,7 @@ function votiPage() {
                 this.buildFilterOptions();
                 this.applyFilters();
             } catch (e) {
-                console.error('Errore caricamento voti:', e);
+                console.error('Errore caricamento voti');
                 this.loadError = e.message || 'Errore di connessione';
                 this.grades = [];
                 this.subjectPeriodStats = [];
@@ -788,16 +788,48 @@ function votiPage() {
                 const sum = numericGrades.reduce((a, b) => a + b, 0);
                 const avg = sum / numericGrades.length;
 
-                if (avg < 6) {
-                    // voto da prendere = (media desiderata × (n voti + 1)) − somma voti
-                    // shortcut: se >10 un singolo voto non basta per arrivare a 6, non è gestito
-                    const gradeToTake = 6 * (numericGrades.length + 1) - sum;
-                    this.recoverySubjects.push({
-                        subject: subject,
-                        average: avg.toFixed(2),
-                        gradeToTake: gradeToTake.toFixed(2)
-                    });
+                if (avg >= 6) return;
+
+                // Calcola quanti voti da 10 servono per portare la media a 6
+                // Formula: n * 10 - sum >= 6 * (n + currentCount) - sum
+                // Risolviamo: n = max(0, ceil((6 * currentCount - sum) / (10 - 6)))
+                const currentCount = numericGrades.length;
+                const deficit = 6 * currentCount - sum;
+                // Ogni voto da 10 contribuisce (10 - avg_corrente) alla media, ma ci serve raggiungere 6
+                // Voti necessari con voto 10: (6 * (n+1) - sum) / n, con n progressivo
+                // In realtà: media_6 con n voti da 10 = (sum + 10*n) / (currentCount + n) >= 6
+                // sum + 10n >= 6*currentCount + 6n -> 4n >= 6*currentCount - sum -> n >= (6*currentCount - sum)/4
+                const minRecoveringGrades = Math.max(0, Math.ceil(deficit / 4));
+
+                // Calcola il voto minimo necessario con i voti esistenti
+                // Per ogni voto che si aggiunge, la media tende verso 10
+                // VotoMinim con n voti = 6*(currentCount+n) - sum
+                // Ma se questo supera 10, non è fattibile con un singolo voto
+                // In quel caso, mostra quanti voti da 10 servono
+
+                let gradeToTake = 6 * (currentCount + 1) - sum;
+                let recoveryExplanation = null;
+                let recoveryCount = 1;
+
+                if (gradeToTake > 10) {
+                    // Calcola quanti voti da 10 servono
+                    const deficitForAvg = 6 * currentCount - sum;
+                    recoveryCount = Math.ceil(deficitForAvg / 4);
+                    gradeToTake = 10;
+                    recoveryExplanation = recoveryCount > 1
+                        ? `Serbero ${recoveryCount} voti da 10 per raggiungere la media 6`
+                        : 'Solo voti da 10 può portare a 6';
+                } else if (gradeToTake < 3) {
+                    gradeToTake = 3;
                 }
+
+                this.recoverySubjects.push({
+                    subject: subject,
+                    average: avg.toFixed(2),
+                    gradeToTake: Math.min(10, Math.max(3, parseFloat(gradeToTake.toFixed(2)))).toFixed(2),
+                    recoveryCount: recoveryCount,
+                    explanation: recoveryExplanation
+                });
             });
 
             this.recoverySubjects.sort((a, b) => parseFloat(a.average) - parseFloat(b.average));

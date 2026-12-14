@@ -57,5 +57,13 @@ assert_same([], get_user_preferences('alessandro'), 'altro utente senza preferen
 set_user_preference('alessandro', 'theme', 'auto');
 assert_same('light', get_user_preferences('giovanni')['theme'] ?? null, 'preferenze separate per utente');
 
+// Test get_user_preferences_readonly - non crea utenti se non esistono.
+assert_same([], get_user_preferences_readonly('marco'), 'readonly: utente non esistente -> []');
+assert_same([], get_user_preferences_readonly('luca'), 'readonly: altro utente non esistente -> []');
+
+// Test che readonly non crea utenti (giovanni esiste ora grazie a set_user_preference).
+$prefsReadOnly = get_user_preferences_readonly('giovanni');
+assert_same('light', $prefsReadOnly['theme'] ?? null, 'readonly: recupera preferenze esistenti');
+
 echo "\nRisultato: {$passed} passati, {$failed} falliti\n";
 exit($failed > 0 ? 1 : 0);

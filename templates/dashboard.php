@@ -543,7 +543,7 @@ function dashboard() {
                     }))
                     .sort((a, b) => a.subject.localeCompare(b.subject));
             } catch (e) {
-                console.error('Errore caricamento stats:', e);
+                console.error('Errore caricamento stats');
             }
         },
 
@@ -573,7 +573,7 @@ function dashboard() {
                     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
                     .slice(0, 20);
             } catch (e) {
-                console.error('Errore caricamento riepiloghi:', e);
+                console.error('Errore caricamento riepiloghi');
             }
         },
 
@@ -717,7 +717,7 @@ function todoApp(disabled = false) {
                 const data = response.ok ? await response.json() : [];
                 this.todos = Array.isArray(data) ? data : [];
             } catch (e) {
-                console.error('Errore caricamento attività:', e);
+                console.error('Errore caricamento attività');
                 this.todos = [];
             } finally {
                 this.loading = false;
@@ -741,7 +741,7 @@ function todoApp(disabled = false) {
                 this.newTodo = { title: '', priority: 0, due_date: '' };
                 this.showAddForm = false;
             } catch (e) {
-                console.error(e);
+                console.error('Errore aggiunta attività');
             }
         },
 
@@ -758,7 +758,7 @@ function todoApp(disabled = false) {
                 const index = this.todos.findIndex(t => t.id === updated.id);
                 if (index !== -1) this.todos.splice(index, 1, updated);
             } catch (e) {
-                console.error(e);
+                console.error('Errore operazione fallita');
                 await this.loadTodos();
             }
         },
@@ -769,7 +769,7 @@ function todoApp(disabled = false) {
                 if (!response.ok) throw new Error('Impossibile eliminare l\'attività');
                 this.todos = this.todos.filter(t => t.id !== id);
             } catch (e) {
-                console.error(e);
+                console.error('Errore operazione fallita');
             }
         },
 

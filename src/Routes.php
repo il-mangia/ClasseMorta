@@ -901,7 +901,7 @@ final class Routes
             json_error('Sessione scaduta', 401);
         }
         try {
-            json_response(get_user_preferences($username));
+            json_response(get_user_preferences_readonly($username));
         } catch (DatabaseUnavailable|PDOException $e) {
             json_error('Database non disponibile', 503);
         }
@@ -921,7 +921,7 @@ final class Routes
         }
         try {
             set_user_preference($username, $key, $value);
-            json_response(get_user_preferences($username));
+            json_response(get_user_preferences_readonly($username));
         } catch (DatabaseUnavailable|PDOException $e) {
             json_error('Database non disponibile', 503);
         }
@@ -1526,7 +1526,7 @@ final class Routes
             $sessionUser = current_username();
             if ($sessionUser) {
                 try {
-                    $theme = get_user_preferences($sessionUser)['theme'] ?? null;
+                    $theme = get_user_preferences_readonly($sessionUser)['theme'] ?? null;
                     if (in_array($theme, self::PREFERENCE_ALLOWED['theme'], true)) {
                         $vars['cm_theme'] = $theme;
                     }

@@ -176,9 +176,12 @@ function find_local_user_id(string $username): ?int
 /** Preferenze utente (tabella user_preferences) come mappa chiave => valore. */
 function get_user_preferences(string $username): array
 {
-    $user = get_or_create_user($username);
+    $uid = find_local_user_id($username);
+    if ($uid === null) {
+        return [];
+    }
     $stmt = db()->prepare('SELECT key, value FROM user_preferences WHERE user_id = ? ORDER BY id');
-    $stmt->execute([(int) $user['id']]);
+    $stmt->execute([$uid]);
     $prefs = [];
     foreach ($stmt->fetchAll() as $row) {
         $prefs[(string) $row['key']] = (string) ($row['value'] ?? '');
@@ -198,6 +201,22 @@ function set_user_preference(string $username, string $key, string $value): void
         $stmt = db()->prepare('INSERT INTO user_preferences (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)');
         $stmt->execute([$uid, $key, $value, $now]);
     }
+}
+
+/** Legge le preferenze utente senza crearla se non esiste. */
+function get_user_preferences_readonly(string $username): array
+{
+    $uid = find_local_user_id($username);
+    if ($uid === null) {
+        return [];
+    }
+    $stmt = db()->prepare('SELECT key, value FROM user_preferences WHERE user_id = ? ORDER BY id');
+    $stmt->execute([$uid]);
+    $prefs = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $prefs[(string) $row['key']] = (string) ($row['value'] ?? '');
+    }
+    return $prefs;
 }
 
 /**

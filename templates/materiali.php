@@ -391,7 +391,7 @@ function materialiPage() {
                 this.teachers = Array.isArray(data) ? data : [];
             } catch (e) {
                 this.error = 'Errore nel caricamento dei materiali';
-                console.error('Errore caricamento materiali:', e);
+                console.error('Errore caricamento materiali');
             } finally {
                 this.loading = false;
             }
@@ -451,7 +451,7 @@ function materialiPage() {
                 }
             } catch (e) {
                 this.preview.error = 'Impossibile caricare l\'anteprima. Prova a scaricare il file.';
-                console.error('Errore anteprima:', e);
+                console.error('Errore anteprima');
             } finally {
                 this.preview.loading = false;
             }
