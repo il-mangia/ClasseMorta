@@ -131,10 +131,18 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     assert.strictEqual(page.pdfViewer.message, '', 'messaggio vuoto quando non c\'è testo');
     assert.strictEqual(page.pdfViewer.has_attachment, false, 'has_attachment è false quando non c\'è allegato');
 
-    // --- Caricamento a incrementi: 30 circolari (18 nuove, 12 lette) ---
-    assert((tpl.match(/Mostra più/g) || []).length >= 2, 'bottoni Mostra più nelle due sezioni');
-    assert(tpl.includes('aria-label="Mostra più circolari non lette"'), 'aria-label sezione nuove');
-    assert(tpl.includes('aria-label="Mostra più circolari"'), 'aria-label sezione tutte');
+    // --- Paginazione (stile lezioni): 30 circolari (18 nuove, 12 lette), perPage 12 ---
+    // I vecchi pulsanti "Mostra più" sono stati sostituiti con la nav di paginazione.
+    assert.strictEqual((tpl.match(/Mostra più/g) || []).length, 0, 'niente bottone "Mostra più"');
+    assert(tpl.includes('@click="prevPage(\'unread\')"'), 'nav: bottone Precedente sezione nuove');
+    assert(tpl.includes('@click="nextPage(\'total\')"'), 'nav: bottone Successiva sezione tutte');
+    assert(tpl.includes('@click="gotoPage(\'total\', p)"'), 'nav: goto numerato sezione tutte');
+    assert(tpl.includes("x-for=\"p in pageRange(unreadPage, pageCount(filtered(unread_list)))\""), 'nav: pageRange sezione nuove');
+    assert(tpl.includes("@click=\"jumpPrev('unread')\""), 'nav: pulsante "«" sezione nuove');
+    assert(tpl.includes("@click=\"jumpNext('total')\""), 'nav: pulsante "»" sezione tutte');
+    assert(tpl.includes("x-show=\"pageWindow('unread').start > 1\""), 'nav: "«" visibile solo se la finestra parte dopo la 1');
+    assert(tpl.includes("x-show=\"pageWindow('total').end < pageWindow('total').total\""), 'nav: "»" visibile solo se la finestra finisce prima dell\'ultima');
+    assert(tpl.includes("x-for=\"notice in currentPageItems(filtered(total_list), totalPage, perPage)\""), 'x-for su currentPageItems sezione tutte');
     noticesData = Array.from({ length: 30 }, (_, i) => ({
         id: 100 + i, title: 'Circolare ' + (i + 1), date: '2026-12-01',
         read: i >= 18, evtCode: 'CF', has_attachment: true, number: 400 + i,
@@ -143,31 +151,47 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     let watchCb = null;
     big.$watch = (expr, cb) => { watchCb = cb; };
     await big.init();
-    assert.strictEqual(big.shownUnread, 12, 'sezione nuove: prima tranche da 12');
-    assert.strictEqual(big.shownTotal, 12, 'sezione tutte: prima tranche da 12');
-    assert.strictEqual(big.visibleItems(big.filtered(big.unread_list), big.shownUnread).length, 12, 'prime 12 nuove visibili');
-    assert.strictEqual(big.visibleItems(big.filtered(big.total_list), big.shownTotal).length, 12, 'prime 12 totali visibili');
-
-    big.showMore('total');
-    assert.strictEqual(big.visibleItems(big.filtered(big.total_list), big.shownTotal).length, 24, 'Mostra più: 24 totali');
-    big.showMore('total');
-    assert.strictEqual(big.visibleItems(big.filtered(big.total_list), big.shownTotal).length, 30, 'Mostra più: tutte le 30');
-    assert(!(big.filtered(big.total_list).length > big.shownTotal), 'bottone assente a fine elenco totale');
-
-    big.showMore('unread');
-    assert.strictEqual(big.visibleItems(big.filtered(big.unread_list), big.shownUnread).length, 18, 'Mostra più nuove: tutte le 18');
-    assert(!(big.filtered(big.unread_list).length > big.shownUnread), 'bottone assente a fine elenco nuove');
-
-    // Cambio vista: la tranche espansa non si resetta.
-    big.setView('list');
-    assert.strictEqual(big.shownTotal >= 30 && big.shownUnread >= 18, true, 'cambio vista non resetta le tranche');
-
-    // Cambio filtro (watch su filters): reset alla prima tranche.
+    assert.strictEqual(big.unreadPage, 1, 'pagina nuove: parte da 1');
+    assert.strictEqual(big.totalPage, 1, 'pagina tutte: parte da 1');
+    // pageCount: 30 totali -> 3 pagine, 18 nuove -> 2 pagine.
+    assert.strictEqual(big.pageCount(big.filtered(big.total_list)), 3, 'pagine totali = 3');
+    assert.strictEqual(big.pageCount(big.filtered(big.unread_list)), 2, 'pagine nuove = 2');
+    // currentPageItems: finestra corretta per ciascuna pagina.
+    assert.deepStrictEqual(big.currentPageItems(big.filtered(big.total_list), 1, big.perPage).map(n => n.id), [100,101,102,103,104,105,106,107,108,109,110,111], 'pagina 1 totali: primi 12');
+    assert.deepStrictEqual(big.currentPageItems(big.filtered(big.total_list), 3, big.perPage).map(n => n.id), [124,125,126,127,128,129], 'pagina 3 totali: ultimi 6');
+    assert.deepStrictEqual(big.currentPageItems(big.filtered(big.unread_list), 2, big.perPage).map(n => n.id), [112,113,114,115,116,117], 'pagina 2 nuove: restanti 6');
+    // Navigazione: nextPage rispetta il limite, prevPage non scende sotto 1.
+    big.nextPage('total'); assert.strictEqual(big.totalPage, 2, 'nextPage: tutte -> 2');
+    big.nextPage('total'); assert.strictEqual(big.totalPage, 3, 'nextPage: tutte -> 3');
+    big.nextPage('total'); assert.strictEqual(big.totalPage, 3, 'nextPage: tutte resta a 3 (limite)');
+    big.prevPage('total'); assert.strictEqual(big.totalPage, 2, 'prevPage: tutte -> 2');
+    // gotoPage: clamp dentro [1, maxPage].
+    big.gotoPage('total', 99); assert.strictEqual(big.totalPage, 3, 'gotoPage > max: clamp a 3');
+    big.gotoPage('total', 0);  assert.strictEqual(big.totalPage, 1, 'gotoPage < 1: clamp a 1');
+    big.nextPage('unread'); assert.strictEqual(big.unreadPage, 2, 'nextPage: nuove -> 2');
+    big.prevPage('unread'); assert.strictEqual(big.unreadPage, 1, 'prevPage: nuove -> 1');
+    // pageRange: finestra di 5 numeri, ancorata agli estremi.
+    assert.deepStrictEqual(big.pageRange(1, 3), [1, 2, 3], 'pageRange(1,3): solo 3 pagine');
+    assert.deepStrictEqual(big.pageRange(3, 3), [1, 2, 3], 'pageRange(3,3): ancorata a fine');
+    assert.deepStrictEqual(big.pageRange(5, 10), [3, 4, 5, 6, 7], 'pageRange(5,10): finestra di 5');
+    // jumpPrev/jumpNext: salti di finestra come in lezioni.php (« = start-5, » = end+1).
+    big.totalPage = 1;  // finestra 1-3 (solo 3 pagine totali)
+    assert.deepStrictEqual(big.pageWindow('total'), { start: 1, end: 3, total: 3, page: 1 }, 'pageWindow: finestra alla pagina 1');
+    big.jumpNext('total'); assert.strictEqual(big.totalPage, 3, 'jumpNext da p.1 (end 3): clamp a 3');
+    big.totalPage = 2;
+    big.jumpPrev('total'); assert.strictEqual(big.totalPage, 1, 'jumpPrev da p.2 (start 1) -> clamp a 1');
+    big.unreadPage = 1;
+    big.jumpPrev('unread'); assert.strictEqual(big.unreadPage, 1, 'jumpPrev con start a 1: resta a 1');
+    big.jumpNext('unread'); assert.strictEqual(big.unreadPage, 2, 'jumpNext nuove: end 2 -> 2 (ultima)');
+    // Cambio vista: le pagine correnti non si resettano.
+    big.totalPage = 3; big.setView('list');
+    assert.strictEqual(big.totalPage, 3, 'cambio vista non resetta la pagina');
+    // Cambio filtro (watch su filters): reset alla prima pagina.
     big.filters.q = 'Circolare 3';
     assert(watchCb, 'watch su filters registrata in init');
     watchCb();
-    assert.strictEqual(big.shownUnread, 12, 'reset tranche nuove al cambio filtro');
-    assert.strictEqual(big.shownTotal, 12, 'reset tranche totale al cambio filtro');
+    assert.strictEqual(big.unreadPage, 1, 'reset pagina nuove al cambio filtro');
+    assert.strictEqual(big.totalPage, 1, 'reset pagina totale al cambio filtro');
 
     console.log('test_bacheca.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });
