@@ -197,12 +197,12 @@ ob_start();
                     </div>
                 </div>
 
-                <!-- Compiti in scadenza: da oggi in poi, a scorrimento -->
+                <!-- Compiti in scadenza: settimana corrente, a scorrimento -->
                 <div id="compiti-in-scadenza" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="nextSchoolDayLabel()"></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="currentWeekLabel()"></p>
                         </div>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
@@ -516,11 +516,12 @@ function dashboard() {
                 ]);
 
                 this.stats.grades_count = Array.isArray(grades) ? grades.length : 0;
-                // Per i compiti in scadenza: giorno scolastico di riferimento
-                // (soglia mezzanotte Europe/Rome, weekend saltato; issue #40)
-                const nextSchoolDay = this.nextSchoolDayString();
+                // Per i compiti in scadenza: conteggio della settimana corrente
+                const weekStart = this.currentWeekStartString();
+                const weekEnd = this.currentWeekEndString();
+                const today = this.todayString();
                 this.stats.pending_homework = Array.isArray(homework)
-                    ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay).length
+                    ? homework.filter(h => !h.completed && h.due_date && this.isDateInWeek(String(h.due_date).slice(0, 10), weekStart, weekEnd) && String(h.due_date).slice(0, 10) >= today).length
                     : 0;
                 this.stats.agenda_count = Array.isArray(agenda)
                     ? agenda.filter(a => String(a.date || a.evtDatetimeBegin || '').slice(0, 10) >= this.todayString()).length
@@ -566,10 +567,12 @@ function dashboard() {
                     fetch(CM_BASE + '/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
                 ]);
                 this.grades = (Array.isArray(grades) ? grades : []).slice(0, 5);
-                // Per i compiti in scadenza: mostra quelli del prossimo giorno scolastico
-                const nextSchoolDay = this.nextSchoolDayString();
+                // Per i compiti in scadenza: mostra quelli della settimana corrente (Lunedì-Domenica)
+                const weekStart = this.currentWeekStartString();
+                const weekEnd = this.currentWeekEndString();
+                const today = this.todayString();
                 this.homework = (Array.isArray(homework) ? homework : [])
-                    .filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay)
+                    .filter(h => !h.completed && h.due_date && this.isDateInWeek(String(h.due_date).slice(0, 10), weekStart, weekEnd) && String(h.due_date).slice(0, 10) >= today)
                     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
                     .slice(0, 20);
             } catch (e) {
@@ -598,6 +601,35 @@ function dashboard() {
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
             return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        },
+
+        // Inizio settimana corrente (Lunedì)
+        currentWeekStartString() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 = Dom, 6 = Sab
+            // Calcola quanti giorni andare indietro per arrivare al Lunedì
+            const daysToPreviousMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() - daysToPreviousMonday);
+            const pad = n => String(n).padStart(2, '0');
+            return monday.getFullYear() + '-' + pad(monday.getMonth() + 1) + '-' + pad(monday.getDate());
+        },
+
+        // Fine settimana corrente (Domenica)
+        currentWeekEndString() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 = Dom, 6 = Sab
+            // Calcola i giorni da aggiungere per arrivare alla Domenica
+            const daysToSunday = dayOfWeek === 0 ? 0 : 6 - dayOfWeek;
+            const sunday = new Date(now);
+            sunday.setDate(now.getDate() + daysToSunday);
+            const pad = n => String(n).padStart(2, '0');
+            return sunday.getFullYear() + '-' + pad(sunday.getMonth() + 1) + '-' + pad(sunday.getDate());
+        },
+
+        // Verifica se una data è all'interno della settimana (Lunedì-Domenica)
+        isDateInWeek(dateStr, weekStart, weekEnd) {
+            return dateStr >= weekStart && dateStr <= weekEnd;
         },
 
         // Giorno scolastico di riferimento per i compiti in scadenza.
@@ -629,6 +661,16 @@ function dashboard() {
             if (isNaN(d)) return '';
             const label = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
             return label.charAt(0).toUpperCase() + label.slice(1);
+        },
+
+        // Etichetta della settimana corrente per i compiti in scadenza
+        currentWeekLabel() {
+            const monday = new Date(this.currentWeekStartString() + 'T00:00:00');
+            const sunday = new Date(this.currentWeekEndString() + 'T00:00:00');
+            if (isNaN(monday.getTime()) || isNaN(sunday.getTime())) return '';
+            const startLabel = monday.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+            const endLabel = sunday.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+            return `${startLabel} - ${endLabel}`;
         },
 
         shortText(value, max) {
