@@ -49,7 +49,17 @@ function current_username(): ?string
     return $session ? (string) $session['username'] : null;
 }
 
-/** Nome completo dell'utente (nome cognome) dal profilo ClasseViva, con cache SQLite di 24h; fallback al username. */
+/** "TOMMASO MANGIALARDO" -> "Tommaso Mangialardo": ogni parola in title case (idempotente). */
+function title_case(string $name): string
+{
+    $out = [];
+    foreach (preg_split('/\s+/', trim($name)) as $word) {
+        $out[] = mb_strtoupper(mb_substr($word, 0, 1, 'UTF-8')) . mb_strtolower(mb_substr($word, 1, null, 'UTF-8'));
+    }
+    return implode(' ', $out);
+}
+
+/** Nome completo dell'utente (nome cognome) dal profilo ClasseViva, in title case, con cache SQLite di 24h; fallback al username. */
 function current_display_name(): ?string
 {
     $username = current_username();
@@ -63,7 +73,7 @@ function current_display_name(): ?string
         $stmt->execute([$key, cm_datetime()]);
         $cached = $stmt->fetchColumn();
         if (is_string($cached) && $cached !== '') {
-            $display = $cached;
+            $display = title_case($cached);
         }
     } catch (DatabaseUnavailable) {
         // senza DB la cache non è disponibile: si va dritti al profilo
@@ -71,7 +81,7 @@ function current_display_name(): ?string
     if ($display === null) {
         try {
             $profile = current_client()->getProfile();
-            $display = trim((string) ($profile['nome'] ?? '') . ' ' . (string) ($profile['cognome'] ?? ''));
+            $display = title_case(trim((string) ($profile['nome'] ?? '') . ' ' . (string) ($profile['cognome'] ?? '')));
         } catch (Throwable) {
             // ClasseViva irraggiungibile o sessione scaduta: si resta sul username
             return $username;

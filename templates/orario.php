@@ -47,11 +47,11 @@ ob_start();
                 <thead>
                     <tr class="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800">
                         <th class="px-4 py-3 text-left font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs w-16 border-r border-neutral-200 dark:border-neutral-800">Ora</th>
-                        <?php foreach ($columns as $col): ?>
-                        <th class="px-3 py-3 text-center font-semibold text-slate-700 dark:text-slate-200 text-sm border-r last:border-r-0 border-neutral-200 dark:border-neutral-800">
+                        <?php $colIdx = 0; foreach ($columns as $col): ?>
+                        <th class="px-3 py-3 text-center font-semibold text-slate-700 dark:text-slate-200 text-sm border-r last:border-r-0 border-neutral-200 dark:border-neutral-800 transition-colors" data-daycol="<?= $colIdx ?>">
                             <?= e($col) ?>
                         </th>
-                        <?php endforeach; ?>
+                        <?php $colIdx++; endforeach; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -102,6 +102,10 @@ ob_start();
             const on = Number(td.dataset.day) === day && now >= Number(td.dataset.start) && now < Number(td.dataset.end);
             td.classList.toggle('cm-now', on);
             on ? td.setAttribute('aria-current', 'time') : td.removeAttribute('aria-current');
+        });
+        // Segna anche la colonna dell'oggi nell'intestazione (solo nei giorni feriali 0-4).
+        document.querySelectorAll('th[data-daycol]').forEach(th => {
+            th.classList.toggle('cm-now-day', Number(th.dataset.daycol) === day);
         });
     }
     cmHighlightNow();

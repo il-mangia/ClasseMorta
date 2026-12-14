@@ -1519,10 +1519,10 @@ final class Routes
         // Tema scelto nelle Impostazioni (default "auto" = comportamento di sistema).
         if (!isset($vars['cm_theme'])) {
             $vars['cm_theme'] = 'auto';
-            $username = current_username();
-            if ($username) {
+            $sessionUser = current_username();
+            if ($sessionUser) {
                 try {
-                    $theme = get_user_preferences($username)['theme'] ?? null;
+                    $theme = get_user_preferences($sessionUser)['theme'] ?? null;
                     if (in_array($theme, self::PREFERENCE_ALLOWED['theme'], true)) {
                         $vars['cm_theme'] = $theme;
                     }
@@ -1534,6 +1534,7 @@ final class Routes
         extract($vars, EXTR_SKIP);
         $nonce = cm_nonce();
         $username = $username ?? '';
+        $account = $account ?? '';
         security_headers($nonce, true);
         require __DIR__ . '/../templates/' . $template;
     }
