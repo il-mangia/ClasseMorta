@@ -136,6 +136,10 @@ final class Routes
             self::render($pages[$path], $vars);
             return;
         }
+        if ($path === '/valutazioni') {
+            redirect_to('/voti?view=scrutini');
+            return;
+        }
         if ($path === '/scrutini') {
             redirect_to('/voti?view=scrutini');
             return;
