@@ -58,17 +58,8 @@ ob_start();
                     <?php foreach ($timetableDays as $lessonRow): ?>
                     <?php
                     $isLastRow = ((int) $lessonRow['day'] === $lastDay);
-                    $dayNum = (int) $lessonRow['day'];
-                    // Indicazioni visive per pause/ricreazione ITTS
-                    // Ora 1: ricreazione mattina, Ora 4: ricreazione pomeriggio
-                    // Ora 6: ricreazione (fine giornata), Ora 7: pranzo
-                    $isBreakRow = ($dayNum === 1 || $dayNum === 4 || $dayNum === 6);
-                    $isLunchRow = ($dayNum === 7);
-                    $rowClasses = [];
-                    if ($isBreakRow) { $rowClasses[] = 'bg-amber-50'; $rowClasses[] = 'dark:bg-amber-900/20'; }
-                    if ($isLunchRow) { $rowClasses[] = 'bg-green-50'; $rowClasses[] = 'dark:bg-green-900/20'; }
                     ?>
-                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?> <?= implode(' ', $rowClasses) ?>">
+                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
                         <td class="px-4 py-3 border-r border-neutral-200 dark:border-neutral-800">
                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-semibold">
                                 <?= (int) ($lessonRow['day'] ?? 0) ?>
