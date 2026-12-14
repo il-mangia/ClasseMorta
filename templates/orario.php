@@ -56,8 +56,13 @@ ob_start();
                 </thead>
                 <tbody>
                     <?php foreach ($timetableDays as $lessonRow): ?>
-                    <?php $isLastRow = ((int) $lessonRow['day'] === $lastDay); ?>
-                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?>">
+                    <?php
+                    $isLastRow = ((int) $lessonRow['day'] === $lastDay);
+                    $dayNum = (int) $lessonRow['day'];
+                    // Ore di ricreazione per ITTS: ore 1-2 e 4-5
+                    $isBreakRow = ($dayNum === 1 || $dayNum === 4);
+                    ?>
+                    <tr class="<?= $isLastRow ? '' : 'border-b border-neutral-200 dark:border-neutral-800' ?> <?= $isBreakRow ? 'bg-amber-50 dark:bg-amber-900/20' : '' ?>">
                         <td class="px-4 py-3 border-r border-neutral-200 dark:border-neutral-800">
                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-semibold">
                                 <?= (int) ($lessonRow['day'] ?? 0) ?>
