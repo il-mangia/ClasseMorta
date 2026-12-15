@@ -107,9 +107,12 @@ ob_start();
                     <a href="<?= e(url('/voti')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm text-slate-500 dark:text-slate-400" x-text="prefs.media === 'subjects' ? 'Media materie' : 'Media voti'"></p>
-                                <template x-if="prefs.media !== 'subjects'">
+                                <p class="text-sm text-slate-500 dark:text-slate-400" x-text="prefs.media === 'subjects' ? 'Media materie' : prefs.media === 'general' ? 'Media generale' : 'Media voti'"></p>
+                                <template x-if="prefs.media === 'votes'">
                                     <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.media_votes"></p>
+                                </template>
+                                <template x-if="prefs.media === 'general'">
+                                    <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.media_general"></p>
                                 </template>
                                 <template x-if="prefs.media === 'subjects'">
                                     <div class="mt-1 space-y-0.5" style="max-height:5rem;overflow-y:auto">
@@ -444,8 +447,8 @@ function dashboard() {
 
     return {
         username: '',
-        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_subjects: [] },
-        prefs: { clock: 'analog', media: 'votes' },
+        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_general: '-', media_subjects: [] },
+        prefs: { clock: 'analog', media: 'general' },
         digitalTime: '',
         digitalDate: '',
         grades: [],
@@ -544,7 +547,7 @@ function dashboard() {
                     : 0;
                 this.stats.unread_notices = Array.isArray(notices) ? notices.filter(n => !n.read).length : 0;
 
-                // Medie per la card dashboard (scelta nelle Impostazioni: voti/materie).
+                // Medie per la card dashboard (scelta nelle Impostazioni: voti/generale/materie).
                 const numeric = (Array.isArray(grades) ? grades : [])
                     .map(g => ({ subject: g.subject || 'Materia', value: gradeNumber(g.value) }))
                     .filter(g => !isNaN(g.value));
@@ -559,6 +562,11 @@ function dashboard() {
                         average: (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2),
                     }))
                     .sort((a, b) => a.subject.localeCompare(b.subject));
+                // Media generale = media delle medie per materia (ogni materia pesa
+                // uguale), stesso metodo della card di voti.php e di ClasseViva.
+                this.stats.media_general = this.stats.media_subjects.length
+                    ? (this.stats.media_subjects.reduce((sum, s) => sum + parseFloat(s.average), 0) / this.stats.media_subjects.length).toFixed(2)
+                    : '-';
             } catch (e) {
                 console.error('Errore caricamento stats');
             }
@@ -572,7 +580,7 @@ function dashboard() {
                 if (saved.clock) this.prefs.clock = saved.clock;
                 if (saved.media) this.prefs.media = saved.media;
             } catch (e) {
-                // Preferenze non caricate: restano i default (analogico, media voti).
+                // Preferenze non caricate: restano i default (analogico, media generale).
             }
         },
 

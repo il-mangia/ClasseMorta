@@ -45,7 +45,8 @@ ob_start();
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-200" for="pref-media">Media da mostrare in dashboard</label>
                 <select id="pref-media" x-model="prefs.media" @change="save('media')"
                         class="mt-2 w-full sm:w-64 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500">
-                    <option value="votes">Media voti (generale)</option>
+                    <option value="votes">Media voti (tutti i voti)</option>
+                    <option value="general">Media generale (media delle medie)</option>
                     <option value="subjects">Media materie (per materia)</option>
                 </select>
             </div>
