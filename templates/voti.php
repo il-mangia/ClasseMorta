@@ -48,7 +48,7 @@ ob_start();
                     <div class="flex flex-col sm:flex-row items-center gap-4">
                         <!-- Overall average wrapped in a progress ring -->
                         <div class="shrink-0 flex flex-col items-center">
-                            <div class="relative w-32 h-32" x-data="{ avg: parseFloat(subjectGeneralAverage()) }">
+                            <div class="relative w-32 h-32">
                                 <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
                                     <!-- Track -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
@@ -56,12 +56,12 @@ ob_start();
                                     <!-- Progress -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="263.9"
-                                            :stroke-dashoffset="263.9 - (avg / 10 * 263.9)"
+                                            :stroke-dashoffset="263.9 - (parseFloat(subjectGeneralAverage()) / 10 * 263.9)"
                                             class="transition-all duration-700"
-                                            :class="getGradeStrokeClass(avg)"></circle>
+                                            :class="getGradeStrokeClass(subjectGeneralAverage())"></circle>
                                 </svg>
                                 <div class="absolute inset-0 flex items-center justify-center">
-                                    <span class="text-2xl font-bold" :class="getGradeValueClass(avg)" x-text="subjectGeneralAverage()"></span>
+                                    <span class="text-2xl font-bold" :class="getGradeValueClass(subjectGeneralAverage())" x-text="subjectGeneralAverage()"></span>
                                 </div>
                             </div>
                             <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Media generale</p>
