@@ -34,8 +34,8 @@ function grade(subject, value, period, date) {
 }
 
 const syntheticGrades = [
-    grade('MATEMATICA', 'b', 'Primo periodo', '2026-10-01'),   // codice lettera: vale 7.5 (gradeNumber)
-    grade('MATEMATICA', 'ds', 'Primo periodo', '2026-10-02'),  // codice lettera: vale 8.5
+    grade('MATEMATICA', 'b', 'Primo periodo', '2026-10-01'),   // codice lettera: vale 8 (gradeNumber)
+    grade('MATEMATICA', 'ds', 'Primo periodo', '2026-10-02'),  // codice lettera: vale 9
     grade('MATEMATICA', '5', 'Secondo periodo', '2027-01-10'), // numerico: 5
     grade('ITALIANO', 'Ottimo', 'Primo periodo', '2026-10-03'), // parola non numerica: esclusa
     grade('ITALIANO', 'nc', 'Primo periodo', '2026-10-04'),     // non a voto: escluso
@@ -53,25 +53,25 @@ global.fetch = (...args) => fetchImpl(...args);
     assert.strictEqual(page.loadError, '', 'nessun errore con risposta valida');
     const mat = page.subjectPeriodStats.find(s => s.subject === 'MATEMATICA');
     assert(mat, 'MATEMATICA presente nelle medie per materia');
-    assert.strictEqual(mat.overallAverage, '7.00', `media complessiva MATEMATICA attesa 7.00, ottenuta ${mat.overallAverage}`);
+    assert.strictEqual(mat.overallAverage, '7.33', `media complessiva MATEMATICA attesa 7.33, ottenuta ${mat.overallAverage}`);
     assert.deepStrictEqual(
         mat.periodAverages.map(p => [p.period, p.average, p.count]),
-        [['Primo periodo', '8.00', 2], ['Secondo periodo', '5.00', 1]],
+        [['Primo periodo', '8.50', 2], ['Secondo periodo', '5.00', 1]],
         'medie per periodo di MATEMATICA (lettere b/ds conteggiate)',
     );
     // Coerenza medie: stesso criterio della dashboard e della scheda Medie
     // (gradeNumber include i codici lettera) anche per stats e medie di periodo.
     // Prima della correzione stats.average era 5.00 (solo il voto numerico).
-    assert.strictEqual(page.stats.average, '7.00', `media elenco voti con codici lettera attesa 7.00, ottenuta ${page.stats.average}`);
-    assert.strictEqual(page.periodStats.overallAverage, '7.00', 'media periodo complessiva con codici lettera');
+    assert.strictEqual(page.stats.average, '7.33', `media elenco voti con codici lettera attesa 7.33, ottenuta ${page.stats.average}`);
+    assert.strictEqual(page.periodStats.overallAverage, '7.33', 'media periodo complessiva con codici lettera');
     assert.deepStrictEqual(
         page.periodStats.periodAverages.map(p => [p.period, p.average, p.count]),
-        [['Primo periodo', '8.00', 2], ['Secondo periodo', '5.00', 1]],
+        [['Primo periodo', '8.50', 2], ['Secondo periodo', '5.00', 1]],
         'medie di periodo con codici lettera b/ds conteggiati',
     );
     assert(!page.subjectPeriodStats.some(s => s.subject === 'ITALIANO'), 'ITALIANO senza voti numerici assente');
     assert(!page.subjectPeriodStats.some(s => s.subject === 'STORIA'), 'STORIA senza voti numerici assente');
-    assert.strictEqual(page.subjectGeneralAverage(), '7.00', 'banner con una sola materia valida: la sua media');
+    assert.strictEqual(page.subjectGeneralAverage(), '7.33', 'banner con una sola materia valida: la sua media');
 
     // Click sulla materia: vai all'elenco voti filtrato per quella materia (#34 follow-up).
     page.openSubjectGrades('MATEMATICA');

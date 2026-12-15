@@ -107,9 +107,12 @@ ob_start();
                     <a href="<?= e(url('/voti')) ?>" class="block bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 hover:opacity-80 transition cursor-pointer">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm text-slate-500 dark:text-slate-400" x-text="prefs.media === 'subjects' ? 'Media materie' : 'Media voti'"></p>
-                                <template x-if="prefs.media !== 'subjects'">
+                                <p class="text-sm text-slate-500 dark:text-slate-400" x-text="prefs.media === 'subjects' ? 'Media materie' : prefs.media === 'general' ? 'Media generale' : 'Media voti'"></p>
+                                <template x-if="prefs.media === 'votes'">
                                     <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.media_votes"></p>
+                                </template>
+                                <template x-if="prefs.media === 'general'">
+                                    <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1" x-text="stats.media_general"></p>
                                 </template>
                                 <template x-if="prefs.media === 'subjects'">
                                     <div class="mt-1 space-y-0.5" style="max-height:5rem;overflow-y:auto">
@@ -197,12 +200,12 @@ ob_start();
                     </div>
                 </div>
 
-                <!-- Compiti in scadenza: da oggi in poi, a scorrimento -->
+                <!-- Compiti in scadenza: settimana corrente, a scorrimento -->
                 <div id="compiti-in-scadenza" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Compiti in Scadenza</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="nextSchoolDayLabel()"></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="currentWeekLabel()"></p>
                         </div>
                     </div>
                     <div x-show="loading" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
@@ -396,24 +399,40 @@ function dashboard() {
     // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
     const GRADE_CODE_VALUES = {
         'o':  10,   // Ottimo (9–10)
-        'ds': 8.5,  // Distinto (8–9)
-        'b':  7.5,  // Buono (7–8)
-        'dc': 6.5,  // Discreto (6.5–7)
+        'ds': 9,    // Distinto (8–9)
+        'b':  8,    // Buono (7–8)
+        'dc': 7,    // Discreto (6.5–7)
         's':  6,    // Sufficiente (6)
-        'i':  4.5,  // Insufficiente (4–5)
-        'np': 3     // Non preparato (2–4, insufficienza grave)
+        'i':  5,    // Insufficiente (4–5)
+        'np': 4     // Non preparato (2–4, insufficienza grave)
     };
 
     // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
     // valutazione qualitativa, non un punteggio da media.
     const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
 
+    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
+    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
     const gradeNumber = value => {
-        const num = parseFloat(value);
+        if (value === null || value === undefined) return NaN;
+        const str = String(value).trim();
+
+        // Gestisci carattere ½ (½ = 0.5)
+        let processed = str.replace(/½/g, '.5');
+
+        // Normalizza la virgola come separatore decimale
+        if (processed.includes(',') && !processed.includes('.')) {
+            processed = processed.replace(',', '.');
+        }
+
+        const num = parseFloat(processed);
         if (!isNaN(num)) return num;
-        const code = String(value || '').trim().toLowerCase();
+
+        const code = str.toLowerCase();
         return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
-            ? GRADE_CODE_VALUES[code] : NaN;
+            ? GRADE_CODE_VALUES[code]
+            : NaN;
     };
 
     const gradeBand = value => {
@@ -428,8 +447,8 @@ function dashboard() {
 
     return {
         username: '',
-        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_subjects: [] },
-        prefs: { clock: 'analog', media: 'votes' },
+        stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_general: '-', media_subjects: [] },
+        prefs: { clock: 'analog', media: 'general' },
         digitalTime: '',
         digitalDate: '',
         grades: [],
@@ -516,18 +535,19 @@ function dashboard() {
                 ]);
 
                 this.stats.grades_count = Array.isArray(grades) ? grades.length : 0;
-                // Per i compiti in scadenza: giorno scolastico di riferimento
-                // (soglia mezzanotte Europe/Rome, weekend saltato; issue #40)
-                const nextSchoolDay = this.nextSchoolDayString();
+                // Per i compiti in scadenza: conteggio della settimana corrente
+                const weekStart = this.currentWeekStartString();
+                const weekEnd = this.currentWeekEndString();
+                const today = this.todayString();
                 this.stats.pending_homework = Array.isArray(homework)
-                    ? homework.filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay).length
+                    ? homework.filter(h => !h.completed && h.due_date && this.isDateInWeek(String(h.due_date).slice(0, 10), weekStart, weekEnd) && String(h.due_date).slice(0, 10) >= today).length
                     : 0;
                 this.stats.agenda_count = Array.isArray(agenda)
                     ? agenda.filter(a => String(a.date || a.evtDatetimeBegin || '').slice(0, 10) >= this.todayString()).length
                     : 0;
                 this.stats.unread_notices = Array.isArray(notices) ? notices.filter(n => !n.read).length : 0;
 
-                // Medie per la card dashboard (scelta nelle Impostazioni: voti/materie).
+                // Medie per la card dashboard (scelta nelle Impostazioni: voti/generale/materie).
                 const numeric = (Array.isArray(grades) ? grades : [])
                     .map(g => ({ subject: g.subject || 'Materia', value: gradeNumber(g.value) }))
                     .filter(g => !isNaN(g.value));
@@ -542,6 +562,11 @@ function dashboard() {
                         average: (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2),
                     }))
                     .sort((a, b) => a.subject.localeCompare(b.subject));
+                // Media generale = media delle medie per materia (ogni materia pesa
+                // uguale), stesso metodo della card di voti.php e di ClasseViva.
+                this.stats.media_general = this.stats.media_subjects.length
+                    ? (this.stats.media_subjects.reduce((sum, s) => sum + parseFloat(s.average), 0) / this.stats.media_subjects.length).toFixed(2)
+                    : '-';
             } catch (e) {
                 console.error('Errore caricamento stats');
             }
@@ -555,7 +580,7 @@ function dashboard() {
                 if (saved.clock) this.prefs.clock = saved.clock;
                 if (saved.media) this.prefs.media = saved.media;
             } catch (e) {
-                // Preferenze non caricate: restano i default (analogico, media voti).
+                // Preferenze non caricate: restano i default (analogico, media generale).
             }
         },
 
@@ -566,10 +591,12 @@ function dashboard() {
                     fetch(CM_BASE + '/api/classeviva/homework', { credentials: 'include' }).then(r => r.ok ? r.json() : []).catch(() => []),
                 ]);
                 this.grades = (Array.isArray(grades) ? grades : []).slice(0, 5);
-                // Per i compiti in scadenza: mostra quelli del prossimo giorno scolastico
-                const nextSchoolDay = this.nextSchoolDayString();
+                // Per i compiti in scadenza: mostra quelli della settimana corrente (Lunedì-Domenica)
+                const weekStart = this.currentWeekStartString();
+                const weekEnd = this.currentWeekEndString();
+                const today = this.todayString();
                 this.homework = (Array.isArray(homework) ? homework : [])
-                    .filter(h => !h.completed && h.due_date && String(h.due_date).slice(0, 10) === nextSchoolDay)
+                    .filter(h => !h.completed && h.due_date && this.isDateInWeek(String(h.due_date).slice(0, 10), weekStart, weekEnd) && String(h.due_date).slice(0, 10) >= today)
                     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
                     .slice(0, 20);
             } catch (e) {
@@ -598,6 +625,35 @@ function dashboard() {
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
             return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        },
+
+        // Inizio settimana corrente (Lunedì)
+        currentWeekStartString() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 = Dom, 6 = Sab
+            // Calcola quanti giorni andare indietro per arrivare al Lunedì
+            const daysToPreviousMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() - daysToPreviousMonday);
+            const pad = n => String(n).padStart(2, '0');
+            return monday.getFullYear() + '-' + pad(monday.getMonth() + 1) + '-' + pad(monday.getDate());
+        },
+
+        // Fine settimana corrente (Domenica)
+        currentWeekEndString() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 = Dom, 6 = Sab
+            // Calcola i giorni da aggiungere per arrivare alla Domenica
+            const daysToSunday = dayOfWeek === 0 ? 0 : 6 - dayOfWeek;
+            const sunday = new Date(now);
+            sunday.setDate(now.getDate() + daysToSunday);
+            const pad = n => String(n).padStart(2, '0');
+            return sunday.getFullYear() + '-' + pad(sunday.getMonth() + 1) + '-' + pad(sunday.getDate());
+        },
+
+        // Verifica se una data è all'interno della settimana (Lunedì-Domenica)
+        isDateInWeek(dateStr, weekStart, weekEnd) {
+            return dateStr >= weekStart && dateStr <= weekEnd;
         },
 
         // Giorno scolastico di riferimento per i compiti in scadenza.
@@ -629,6 +685,16 @@ function dashboard() {
             if (isNaN(d)) return '';
             const label = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
             return label.charAt(0).toUpperCase() + label.slice(1);
+        },
+
+        // Etichetta della settimana corrente per i compiti in scadenza
+        currentWeekLabel() {
+            const monday = new Date(this.currentWeekStartString() + 'T00:00:00');
+            const sunday = new Date(this.currentWeekEndString() + 'T00:00:00');
+            if (isNaN(monday.getTime()) || isNaN(sunday.getTime())) return '';
+            const startLabel = monday.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+            const endLabel = sunday.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+            return `${startLabel} - ${endLabel}`;
         },
 
         shortText(value, max) {

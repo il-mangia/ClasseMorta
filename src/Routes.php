@@ -23,7 +23,7 @@ final class Routes
     public const PREFERENCE_ALLOWED = [
         'theme' => ['auto', 'light', 'dark'],
         'clock' => ['analog', 'digital'],
-        'media' => ['votes', 'subjects'],
+        'media' => ['votes', 'general', 'subjects'],
     ];
 
     private const ABSENCE_DETAILS_NOTICE_VERSION = '2';

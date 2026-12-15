@@ -56,12 +56,12 @@ ob_start();
                                     <!-- Progress -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="263.9"
-                                            :stroke-dashoffset="263.9 - (periodStats.ringRatio * 263.9)"
+                                            :stroke-dashoffset="263.9 - (parseFloat(subjectGeneralAverage()) / 10 * 263.9)"
                                             class="transition-all duration-700"
-                                            :class="getGradeStrokeClass(periodStats.overallAverage)"></circle>
+                                            :class="getGradeStrokeClass(subjectGeneralAverage())"></circle>
                                 </svg>
                                 <div class="absolute inset-0 flex items-center justify-center">
-                                    <span class="text-2xl font-bold" :class="getGradeValueClass(periodStats.overallAverage)" x-text="periodStats.overallAverage"></span>
+                                    <span class="text-2xl font-bold" :class="getGradeValueClass(subjectGeneralAverage())" x-text="subjectGeneralAverage()"></span>
                                 </div>
                             </div>
                             <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Media generale</p>
@@ -356,9 +356,9 @@ ob_start();
 
                 <!-- Reindirizzamento a recuperi -->
                 <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
-                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 rounded-lg">
                         <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
-                        <div class="text-sm text-slate-700 dark:text-slate-300">
+                        <div class="text-sm text-amber-800 dark:text-amber-200">
                             <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
                         </div>
                     </div>
@@ -448,14 +448,18 @@ ob_start();
 function votiPage() {
     // Voti in lettere → valore numerico di riferimento, usato per i colori
     // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    // Valori corrispondenti ai codici voto per il calcolo delle medie.
+    // I valori sono il valore numerico standard del codice (es. 6½ → 6.5).
+    // Confronto: Ottimo=10, Distinto=9, Buono=8, Discreto=7, Sufficiente=6,
+    // Insufficiente=5, Non preparato=4.
     const GRADE_CODE_VALUES = {
         'o':  10,   // Ottimo (9–10)
-        'ds': 8.5,  // Distinto (8–9)
-        'b':  7.5,  // Buono (7–8)
-        'dc': 6.5,  // Discreto (6.5–7)
+        'ds': 9,    // Distinto (8-9)
+        'b':  8,    // Buono (7-8)
+        'dc': 7,    // Discreto (6.5-7)
         's':  6,    // Sufficiente (6)
-        'i':  4.5,  // Insufficiente (4–5)
-        'np': 3     // Non preparato (2–4, insufficienza grave)
+        'i':  5,    // Insufficiente (4-5)
+        'np': 4     // Non preparato (2-4, insufficienza grave)
     };
 
     // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
@@ -482,10 +486,24 @@ function votiPage() {
 
     // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
     // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
     const gradeNumber = value => {
-        const num = parseFloat(value);
+        if (value === null || value === undefined) return NaN;
+        const str = String(value).trim();
+
+        // Gestisci carattere ½ (½ = 0.5)
+        let processed = str.replace(/½/g, '.5');
+
+        // Normalizza la virgola come separatore decimale
+        // Solo un punto o virgola come separatore decimale
+        if (processed.includes(',') && !processed.includes('.')) {
+            processed = processed.replace(',', '.');
+        }
+
+        const num = parseFloat(processed);
         if (!isNaN(num)) return num;
-        const code = String(value || '').trim().toLowerCase();
+
+        const code = str.toLowerCase();
         return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
             ? GRADE_CODE_VALUES[code]
             : NaN;
