@@ -396,24 +396,40 @@ function dashboard() {
     // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
     const GRADE_CODE_VALUES = {
         'o':  10,   // Ottimo (9–10)
-        'ds': 8.5,  // Distinto (8–9)
-        'b':  7.5,  // Buono (7–8)
-        'dc': 6.5,  // Discreto (6.5–7)
+        'ds': 9,    // Distinto (8–9)
+        'b':  8,    // Buono (7–8)
+        'dc': 7,    // Discreto (6.5–7)
         's':  6,    // Sufficiente (6)
-        'i':  4.5,  // Insufficiente (4–5)
-        'np': 3     // Non preparato (2–4, insufficienza grave)
+        'i':  5,    // Insufficiente (4–5)
+        'np': 4     // Non preparato (2–4, insufficienza grave)
     };
 
     // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
     // valutazione qualitativa, non un punteggio da media.
     const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
 
+    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
+    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
     const gradeNumber = value => {
-        const num = parseFloat(value);
+        if (value === null || value === undefined) return NaN;
+        const str = String(value).trim();
+
+        // Gestisci carattere ½ (½ = 0.5)
+        let processed = str.replace(/½/g, '.5');
+
+        // Normalizza la virgola come separatore decimale
+        if (processed.includes(',') && !processed.includes('.')) {
+            processed = processed.replace(',', '.');
+        }
+
+        const num = parseFloat(processed);
         if (!isNaN(num)) return num;
-        const code = String(value || '').trim().toLowerCase();
+
+        const code = str.toLowerCase();
         return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
-            ? GRADE_CODE_VALUES[code] : NaN;
+            ? GRADE_CODE_VALUES[code]
+            : NaN;
     };
 
     const gradeBand = value => {

@@ -48,7 +48,7 @@ ob_start();
                     <div class="flex flex-col sm:flex-row items-center gap-4">
                         <!-- Overall average wrapped in a progress ring -->
                         <div class="shrink-0 flex flex-col items-center">
-                            <div class="relative w-32 h-32">
+                            <div class="relative w-32 h-32" x-data="{ avg: parseFloat(subjectGeneralAverage()) }">
                                 <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
                                     <!-- Track -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8"
@@ -56,12 +56,12 @@ ob_start();
                                     <!-- Progress -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="263.9"
-                                            :stroke-dashoffset="263.9 - (periodStats.ringRatio * 263.9)"
+                                            :stroke-dashoffset="263.9 - (avg / 10 * 263.9)"
                                             class="transition-all duration-700"
-                                            :class="getGradeStrokeClass(periodStats.overallAverage)"></circle>
+                                            :class="getGradeStrokeClass(avg)"></circle>
                                 </svg>
                                 <div class="absolute inset-0 flex items-center justify-center">
-                                    <span class="text-2xl font-bold" :class="getGradeValueClass(periodStats.overallAverage)" x-text="periodStats.overallAverage"></span>
+                                    <span class="text-2xl font-bold" :class="getGradeValueClass(avg)" x-text="subjectGeneralAverage()"></span>
                                 </div>
                             </div>
                             <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Media generale</p>
@@ -448,14 +448,18 @@ ob_start();
 function votiPage() {
     // Voti in lettere → valore numerico di riferimento, usato per i colori
     // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
+    // Valori corrispondenti ai codici voto per il calcolo delle medie.
+    // I valori sono il valore numerico standard del codice (es. 6½ → 6.5).
+    // Confronto: Ottimo=10, Distinto=9, Buono=8, Discreto=7, Sufficiente=6,
+    // Insufficiente=5, Non preparato=4.
     const GRADE_CODE_VALUES = {
         'o':  10,   // Ottimo (9–10)
-        'ds': 8.5,  // Distinto (8–9)
-        'b':  7.5,  // Buono (7–8)
-        'dc': 6.5,  // Discreto (6.5–7)
+        'ds': 9,    // Distinto (8-9)
+        'b':  8,    // Buono (7-8)
+        'dc': 7,    // Discreto (6.5-7)
         's':  6,    // Sufficiente (6)
-        'i':  4.5,  // Insufficiente (4–5)
-        'np': 3     // Non preparato (2–4, insufficienza grave)
+        'i':  5,    // Insufficiente (4-5)
+        'np': 4     // Non preparato (2-4, insufficienza grave)
     };
 
     // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
@@ -482,10 +486,24 @@ function votiPage() {
 
     // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
     // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
+    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
     const gradeNumber = value => {
-        const num = parseFloat(value);
+        if (value === null || value === undefined) return NaN;
+        const str = String(value).trim();
+
+        // Gestisci carattere ½ (½ = 0.5)
+        let processed = str.replace(/½/g, '.5');
+
+        // Normalizza la virgola come separatore decimale
+        // Solo un punto o virgola come separatore decimale
+        if (processed.includes(',') && !processed.includes('.')) {
+            processed = processed.replace(',', '.');
+        }
+
+        const num = parseFloat(processed);
         if (!isNaN(num)) return num;
-        const code = String(value || '').trim().toLowerCase();
+
+        const code = str.toLowerCase();
         return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
             ? GRADE_CODE_VALUES[code]
             : NaN;
