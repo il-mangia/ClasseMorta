@@ -356,9 +356,9 @@ ob_start();
 
                 <!-- Reindirizzamento a recuperi -->
                 <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
-                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 rounded-lg">
                         <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
-                        <div class="text-sm text-slate-700 dark:text-slate-300">
+                        <div class="text-sm text-amber-800 dark:text-amber-200">
                             <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
                         </div>
                     </div>
