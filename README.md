@@ -13,8 +13,10 @@ Progettato dagli studenti, per gli studenti.
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-UI-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![Alpine.js](https://img.shields.io/badge/Alpine.js-Frontend-8BC0D0?style=flat-square)](https://alpinejs.dev/)
 [![Licenza MIT](https://img.shields.io/badge/License-MIT-8b5cf6?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/il-mangia/ClasseMorta?style=flat-square&color=yellow)](https://github.com/il-mangia/ClasseMorta/stargazers)
+[![Watchers](https://img.shields.io/github/watchers/il-mangia/ClasseMorta?style=flat-square&label=watchers&color=informational)](https://github.com/il-mangia/ClasseMorta/watchers)
 
-[Funzionalità](#-funzionalità) · [Tecnologie](#-tecnologie) · [Installazione](#-installazione) · [API](#-api) · [Documentazione](#-documentazione)
+[Funzionalità](#-funzionalità) · [Dashboard live](#-live) · [Legale](#-legale) · [Installazione](#-installazione) · [Documentazione](#-documentazione) · [Licenza](#-licenza)
 
 </div>
 
@@ -28,7 +30,19 @@ Progettato dagli studenti, per gli studenti.
 > Tutti i marchi citati appartengono ai rispettivi proprietari. L'utilizzo del software
 > avviene sotto la propria responsabilità.
 
-## Il progetto
+## 🌐 Live
+
+**[classemorta.netsons.org/dashboard](https://classemorta.netsons.org/dashboard)**
+
+La dashboard è disponibile online. Per accedervi ti servono le credenziali del tuo account ClasseViva.
+
+## 📸 Screenshot
+
+<div align="center">
+  <img src="docs/assets/dashboard.png" alt="Dashboard di ClasseMorta" width="100%">
+</div>
+
+## 📖 Il progetto
 
 ClasseMorta offre un'interfaccia moderna, veloce e intuitiva per consultare voti, compiti,
 agenda, circolari, lezioni, note e assenze di ClasseViva, senza rinunciare alle informazioni
@@ -41,7 +55,7 @@ delle circolari).
 ## ✨ Funzionalità
 
 - **Dashboard**: statistiche rapide, ultimi 5 voti in striscia colorata, compiti da oggi in
-  poi in striscia scorribile, orologio e To-Do List.
+  poi in striscia scorribile, orologio.
 - **Voti**: elenco completo, medie per periodo, pannello recupero, filtri per materia/periodo.
 - **Lezioni**: argomenti svolti per mese, con docenti della stessa ora raggruppati come
   co-autori della lezione; sezioni Note e Assenze con filtri.
@@ -50,9 +64,6 @@ delle circolari).
 - **Autenticazione**: credenziali ClasseViva, cookie di sessione opaco `cm_session`,
   logout e limitazione dei tentativi di accesso.
 - **Interfaccia**: responsive, tema chiaro/scuro, Tailwind CSS + Alpine.js.
-
-> Nota: la To-Do List è la funzionalità locale in attesa di essere collegata al database
-> SQL esterno. Vedi [DATABASE.md](docs/DATABASE.md).
 
 ## 🛠 Tecnologie
 
@@ -87,7 +98,8 @@ ClasseMorta/
 └── README.md
 
 Le chiavi `db_*` di `config.php` (nulle di default) vanno compilate sul server con le
-credenziali SQL per attivare la To-Do List; il file è tracciato da Git senza segreti.
+credenziali SQL per attivare la persistenza esterna; il file è tracciato da Git
+senza segreti.
 ```
 
 ## 🚀 Installazione
@@ -118,8 +130,6 @@ Apri `http://127.0.0.1:5000/login`.
    amministrazione: tutto gira su richieste HTTP normali.
 4. In HTTPS, imposta in `config.php`
    `['session_secure' => true, 'public_origin' => 'https://ildominio.it']`.
-
-Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 
 Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -154,6 +164,30 @@ sulle richieste di scrittura, throttling del login, header di sicurezza e CSP co
 Le credenziali ClasseViva non vengono salvate su disco. `config.php` è tracciato con
 valori sicuri; le credenziali SQL si compilano su `db_*` sul server, fuori dalla repo.
 Vedi [docs/SECURITY.md](docs/SECURITY.md).
+
+## ⚖️ Legale
+
+ClasseMorta **non sostituisce** il registro ufficiale ClasseViva. È un client alternativo
+indipendente, creato senza scopo di lucro per facilitare la consultazione dei dati di cui
+sei già titolare con il tuo account scolastico.
+
+### Privacy
+
+- **[Informativa privacy](https://classemorta.netsons.org/privacy.html)** — Come i dati vengono
+  trattati, quali cookie tecnici vengono usati e come gestire i tuoi diritti.
+- **[Informativa cookie](https://classemorta.netsons.org/cookie.html)** — Dettaglio del cookie
+  di sessione e dell'opzione "Ricordami".
+
+### Responsabilità
+
+- L'utilizzo di ClasseMorta è **a tua esclusiva responsabilità**.
+- Il software è fornito "così com'è", senza garanzie di alcun tipo.
+- Non vengono raccolti dati personali oltre a quelli necessario al funzionamento del servizio.
+- Le credenziali ClasseViva **non** sono memorizzate su disco.
+
+Per ulteriori dettagli legali e tecnici, consulta:
+- [docs/SECURITY.md](docs/SECURITY.md) — misure di sicurezza implementate.
+- [LICENSE](LICENSE) — testo completo della licenza MIT.
 
 ## 🗺 Roadmap
 
