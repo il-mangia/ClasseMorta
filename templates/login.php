@@ -108,6 +108,7 @@ ob_start();
             <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
                 <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
                     <strong>ClasseMorta</strong> è un progetto amatoriale, non ufficiale e a scopo didattico.<br>
+                    È stato creato e supportato in parte dall'assistenza dell'Artificial Intelligence (AI).<br>
                     Non è affiliato a Spaggiari S.p.A. né a ClasseViva.
                 </p>
             </div>
