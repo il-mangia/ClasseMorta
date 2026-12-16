@@ -22,15 +22,33 @@ ob_start();
             </div>
             <!-- Tab Switch -->
             <div class="mb-6">
-                <div class="flex space-x-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 inline-flex">
-                    <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button">
-                        <i class="fas fa-list mr-2"></i> Elenco voti
+                <div class="flex flex-col sm:flex-row sm:gap-3">
+                    <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-primary-600 shadow-sm dark:bg-neutral-800 dark:text-primary-400">
+                            <i class="fas fa-list" aria-hidden="true"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Elenco voti</span>
+                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Statistiche e voti per data</span>
+                        </span>
                     </button>
-                    <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button">
-                        <i class="fas fa-chart-line mr-2"></i> Medie per Materia
+                    <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-600 shadow-sm dark:bg-neutral-800 dark:text-emerald-400">
+                            <i class="fas fa-chart-line" aria-hidden="true"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Medie per Materia</span>
+                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Media per periodo</span>
+                        </span>
                     </button>
-                    <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button">
-                        <i class="fas fa-file-invoice mr-2"></i> Scrutini
+                    <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400">
+                            <i class="fas fa-file-invoice" aria-hidden="true"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Scrutini</span>
+                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Pagelle e recuperi</span>
+                        </span>
                     </button>
                 </div>
             </div>
@@ -928,15 +946,27 @@ function votiPage() {
         },
 
         tabBtnCls(view) {
-            const base = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors';
-            if (this.activeView === view) {
-                return view === 'scrutini'
-                    ? `${base} bg-primary-600 text-white cursor-pointer`
-                    : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+            const base = 'group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left';
+            const isActive = this.activeView === view;
+
+            // Tutti i pulsanti hanno lo stesso stile di base
+            // Solo "Elenco voti" e "Medie per Materia" hanno classi diversa quando attivi
+            // "Scrutini" è sempre trattato come view secondaria con bg-primary-600 quando attivo
+            if (isActive) {
+                if (view === 'voti') {
+                    // Elenco voti - colore primario
+                    return `${base} bg-primary-600 text-white`;
+                }
+                if (view === 'medie') {
+                    // Medie per Materia - colore smeraldo
+                    return `${base} bg-emerald-600 text-white`;
+                }
+                // Scrutini - colore primario
+                return `${base} bg-primary-600 text-white`;
             }
-            return view === 'scrutini'
-                ? `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`
-                : `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
+
+            // Pulsanti inattivi
+            return `${base} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800`;
         },
 
         calculateSubjectPeriodStats() {
