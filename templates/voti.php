@@ -171,7 +171,7 @@ ob_start();
             </div>
 
             <!-- RIGHT: Recovery subjects panel -->
-            <div class="lg:col-span-5 flex flex-col">
+            <div id="recovery-subjects" class="lg:col-span-5 flex flex-col">
                 <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex-1">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                         <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -379,7 +379,7 @@ ob_start();
                     <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 rounded-lg">
                         <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
                         <div class="text-sm text-amber-800 dark:text-amber-200">
-                            <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
+                            <strong>Materie da recuperare:</strong> <a href="#" @click="activeView='voti'; applyFilters(); scrollToSection();" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700 cursor-pointer">vedi Materie da Recuperare</a> nella scheda Elenco Voti
                         </div>
                     </div>
                 </div>
@@ -1056,6 +1056,15 @@ function votiPage() {
 
         async loadProfile() {
             alert('Profilo - Da implementare');
+        },
+
+        scrollToSection() {
+            this.$nextTick(() => {
+                const el = document.getElementById('recovery-subjects');
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
         },
 
         async logout() {
