@@ -34,3 +34,4 @@ jobs:
             README.md
             LICENSE
             tests/**
+          # deploy-trigger-2026-12-16-session-fix
