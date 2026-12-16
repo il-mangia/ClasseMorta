@@ -106,6 +106,9 @@ $cm_theme = $cm_theme ?? 'auto';
             .cm-header-card { padding-inline: 0.75rem; }
         }
     </style>
+    <?php if (!empty($usesGradeStats)): ?>
+        <script src="<?= e(asset('grade-stats.js')) ?>"></script>
+    <?php endif; ?>
     <?= $head ?>
 </head>
 <body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">

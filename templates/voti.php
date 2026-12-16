@@ -1,6 +1,7 @@
 <?php
 $title = 'Voti - ClasseMorta';
 $showHeader = true;
+$usesGradeStats = true;
 ob_start();
 ?>
 
@@ -16,13 +17,13 @@ ob_start();
         <!-- Tab Switch -->
         <div class="mb-6">
             <div class="flex space-x-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 inline-flex">
-                <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button">
+                <button @click="openGrades('voti')" :class="tabBtnCls('voti')" type="button">
                     <i class="fas fa-list mr-2"></i> Elenco voti
                 </button>
-                <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button">
+                <button @click="openGrades('medie')" :class="tabBtnCls('medie')" type="button">
                     <i class="fas fa-chart-line mr-2"></i> Medie per Materia
                 </button>
-                <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button">
+                <button @click="openScrutini()" :class="tabBtnCls('scrutini')" type="button">
                     <i class="fas fa-file-invoice mr-2"></i> Scrutini
                 </button>
             </div>
@@ -56,7 +57,7 @@ ob_start();
                                     <!-- Progress -->
                                     <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="263.9"
-                                            :stroke-dashoffset="263.9 - (parseFloat(subjectGeneralAverage()) / 10 * 263.9)"
+                                            :stroke-dashoffset="263.9 - ((Number(subjectGeneralAverage()) || 0) / 10 * 263.9)"
                                             class="transition-all duration-700"
                                             :class="getGradeStrokeClass(subjectGeneralAverage())"></circle>
                                 </svg>
@@ -159,14 +160,14 @@ ob_start();
                         </svg>
                         Materie da Recuperare
                     </h3>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Media inferiore a 6</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Stima per arrivare a 6 con voti a peso pieno</p>
                     <div class="space-y-2">
                         <template x-for="subject in recoverySubjects" :key="subject.subject">
                             <div class="flex justify-between items-center p-3 rounded-lg" :style="getRecoveryRowStyle()">
                                 <span class="font-medium text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]" x-text="subject.subject"></span>
                                 <div class="text-right">
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="subject.average"></p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="subject.explanation || ('Per recuperare ti serve almeno un ' + subject.gradeToTake)"></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" x-text="subject.recoveryHint"></p>
                                 </div>
                             </div>
                         </template>
@@ -252,7 +253,7 @@ ob_start();
                                     <!-- Easter egg ClasseMorta: la bara per i voti sotto il 5 -->
                                     <span
                                         class="tomb-egg"
-                                        x-show="isFailing(grade.value)"
+                                        x-show="isFailing(grade)"
                                         x-cloak
                                         :title="`Qui giace ${grade.value} in ${grade.subject || 'una materia'} — RIP`"
                                         aria-label="Easter egg ClasseMorta: voto insufficiente"
@@ -278,7 +279,7 @@ ob_start();
                                     </span>
                                     <span
                                         class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
-                                        :class="getGradeColorClass(grade.value)"
+                                        :class="getGradeColorClass(grade)"
                                         x-text="grade.value"
                                     ></span>
                                 </td>
@@ -341,28 +342,35 @@ ob_start();
                         <i class="fas fa-file-invoice text-2xl text-primary-600 dark:text-primary-400"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Pagelle</h3>
-                    <p class="text-slate-500 dark:text-slate-400 mb-4">Scarica le tue pagelle ai documenti della tua classe</p>
+                    <p class="text-slate-500 dark:text-slate-400 mb-4">Consulta i documenti pubblicati dalla scuola.</p>
                 </div>
 
-                <!-- Pagelle placeholder - link che reindirizza alla pagina /scrutini -->
-                <div class="border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center">
-                    <a href="<?= e(url('/scrutini')) ?>" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors">
-                        <i class="fas fa-download"></i> Vai a Scrutini
-                    </a>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">
-                        Qui potrai visualizzare e scaricare le pagelle e reperire informazioni sui recuperi
-                    </p>
+                <p x-show="scrutiniLoading" role="status" class="py-4 text-slate-500">Caricamento scrutini…</p>
+                <div x-show="scrutiniError" role="alert" class="py-4 text-red-600">
+                    <p x-text="scrutiniError"></p>
+                    <button type="button" class="underline mt-2" @click="openScrutini()">Riprova</button>
                 </div>
-
-                <!-- Reindirizzamento a recuperi -->
-                <div class="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
-                    <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 rounded-lg">
-                        <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
-                        <div class="text-sm text-amber-800 dark:text-amber-200">
-                            <strong>Materiali da recuperare:</strong> <a href="<?= e(url('/voti')) ?>" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700">vedi Materie da Recuperare</a> nella scheda Elenco Voti
-                        </div>
-                    </div>
-                </div>
+                <p x-show="scrutiniLoaded && scrutini.length === 0" class="py-4 text-slate-500">
+                    Nessun documento di scrutinio disponibile.
+                </p>
+                <ul x-show="scrutini.length" class="divide-y divide-neutral-200 dark:divide-neutral-700">
+                    <template x-for="report in scrutini" :key="report.url || report.id">
+                        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <div>
+                                <p class="font-medium" x-text="report.title"></p>
+                                <p class="text-sm text-slate-500" x-text="[report.period, report.date && formatDate(report.date)].filter(Boolean).join(' · ')"></p>
+                            </div>
+                            <template x-if="report.url">
+                                <a :href="report.url" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-400 underline">Apri su ClasseViva</a>
+                            </template>
+                            <template x-if="!report.url && report.id">
+                                <a :href="CM_BASE + '/api/classeviva/scrutini/' + report.id + '/download'" class="text-primary-600 dark:text-primary-400 underline">Scarica pagella</a>
+                            </template>
+                        </li>
+                    </template>
+                </ul>
+                <a href="https://web.spaggiari.eu/" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex mt-4 text-sm text-primary-600 dark:text-primary-400 underline">Apri il registro ufficiale</a>
             </div>
         </div>
     </main>
@@ -446,37 +454,17 @@ ob_start();
 
 <script nonce="<?= $nonce ?>">
 function votiPage() {
-    // Voti in lettere → valore numerico di riferimento, usato per i colori
-    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
-    // Valori corrispondenti ai codici voto per il calcolo delle medie.
-    // I valori sono il valore numerico standard del codice (es. 6½ → 6.5).
-    // Confronto: Ottimo=10, Distinto=9, Buono=8, Discreto=7, Sufficiente=6,
-    // Insufficiente=5, Non preparato=4.
-    const GRADE_CODE_VALUES = {
-        'o':  10,   // Ottimo (9–10)
-        'ds': 9,    // Distinto (8-9)
-        'b':  8,    // Buono (7-8)
-        'dc': 7,    // Discreto (6.5-7)
-        's':  6,    // Sufficiente (6)
-        'i':  5.5,  // Insufficiente / Recupero (5-5.5)
-        'np': 4     // Non preparato (2-4, insufficienza grave)
-    };
-
-    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
-    // valutazione qualitativa, non un punteggio da media.
-    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
-
     // Legenda dei codici voto mostrata dal pannello "Legenda":
     // { code, label } → "Sigla (Significato valore)".
     // L'ordine raggruppa i codici a voto (dal più alto) → insufficienti → senza voto.
     const GRADE_LEGEND = [
-        { code: 'o',  label: 'Ottimo (9-10)' },
-        { code: 'ds', label: 'Distinto (8-9)' },
-        { code: 'b',  label: 'Buono (7-8)' },
-        { code: 'dc', label: 'Discreto (6,5-7)' },
+        { code: 'o',  label: 'Ottimo (10)' },
+        { code: 'ds', label: 'Distinto (9)' },
+        { code: 'b',  label: 'Buono (8)' },
+        { code: 'dc', label: 'Discreto (7)' },
         { code: 's',  label: 'Sufficiente (6)' },
-        { code: 'i',  label: 'Insufficiente (4-5)' },
-        { code: 'np', label: 'Non preparato (2-4)' },
+        { code: 'i',  label: 'Insufficiente (5)' },
+        { code: 'np', label: 'Non preparato (4)' },
         { code: '+',  label: 'Più (nessun voto)' },
         { code: '-',  label: 'Meno (nessun voto)' },
         { code: 'g',  label: 'Giustifica (nessun voto)' },
@@ -484,49 +472,13 @@ function votiPage() {
         { code: 'es', label: 'Esonerato (nessun voto)' }
     ];
 
-    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
-    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
-    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
-    const gradeNumber = value => {
-        if (value === null || value === undefined) return NaN;
-        const str = String(value).trim();
-
-        // Gestisci carattere ½ (½ = 0.5)
-        let processed = str.replace(/½/g, '.5');
-
-        // Normalizza la virgola come separatore decimale
-        // Solo un punto o virgola come separatore decimale
-        if (processed.includes(',') && !processed.includes('.')) {
-            processed = processed.replace(',', '.');
-        }
-
-        const num = parseFloat(processed);
-        if (!isNaN(num)) return num;
-
-        const code = str.toLowerCase();
-        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
-            ? GRADE_CODE_VALUES[code]
-            : NaN;
-    };
-
-    // Fascia colore del voto: 'blue' (non a voto), 'green'/'orange'/'red'
-    // (dal valore numerico o dall'equivalente del codice), null (neutro).
-    const gradeBand = value => {
-        const code = String(value || '').trim().toLowerCase();
-        if (GRADE_BLUE_CODES.has(code)) return 'blue';
-        const num = gradeNumber(value);
-        if (isNaN(num)) return null;
-        if (num >= 6) return 'green';
-        if (num >= 5) return 'orange';
-        return 'red';
-    };
-
     return {
         username: '',
         activeView: 'voti',
         grades: [],
         filteredGrades: [],
         loading: true,
+        gradesLoaded: false,
         loadError: '',
         stats: { total: 0, average: '-', max: '-', min: '-' },
         periodStats: {
@@ -536,6 +488,10 @@ function votiPage() {
         },
         subjectPeriodStats: [],
         recoverySubjects: [],
+        scrutini: [],
+        scrutiniLoading: false,
+        scrutiniLoaded: false,
+        scrutiniError: '',
         trends: {},
         filters: { subject: '', month: '', period: '', order: 'recent' },
         filterSubjects: [],
@@ -550,9 +506,38 @@ function votiPage() {
             // Voto in evidenza arrivato dalla Dashboard: ?grade=<id>&subject=<materia>
             const params = new URLSearchParams(window.location.search);
             this.pendingGradeId = params.get('grade') || '';
+            if (params.get('view') === 'scrutini') {
+                await this.openScrutini();
+                return;
+            }
+            if (params.get('view') === 'medie') this.activeView = 'medie';
             if (params.get('subject')) this.filters.subject = params.get('subject');
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
-            await this.loadGrades();
+            await this.openGrades(this.activeView);
+        },
+
+        async openGrades(view) {
+            this.activeView = view;
+            if (!this.gradesLoaded) await this.loadGrades();
+        },
+
+        async openScrutini() {
+            this.activeView = 'scrutini';
+            if (this.scrutiniLoading || this.scrutiniLoaded) return;
+            this.scrutiniLoading = true;
+            this.scrutiniError = '';
+            try {
+                const response = await fetch(CM_BASE + '/api/classeviva/scrutini', { credentials: 'include' });
+                if (!response.ok) throw new Error('Scrutini non disponibili');
+                const reports = await response.json();
+                if (!Array.isArray(reports)) throw new Error('Risposta sugli scrutini non valida');
+                this.scrutini = reports;
+                this.scrutiniLoaded = true;
+            } catch {
+                this.scrutiniError = 'Non riesco a caricare gli scrutini. Riprova o apri ClasseViva.';
+            } finally {
+                this.scrutiniLoading = false;
+            }
         },
 
         async loadGrades() {
@@ -567,7 +552,9 @@ function votiPage() {
                     this.subjectPeriodStats = [];
                     return;
                 }
-                this.grades = await response.json();
+                const grades = await response.json();
+                if (!Array.isArray(grades)) throw new Error('Risposta sui voti non valida');
+                this.grades = grades.filter(grade => grade && typeof grade === 'object');
 
                 this.calculateStats();
                 this.calculatePeriodStats();
@@ -576,6 +563,7 @@ function votiPage() {
                 this.buildTrends();
                 this.buildFilterOptions();
                 this.applyFilters();
+                this.gradesLoaded = true;
             } catch (e) {
                 console.error('Errore caricamento voti');
                 this.loadError = e.message || 'Errore di connessione';
@@ -604,7 +592,7 @@ function votiPage() {
             if (!el) return;
             // stesso colore del badge del voto (classi .grade-badge-*);
             // --cm-glow-glow = versione con alpha per l'alone esterno
-            const band = gradeBand(grade.value);
+            const band = CM_GRADES.band(grade);
             const glowColor = band === 'green'
                 ? 'rgba(34,197,94,0.55)'
                 : band === 'orange'
@@ -647,14 +635,14 @@ function votiPage() {
 
         // Opzioni dei filtri derivate dai voti caricati (materie, mesi, periodi)
         buildFilterOptions() {
-            this.filterSubjects = [...new Set(this.grades.map(g => g.subject).filter(Boolean))]
+            this.filterSubjects = [...new Set(this.grades.map(CM_GRADES.subjectOf))]
                 .sort((a, b) => a.localeCompare(b, 'it'));
 
             this.filterMonths = [...new Set(this.grades.map(g => (g.date || '').slice(0, 7)).filter(Boolean))]
                 .sort()
                 .reverse(); // più recente prima
 
-            this.filterPeriods = [...new Set(this.grades.map(g => g.period).filter(Boolean))];
+            this.filterPeriods = [...new Set(this.grades.map(CM_GRADES.periodOf).filter(Boolean))];
         },
 
         monthLabel(month) {
@@ -667,14 +655,20 @@ function votiPage() {
         applyFilters() {
             const f = this.filters;
             let list = this.grades.filter(g =>
-                (!f.subject || g.subject === f.subject) &&
+                (!f.subject || CM_GRADES.subjectOf(g) === f.subject) &&
                 (!f.month || (g.date || '').startsWith(f.month)) &&
-                (!f.period || g.period === f.period)
+                (!f.period || CM_GRADES.periodOf(g) === f.period)
             );
 
-            const val = g => { const n = parseFloat(g.value); return isNaN(n) ? -Infinity : n; };
-            if (f.order === 'high')       list.sort((a, b) => val(b) - val(a));
-            else if (f.order === 'low')   list.sort((a, b) => val(a) - val(b));
+            const orderByGrade = direction => (a, b) => {
+                const left = CM_GRADES.score(a);
+                const right = CM_GRADES.score(b);
+                if (left === null) return right === null ? 0 : 1;
+                if (right === null) return -1;
+                return (left - right) * direction;
+            };
+            if (f.order === 'high')       list.sort(orderByGrade(-1));
+            else if (f.order === 'low')   list.sort(orderByGrade(1));
             else if (f.order === 'oldest') list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             else                          list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
@@ -687,183 +681,67 @@ function votiPage() {
         },
 
         calculateStats() {
-            if (this.grades.length === 0) {
-                this.stats = { total: 0, average: '-', max: '-', min: '-' };
-                return;
-            }
-
-            const numericGrades = this.grades
-                .map(g => gradeNumber(g.value))
-                .filter(v => !isNaN(v));
-
-            if (numericGrades.length === 0) {
-                this.stats = { total: this.grades.length, average: '-', max: '-', min: '-' };
-                return;
-            }
-
-            const sum = numericGrades.reduce((a, b) => a + b, 0);
-            const avg = (sum / numericGrades.length).toFixed(2);
-            const max = Math.max(...numericGrades);
-            const min = Math.min(...numericGrades);
-
+            const { average, min, max } = CM_GRADES.summarize(this.grades);
             this.stats = {
                 total: this.grades.length,
-                average: avg,
-                max: max,
-                min: min
+                average: average?.toFixed(2) ?? '-',
+                max: max ?? '-',
+                min: min ?? '-'
             };
         },
 
+        periodAverages(grades) {
+            const periods = CM_GRADES.groupBy(grades, CM_GRADES.periodOf);
+            return Array.from(periods, ([period, entries]) => ({ period, ...CM_GRADES.summarize(entries) }))
+                .filter(row => row.period && row.average !== null)
+                .map(({ period, average, count }) => ({ period, average: average.toFixed(2), count }))
+                .sort((a, b) => a.period.localeCompare(b.period, 'it', { numeric: true }));
+        },
+
         calculatePeriodStats() {
+            const { average } = CM_GRADES.summarize(this.grades);
             this.periodStats = {
-                overallAverage: 0,
-                ringRatio: 0,
-                periodAverages: []
-            };
-
-            if (this.grades.length === 0) return;
-
-            const numericGrades = this.grades
-                .map(g => gradeNumber(g.value))
-                .filter(v => !isNaN(v));
-
-            if (numericGrades.length === 0) return;
-
-            const sum = numericGrades.reduce((a, b) => a + b, 0);
-            const overallAverage = parseFloat((sum / numericGrades.length).toFixed(2));
-            const ringRatio = overallAverage / 10;
-
-            const periodGroups = {};
-            this.grades.forEach(grade => {
-                if (grade.period) {
-                    const p = grade.period.trim();
-                    if (!periodGroups[p]) {
-                        periodGroups[p] = [];
-                    }
-                    periodGroups[p].push(grade);
-                }
-            });
-
-            const periodAverages = [];
-            Object.keys(periodGroups).forEach(period => {
-                const gradesInPeriod = periodGroups[period];
-                if (gradesInPeriod.length === 0) return;
-
-                const numericGradesInPeriod = gradesInPeriod
-                    .map(g => gradeNumber(g.value))
-                    .filter(v => !isNaN(v));
-
-                if (numericGradesInPeriod.length === 0) return;
-
-                const periodSum = numericGradesInPeriod.reduce((a, b) => a + b, 0);
-                const avg = parseFloat((periodSum / numericGradesInPeriod.length).toFixed(2));
-
-                periodAverages.push({
-                    period: period,
-                    average: avg.toFixed(2),
-                    count: numericGradesInPeriod.length
-                });
-            });
-
-            this.periodStats = {
-                overallAverage: overallAverage.toFixed(2),
-                ringRatio: ringRatio,
-                periodAverages: periodAverages
+                overallAverage: average?.toFixed(2) ?? 0,
+                ringRatio: (average ?? 0) / 10,
+                periodAverages: this.periodAverages(this.grades)
             };
         },
 
         calculateRecoverySubjects() {
+            // Il periodo è determinato dalla valutazione più recente con una data.
+            const dated = this.grades.filter(grade => CM_GRADES.periodOf(grade) && grade.date);
+            const latest = dated.reduce((a, b) => !a || b.date > a.date ? b : a, null);
+            const period = latest ? CM_GRADES.periodOf(latest) : '';
+            const grades = period ? this.grades.filter(grade => CM_GRADES.periodOf(grade) === period) : this.grades;
             this.recoverySubjects = [];
-
-            if (this.grades.length === 0) return;
-
-            // Periodo attuale = quello del voto più recente:
-            // con un voto del nuovo periodo si mostrano solo quelle del nuovo periodo
-            const dated = this.grades.filter(g => g.period && g.date);
-            const currentPeriod = dated.length
-                ? dated.reduce((a, b) => (a.date >= b.date ? a : b)).period
-                : null;
-            const pool = currentPeriod
-                ? this.grades.filter(g => g.period === currentPeriod)
-                : this.grades;
-
-            const subjectGroups = {};
-            pool.forEach(grade => {
-                if (!subjectGroups[grade.subject]) {
-                    subjectGroups[grade.subject] = [];
-                }
-                subjectGroups[grade.subject].push(grade);
-            });
-
-            Object.keys(subjectGroups).forEach(subject => {
-                const grades = subjectGroups[subject];
-                const numericGrades = grades
-                    .map(g => parseFloat(g.value))
-                    .filter(v => !isNaN(v));
-
-                if (numericGrades.length === 0) return;
-
-                const sum = numericGrades.reduce((a, b) => a + b, 0);
-                const avg = sum / numericGrades.length;
-
-                if (avg >= 6) return;
-
-                // Calcola quanti voti da 10 servono per portare la media a 6
-                // Formula: n * 10 - sum >= 6 * (n + currentCount) - sum
-                // Risolviamo: n = max(0, ceil((6 * currentCount - sum) / (10 - 6)))
-                const currentCount = numericGrades.length;
-                const deficit = 6 * currentCount - sum;
-                // Ogni voto da 10 contribuisce (10 - avg_corrente) alla media, ma ci serve raggiungere 6
-                // Voti necessari con voto 10: (6 * (n+1) - sum) / n, con n progressivo
-                // In realtà: media_6 con n voti da 10 = (sum + 10*n) / (currentCount + n) >= 6
-                // sum + 10n >= 6*currentCount + 6n -> 4n >= 6*currentCount - sum -> n >= (6*currentCount - sum)/4
-                const minRecoveringGrades = Math.max(0, Math.ceil(deficit / 4));
-
-                // Calcola il voto minimo necessario con i voti esistenti
-                // Per ogni voto che si aggiunge, la media tende verso 10
-                // VotoMinim con n voti = 6*(currentCount+n) - sum
-                // Ma se questo supera 10, non è fattibile con un singolo voto
-                // In quel caso, mostra quanti voti da 10 servono
-
-                let gradeToTake = 6 * (currentCount + 1) - sum;
-                let recoveryExplanation = null;
-                let recoveryCount = 1;
-
-                if (gradeToTake > 10) {
-                    // Calcola quanti voti da 10 servono
-                    const deficitForAvg = 6 * currentCount - sum;
-                    recoveryCount = Math.ceil(deficitForAvg / 4);
-                    gradeToTake = 10;
-                    recoveryExplanation = recoveryCount > 1
-                        ? `Serbero ${recoveryCount} voti da 10 per raggiungere la media 6`
-                        : 'Solo voti da 10 può portare a 6';
-                } else if (gradeToTake < 3) {
-                    gradeToTake = 3;
-                }
-
-                this.recoverySubjects.push({
-                    subject: subject,
-                    average: avg.toFixed(2),
-                    gradeToTake: Math.min(10, Math.max(3, parseFloat(gradeToTake.toFixed(2)))).toFixed(2),
-                    recoveryCount: recoveryCount,
-                    explanation: recoveryExplanation
-                });
-            });
-
-            this.recoverySubjects.sort((a, b) => parseFloat(a.average) - parseFloat(b.average));
+            for (const [subject, entries] of CM_GRADES.groupBy(grades, CM_GRADES.subjectOf)) {
+                const result = CM_GRADES.recovery(entries);
+                if (!result) continue;
+                const { average, votesNeeded, lastGrade } = result;
+                const grade = lastGrade.toFixed(2);
+                const neededGrades = votesNeeded <= 3
+                    ? `${'10, '.repeat(Math.max(0, votesNeeded - 2))}10 e ${grade}`
+                    : `${votesNeeded - 1} voti da 10 e uno da almeno ${grade}`;
+                const recoveryHint = votesNeeded === 1
+                    ? `Per recuperare ti serve almeno un ${grade}`
+                    : `Per recuperare ti servono almeno ${votesNeeded} voti: ${neededGrades}`;
+                this.recoverySubjects.push({ subject, average: average.toFixed(2), votesNeeded, recoveryHint });
+            }
+            this.recoverySubjects.sort((a, b) => Number(a.average) - Number(b.average));
         },
 
         // Andamento per materia: confronto con il voto precedente della stessa materia
         buildTrends() {
             this.trends = {};
-            const prevValue = {};
+            const prevValue = new Map();
             // ordina dal più vecchio al più recente, indipendentemente dall'ordine della API
             const asc = [...this.grades].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
             asc.forEach(g => {
-                const v = parseFloat(g.value);
-                if (isNaN(v)) return;
-                const prev = prevValue[g.subject];
+                const v = CM_GRADES.score(g);
+                if (v === null) return;
+                const subject = CM_GRADES.subjectOf(g);
+                const prev = prevValue.get(subject);
                 if (prev === undefined) {
                     this.trends[g.id] = 'flat';            // primo voto dell'anno
                 } else {
@@ -872,7 +750,7 @@ function votiPage() {
                                     : diff <= -1 ? 'down'   // almeno -1
                                     : 'flat';                // mezzo voto o invariato
                 }
-                prevValue[g.subject] = v;
+                prevValue.set(subject, v);
             });
         },
 
@@ -899,7 +777,7 @@ function votiPage() {
 
         getGradeColorClass(value) {
             // Classi badge sono CSS native (non Tailwind), valgono in entrambi i temi
-            switch (gradeBand(value)) {
+            switch (CM_GRADES.band(value)) {
                 case 'blue':   return 'grade-badge grade-badge-blue';
                 case 'green':  return 'grade-badge grade-badge-green';
                 case 'orange': return 'grade-badge grade-badge-orange';
@@ -942,75 +820,17 @@ function votiPage() {
         },
 
         calculateSubjectPeriodStats() {
-            this.subjectPeriodStats = [];
-
-            if (this.grades.length === 0) return;
-
-            // Group grades by subject
-            const subjectGroups = {};
-            this.grades.forEach(grade => {
-                const subject = grade.subject || 'Altro';
-                if (!subjectGroups[subject]) {
-                    subjectGroups[subject] = [];
-                }
-                subjectGroups[subject].push(grade);
-            });
-
-            // For each subject, calculate averages per period
-            Object.keys(subjectGroups).forEach(subject => {
-                const grades = subjectGroups[subject];
-                const periodGroups = {};
-
-                grades.forEach(g => {
-                    const period = g.period || 'N/A';
-                    if (!periodGroups[period]) {
-                        periodGroups[period] = [];
-                    }
-                    periodGroups[period].push(g);
-                });
-
-                const periodAverages = [];
-                let subjectTotal = 0;
-                let subjectCount = 0;
-
-                Object.keys(periodGroups).forEach(period => {
-                    const pg = periodGroups[period];
-                    const numericGrades = pg
-                        .map(g => gradeNumber(g.value))
-                        .filter(v => !isNaN(v));
-
-                    if (numericGrades.length === 0) return;
-
-                    const sum = numericGrades.reduce((a, b) => a + b, 0);
-                    const avg = (sum / numericGrades.length).toFixed(2);
-                    periodAverages.push({
-                        period: period,
-                        average: avg,
-                        count: numericGrades.length
-                    });
-                    subjectTotal += sum;
-                    subjectCount += numericGrades.length;
-                });
-
-                if (periodAverages.length > 0) {
-                    periodAverages.sort((a, b) => a.period.localeCompare(b.period));
-                    const overallAvg = subjectCount > 0 ? (subjectTotal / subjectCount).toFixed(2) : '-';
-                    this.subjectPeriodStats.push({
-                        subject: subject,
-                        overallAverage: overallAvg,
-                        periodAverages: periodAverages
-                    });
-                }
-            });
-
-            this.subjectPeriodStats.sort((a, b) => a.subject.localeCompare(b.subject));
+            const groups = CM_GRADES.subjects(this.grades);
+            this.subjectPeriodStats = groups.map(({ subject, average, entries }) => ({
+                subject,
+                average,
+                overallAverage: average.toFixed(2),
+                periodAverages: this.periodAverages(entries)
+            }));
         },
 
         subjectGeneralAverage() {
-            if (this.subjectPeriodStats.length === 0) return '--';
-            const sum = this.subjectPeriodStats.reduce((acc, s) => acc + parseFloat(s.overallAverage), 0);
-            const avg = (sum / this.subjectPeriodStats.length).toFixed(2);
-            return isNaN(avg) ? '--' : avg;
+            return CM_GRADES.generalAverage(this.subjectPeriodStats)?.toFixed(2) ?? '--';
         },
 
         openSubjectGrades(subject) {
@@ -1020,9 +840,8 @@ function votiPage() {
         },
 
         isFailing(value) {
-            const num = gradeNumber(value);
-            // bara da 5 in giù: i 5.0-5.5 restano recuperabili e non la mostrano
-            return !isNaN(num) && num <= 5;
+            const num = CM_GRADES.score(value);
+            return num !== null && num <= 5;
         },
 
         async loadProfile() {

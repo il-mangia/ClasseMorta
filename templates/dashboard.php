@@ -1,6 +1,7 @@
 <?php
 $title = 'Dashboard - ClasseMorta';
 $showHeader = true;
+$usesGradeStats = true;
 ob_start();
 ?>
 
@@ -188,7 +189,7 @@ ob_start();
                                 @keydown.enter.prevent="openGrade(grade)"
                             >
                                 <div class="flex items-start justify-between gap-2">
-                                    <span :class="gradeBadgeClass(grade.value)" x-text="grade.value"></span>
+                                    <span :class="gradeBadgeClass(grade)" x-text="grade.value"></span>
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500" x-text="formatShortDate(grade.date)"></span>
                                 </div>
                                 <div class="min-w-0">
@@ -395,56 +396,6 @@ ob_start();
 
 <script nonce="<?= $nonce ?>">
 function dashboard() {
-    // Voti in lettere → valore numerico di riferimento, usato per i colori
-    // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
-    const GRADE_CODE_VALUES = {
-        'o':  10,   // Ottimo (9–10)
-        'ds': 9,    // Distinto (8–9)
-        'b':  8,    // Buono (7–8)
-        'dc': 7,    // Discreto (6.5–7)
-        's':  6,    // Sufficiente (6)
-        'i':  5,    // Insufficiente (4–5)
-        'np': 4     // Non preparato (2–4, insufficienza grave)
-    };
-
-    // Codici "non a voto" → fascia BLU (nessun equivalente numerico):
-    // valutazione qualitativa, non un punteggio da media.
-    const GRADE_BLUE_CODES = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
-
-    // Voto effettivo: numero se numerico, altrimenti l'equivalente del codice
-    // letterale (case-insensitive); NaN se sconosciuto (colore neutro).
-    // Gestisce anche il carattere ½ (6½ → 6.5) e la virgola come separatore decimale.
-    const gradeNumber = value => {
-        if (value === null || value === undefined) return NaN;
-        const str = String(value).trim();
-
-        // Gestisci carattere ½ (½ = 0.5)
-        let processed = str.replace(/½/g, '.5');
-
-        // Normalizza la virgola come separatore decimale
-        if (processed.includes(',') && !processed.includes('.')) {
-            processed = processed.replace(',', '.');
-        }
-
-        const num = parseFloat(processed);
-        if (!isNaN(num)) return num;
-
-        const code = str.toLowerCase();
-        return Object.prototype.hasOwnProperty.call(GRADE_CODE_VALUES, code)
-            ? GRADE_CODE_VALUES[code]
-            : NaN;
-    };
-
-    const gradeBand = value => {
-        const code = String(value || '').trim().toLowerCase();
-        if (GRADE_BLUE_CODES.has(code)) return 'blue';
-        const num = gradeNumber(value);
-        if (isNaN(num)) return null;
-        if (num >= 6) return 'green';
-        if (num >= 5) return 'orange';
-        return 'red';
-    };
-
     return {
         username: '',
         stats: { grades_count: 0, pending_homework: 0, agenda_count: 0, unread_notices: 0, media_votes: '-', media_general: '-', media_subjects: [] },
@@ -547,26 +498,14 @@ function dashboard() {
                     : 0;
                 this.stats.unread_notices = Array.isArray(notices) ? notices.filter(n => !n.read).length : 0;
 
-                // Medie per la card dashboard (scelta nelle Impostazioni: voti/generale/materie).
-                const numeric = (Array.isArray(grades) ? grades : [])
-                    .map(g => ({ subject: g.subject || 'Materia', value: gradeNumber(g.value) }))
-                    .filter(g => !isNaN(g.value));
-                this.stats.media_votes = numeric.length
-                    ? (numeric.reduce((sum, g) => sum + g.value, 0) / numeric.length).toFixed(2)
-                    : '-';
-                const bySubject = {};
-                numeric.forEach(g => { (bySubject[g.subject] ??= []).push(g.value); });
-                this.stats.media_subjects = Object.entries(bySubject)
-                    .map(([subject, values]) => ({
-                        subject,
-                        average: (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2),
-                    }))
-                    .sort((a, b) => a.subject.localeCompare(b.subject));
-                // Media generale = media delle medie per materia (ogni materia pesa
-                // uguale), stesso metodo della card di voti.php e di ClasseViva.
-                this.stats.media_general = this.stats.media_subjects.length
-                    ? (this.stats.media_subjects.reduce((sum, s) => sum + parseFloat(s.average), 0) / this.stats.media_subjects.length).toFixed(2)
-                    : '-';
+                const gradeList = Array.isArray(grades) ? grades : [];
+                const subjects = CM_GRADES.subjects(gradeList);
+                this.stats.media_votes = CM_GRADES.summarize(gradeList).average?.toFixed(2) ?? '-';
+                this.stats.media_subjects = subjects.map(({ subject, average }) => ({
+                    subject,
+                    average: average.toFixed(2),
+                }));
+                this.stats.media_general = CM_GRADES.generalAverage(subjects)?.toFixed(2) ?? '-';
             } catch (e) {
                 console.error('Errore caricamento stats');
             }
@@ -703,7 +642,7 @@ function dashboard() {
         },
 
         gradeBadgeClass(value) {
-            switch (gradeBand(value)) {
+            switch (CM_GRADES.band(value)) {
                 case 'blue':   return 'grade-badge grade-badge-blue';
                 case 'green':  return 'grade-badge grade-badge-green';
                 case 'orange': return 'grade-badge grade-badge-orange';

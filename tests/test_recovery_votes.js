@@ -2,6 +2,7 @@
 // Estrae lo script reale di votiPage() dal template ed esercita
 // calculateRecoverySubjects() senza DOM: `node tests/test_recovery_votes.js`.
 const fs = require('fs');
+const CM_GRADES = require('../static/grade-stats.js');
 const path = require('path');
 const assert = require('assert');
 
@@ -45,16 +46,27 @@ r = recoveryFor([2, 2]);
 assert.strictEqual(r.votesNeeded, 2);
 assert.strictEqual(r.recoveryHint, 'Per recuperare ti servono almeno 2 voti: 10 e 10.00');
 
-// Voti in codice lettera conteggiati come gradeNumber (i=4.5): media 4.75,
-// con un solo voto si torna a 6 prendendo 8.50. Prima della correzione
-// il codice lettera era escluso e il suggerimento era 7.00 (media del solo 5).
+// Il codice "i" vale 5 come nelle medie.
 r = recoveryFor(['i', 5]);
+assert.strictEqual(r.average, '5.00');
 assert.strictEqual(r.votesNeeded, 1);
-assert.strictEqual(r.recoveryHint, 'Per recuperare ti serve almeno un 8.50');
+assert.strictEqual(r.recoveryHint, 'Per recuperare ti serve almeno un 8.00');
+
+// Storia a 5,5: il separatore decimale non deve ridurre la media a 5.
+r = recoveryFor(['5,5', '5½']);
+assert.strictEqual(r.average, '5.50');
+assert.strictEqual(r.recoveryHint, 'Per recuperare ti serve almeno un 7.00');
+
+// I voti al 50% incidono meno sulla media e sulla stima del prossimo voto.
+const weighted = CM_GRADES.recovery([{ value: '4', weight_factor: 50 }, { value: '6' }]);
+assert.strictEqual(weighted.lastGrade, 7);
 
 // Media già sufficiente: nessuna materia da recuperare.
 const page = votiPage();
-page.grades = [{ id: '1', subject: 'Ok', value: '6', period: 'Primo periodo', date: '2026-01-01' }];
+page.grades = [
+    { id: '1', subject: 'Ok', value: 'b', period: 'Primo periodo', date: '2026-01-01' },
+    { id: '2', subject: 'Ok', value: '5', period: 'Primo periodo', date: '2026-01-02' }
+];
 page.calculateRecoverySubjects();
 assert.strictEqual(page.recoverySubjects.length, 0);
 

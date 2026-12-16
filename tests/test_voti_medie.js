@@ -5,6 +5,7 @@
 // - lista vuota e shape non-array non rompono lo stato.
 // Uso: `node tests/test_voti_medie.js`
 const fs = require('fs');
+const CM_GRADES = require('../static/grade-stats.js');
 const path = require('path');
 const assert = require('assert');
 
@@ -121,6 +122,59 @@ global.fetch = (...args) => fetchImpl(...args);
     assert.strictEqual(empty.loadError, '', 'lista vuota non e un errore');
     assert.deepStrictEqual(empty.subjectPeriodStats, [], 'nessuna media con lista vuota');
     assert.strictEqual(empty.subjectGeneralAverage(), '--', 'banner senza voti validi: -- e non NaN');
+
+    const dashboardTemplate = fs.readFileSync(path.join(__dirname, '..', 'templates', 'dashboard.php'), 'utf8');
+    const dashboardScript = dashboardTemplate.match(/<script nonce="<\?= \$nonce \?>">([\s\S]*?)<\/script>/);
+    assert(dashboardScript, 'script dashboard presente');
+    eval(dashboardScript[1]);
+
+    const fixtures = [
+        { ...grade('Storia', '4', 'Primo periodo', '2026-10-01'), weight_factor: 50 },
+        { ...grade('Storia', '7-', 'Primo periodo', '2026-10-02'), decimal_value: 6.75, weight_factor: 100 },
+        { ...grade('Storia', '3', 'Primo periodo', '2026-10-03'), no_average: true },
+        { ...grade('Storia', '3', 'Primo periodo', '2026-10-04'), color: 'blue' },
+        { ...grade('Storia', '3', 'Primo periodo', '2026-10-05'), canceled: true },
+        { ...grade('Storia', '3', 'Primo periodo', '2026-10-06'), weight_factor: 0 },
+        { ...grade('Religione', 'dc', 'Primo periodo', '2026-10-01'), no_average: true },
+        grade('Storia', '3abc', 'Primo periodo', '2026-10-07'),
+    ];
+    fetchImpl = async url => ({ ok: true, json: async () => url.endsWith('/grades') ? fixtures : [] });
+    const main = dashboard();
+    const weighted = votiPage();
+    weighted.$nextTick = async () => {};
+    await Promise.all([main.loadStats(), weighted.loadGrades()]);
+    assert.strictEqual(weighted.subjectPeriodStats.find(s => s.subject === 'Storia').overallAverage, '5.83');
+    assert.strictEqual(weighted.subjectPeriodStats.find(s => s.subject === 'Religione').overallAverage, '7.00');
+    assert.strictEqual(main.stats.media_general, '6.42');
+    assert.strictEqual(main.stats.media_general, weighted.subjectGeneralAverage());
+    assert.strictEqual(main.stats.media_votes, weighted.stats.average);
+    assert.strictEqual(weighted.trends[fixtures[1].id], 'up');
+    assert.strictEqual(weighted.trends[fixtures[3].id], undefined);
+
+    weighted.grades = [
+        grade('A', '4', 'Primo periodo', '2026-10-01'),
+        grade('A', '4,5', 'Primo periodo', '2026-10-02'),
+        grade('A', '10', 'Primo periodo', '2026-10-03'),
+        grade('B', '10', 'Primo periodo', '2026-10-01'),
+    ];
+    weighted.calculateSubjectPeriodStats();
+    assert.strictEqual(weighted.subjectGeneralAverage(), '8.08', 'arrotonda solo la media finale');
+
+    assert.deepStrictEqual(['o', 'ds', 'b', 'dc', 's', 'i', 'np'].map(value => CM_GRADES.score({ value })), [10, 9, 8, 7, 6, 5, 4]);
+
+    window.location.search = '?view=scrutini';
+    let reportCalls = 0;
+    fetchImpl = async url => {
+        assert(url.endsWith('/scrutini'));
+        reportCalls++;
+        return { ok: true, json: async () => [{ id: 1, title: 'Pagella di prova' }] };
+    };
+    const scrutini = votiPage();
+    await scrutini.init();
+    await scrutini.openScrutini();
+    assert.strictEqual(scrutini.activeView, 'scrutini');
+    assert.strictEqual(scrutini.scrutini[0].title, 'Pagella di prova');
+    assert.strictEqual(reportCalls, 1, 'nessuna richiesta duplicata agli scrutini');
 
     console.log('test_voti_medie.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });
