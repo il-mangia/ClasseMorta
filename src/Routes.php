@@ -860,8 +860,14 @@ final class Routes
 
     private static function api_logout(): void
     {
+        $data = request_body();
+        $csrfToken = $data['csrf'] ?? null;
+        if (!is_string($csrfToken) || !csrf_verify($csrfToken)) {
+            json_error('Token CSRF non valido', 403);
+        }
         db_session_revoke($_COOKIE[session_cookie_name()] ?? null);
         clear_session_cookie();
+        csrf_reset();
         json_response(['success' => true]);
     }
 
@@ -1157,6 +1163,10 @@ final class Routes
         $data = request_body();
         if (!is_array($data)) {
             json_error('Dati circolare non validi', 400);
+        }
+        $csrfToken = $data['csrf'] ?? null;
+        if (!is_string($csrfToken) || !csrf_verify($csrfToken)) {
+            json_error('Token CSRF non valido', 403);
         }
         $noticeId = $data['notice_id'] ?? null;
         if (is_string($noticeId) && preg_match('/^[0-9]{1,19}$/', $noticeId)) {

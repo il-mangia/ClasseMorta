@@ -109,7 +109,7 @@ $cm_theme = $cm_theme ?? 'auto';
     <?= $head ?>
 </head>
 <body class="bg-blush-50 dark:bg-blush-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
-    <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;</script>
+    <script nonce="<?= e($nonce) ?>">const CM_BASE = <?= json_encode(cm_base_path()); ?>;const CM_CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;</script>
     <?php if ($showHeader): ?>
     <!-- Global Navbar -->
     <header class="cm-header sticky z-40">
@@ -159,7 +159,7 @@ $cm_theme = $cm_theme ?? 'auto';
                             </div>
                             <a href="<?= e(url('/impostazioni')) ?>" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800">Impostazioni</a>
                             <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="loadProfile()">Profilo</a>
-                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="logout()">Esci</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" @click.prevent="csrfLogout()">Esci</a>
                         </div>
                     </div>
                 </div>
@@ -206,6 +206,14 @@ $cm_theme = $cm_theme ?? 'auto';
                     } catch {
                         this.profile = null;
                     }
+                },
+                async csrfLogout() {
+                    const response = await fetch(CM_BASE + '/api/auth/logout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ csrf: CM_CSRF_TOKEN })
+                    });
+                    if (response.ok || response.status === 401) window.location.assign(CM_BASE + '/login');
                 },
                 async logout() {
                     const response = await fetch(CM_BASE + '/api/auth/logout', { method: 'POST' });
