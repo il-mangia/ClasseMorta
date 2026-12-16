@@ -1,31 +1,34 @@
-MIT License
+ClasseMorta License (Version 1.0)
 
 Copyright (c) 2024-2025 il-mangia / ClasseMorta Contributors
+Original code: https://github.com/il-mangia/ClasseMorta
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+---
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## Licenza di utilizzo non commerciale
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+QUESTA LICENZA CONCEDE ALL'UTENTE I DIRITTI DI UTILIZZO, COPIA, MODIFICA E DISTRIBUZIONE DEL SOFTWARE SOLO PER UTILIZZO PERSONALE, DIDATTICO OR NON COMMERCIALE.
+
+### Condizioni permessi
+- ✅ Uso personale del software
+- ✅ Installazione e configurazione su server personali
+- ✅ Modifica del codice per scopi personali/didattici
+- ✅ Accesso al codice sorgente per studio/edizione
+- ✅ Distribuzione NON autorizzata
+
+### Condizioni vietate
+- ❌ Vendita, sublicenza o commercializzazione del software
+- ❌ Ri-utilizzo del codice in altri progetti (open source o chiusi)
+- ❌ Creazione di prodotti derivati o fork commerciali
+- ❌ Offerta del software come servizio a terzi
+- ❌ Utilizzo per scopi commerciali o aziendali
 
 ---
 
 ### Note sulle dipendenze
 
 Questo progetto utilizza la libreria **Classeviva.py** (https://pypi.org/project/Classeviva.py/),
-rilasciata sotto licenza **MIT License** (Copyright (c) 2023-2024 Francesco G. / Contributors).
+rilasciata sotto licenza MIT License (Copyright (c) 2023-2024 Francesco G. / Contributors).
 
 ClasseMorta importa Classeviva.py come dipendenza esterna tramite `requirements.txt` e non ne
 modifica, incorpora o ridistribuisce il codice sorgente.
@@ -46,3 +49,19 @@ modifica, incorpora o ridistribuisce il codice sorgente.
   - Qualsiasi conseguenza derivante dall'uso di questo software
 
 **Usa a tuo rischio e pericolo.**
+
+---
+
+### Informativa Privacy
+
+ClasseMorta raccoglie e tratta le seguenti informazioni:
+- Dati di login (username/password) inviati esclusivamente a ClasseViva per l'autenticazione
+- Cookie di sessione per mantenere l'accesso
+- Dati tecnici di rete (IP, user-agent) per la sicurezza
+- Eventuali dati personali inseriti volontariamente dall'utente
+
+Per dettagli completa consulta: https://classemorta.netsons.org/privacy.html
+
+---
+
+© 2024-2025 il-mangia. Tutti i diritti riservati.
