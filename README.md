@@ -12,7 +12,7 @@ Progettato dagli studenti, per gli studenti.
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-UI-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![Alpine.js](https://img.shields.io/badge/Alpine.js-Frontend-8BC0D0?style=flat-square)](https://alpinejs.dev/)
-[![Licenza MIT](https://img.shields.io/badge/License-MIT-8b5cf6?style=flat-square)](LICENSE)
+[![Licenza](https://img.shields.io/badge/License-Non-Commercial-8b5cf6?style=flat-square)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/il-mangia/ClasseMorta?style=flat-square&color=yellow)](https://github.com/il-mangia/ClasseMorta/stargazers)
 [![Watchers](https://img.shields.io/github/watchers/il-mangia/ClasseMorta?style=flat-square&label=watchers&color=informational)](https://github.com/il-mangia/ClasseMorta/watchers)
 
@@ -187,7 +187,7 @@ sei già titolare con il tuo account scolastico.
 
 Per ulteriori dettagli legali e tecnici, consulta:
 - [docs/SECURITY.md](docs/SECURITY.md) — misure di sicurezza implementate.
-- [LICENSE](LICENSE) — testo completo della licenza MIT.
+- [LICENSE](LICENSE) — testo completo della licenza (ClasseMorta License).
 
 ## 🗺 Roadmap
 
@@ -209,4 +209,4 @@ Per ulteriori dettagli legali e tecnici, consulta:
 
 ## 📄 Licenza
 
-MIT — vedi [LICENSE](LICENSE).
+**ClasseMorta License (Version 1.0)** — uso esclusivamente non commerciale e non riutilizzabile. Vedi [LICENSE](LICENSE).
