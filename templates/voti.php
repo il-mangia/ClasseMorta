@@ -22,9 +22,10 @@ ob_start();
             </div>
             <!-- Tab Switch -->
             <div class="mb-6">
-                <div class="flex flex-col sm:flex-row sm:gap-3">
+                <div class="flex flex-col sm:flex-row sm:gap-3 justify-center">
                     <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-primary-600 shadow-sm dark:bg-neutral-800 dark:text-primary-400">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                              :class="activeView === 'voti' ? 'bg-primary-600 text-white scale-110' : 'bg-white text-primary-600 shadow-sm dark:bg-neutral-800 dark:text-primary-400'">
                             <i class="fas fa-list" aria-hidden="true"></i>
                         </span>
                         <span>
@@ -33,7 +34,8 @@ ob_start();
                         </span>
                     </button>
                     <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-600 shadow-sm dark:bg-neutral-800 dark:text-emerald-400">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                              :class="activeView === 'medie' ? 'bg-green-600 text-white scale-110' : 'bg-white text-green-600 shadow-sm dark:bg-neutral-800 dark:text-green-600'">
                             <i class="fas fa-chart-line" aria-hidden="true"></i>
                         </span>
                         <span>
@@ -42,7 +44,8 @@ ob_start();
                         </span>
                     </button>
                     <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400">
+                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                              :class="activeView === 'scrutini' ? 'bg-amber-900 text-white scale-110' : 'bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400'">
                             <i class="fas fa-file-invoice" aria-hidden="true"></i>
                         </span>
                         <span>
@@ -949,20 +952,17 @@ function votiPage() {
             const base = 'group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left';
             const isActive = this.activeView === view;
 
-            // Tutti i pulsanti hanno lo stesso stile di base
-            // Solo "Elenco voti" e "Medie per Materia" hanno classi diversa quando attivi
-            // "Scrutini" è sempre trattato come view secondaria con bg-primary-600 quando attivo
             if (isActive) {
                 if (view === 'voti') {
-                    // Elenco voti - colore primario
-                    return `${base} bg-primary-600 text-white`;
+                    // Elenco voti - colore primario con evidenziazione
+                    return `${base} bg-primary-600 text-white shadow-lg`;
                 }
                 if (view === 'medie') {
-                    // Medie per Materia - colore smeraldo
-                    return `${base} bg-emerald-600 text-white`;
+                    // Medie per Materia - colore verde con evidenziazione
+                    return `${base} bg-green-600 text-white shadow-lg`;
                 }
-                // Scrutini - colore primario
-                return `${base} bg-primary-600 text-white`;
+                // Scrutini - colore ambra scuro con evidenziazione
+                return `${base} bg-amber-900 text-white shadow-lg`;
             }
 
             // Pulsanti inattivi
