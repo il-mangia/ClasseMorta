@@ -364,9 +364,9 @@ ob_start();
                     <p class="text-slate-500 dark:text-slate-400 mb-4">Scarica le tue pagelle ai documenti della tua classe</p>
                 </div>
 
-                <!-- Pagelle placeholder - link che reindirizza alla pagina /scrutini -->
+                <!-- Pagelle placeholder - link che reindirizza a login spaggiari -->
                 <div class="border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center">
-                    <a href="<?= e(url('/scrutini')) ?>" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors">
+                    <a href="https://web.spaggiari.eu/home/app/default/login.php?ch=scuola" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors" target="_blank" rel="noopener noreferrer">
                         <i class="fas fa-download"></i> Vai a Scrutini
                     </a>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">
