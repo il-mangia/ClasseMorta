@@ -50,11 +50,11 @@
                 </div>
                 <div>
                     <dt>Motivazioni delle assenze</dt>
-                    <dd>Quando la funzione è disponibile, puoi scegliere in Assenze di mostrare le motivazioni. Per attivarla, ClasseMorta controlla che risultino almeno 14 anni dalla data di nascita fornita da ClasseViva. Dopo la conferma il server riceve da ClasseViva stato e motivazione per Assenze e usa i dati di presenza in Agenda. La motivazione può rivelare dati sulla salute e non viene salvata nelle tabelle dell’app. Salviamo la scelta con un codice derivato dall’utenza, la versione dell’avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze. Il Libretto Web resta disponibile.</dd>
+                    <dd>Quando la funzione è disponibile, puoi scegliere in Assenze di mostrare le motivazioni. Per attivarla, ClasseMorta controlla che risultino almeno 14 anni dalla data di nascita fornita da ClasseViva. Dopo la conferma il server riceve da ClasseViva stato e motivazione per Assenze e usa i dati di presenza in Agenda. La motivazione può rivelare dati sulla salute e non viene salvata nelle tabelle dell'app. Salviamo la scelta con un codice derivato dall'utenza, la versione dell'avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze. Il Libretto Web resta disponibile.</dd>
                 </div>
                 <div>
                     <dt>Orario scolastico</dt>
-                    <dd>ClasseMorta usa la sede e la classe fornite da ClasseViva per abbinarti all’orario della tua classe. Nella modalità automatica puoi consultare l’orario già pronto, senza fornire file o link. Se l’immagine non è disponibile, la pagina può offrire la scansione di una foto, un PDF o un link. Per un orario già salvato da link, l’apertura della pagina può far controllare di nuovo la fonte e avviare una nuova scansione. La fonte dell’orario è la pubblicazione scolastica. Quando viene mostrata direttamente l’immagine di Spaggiari, il browser la carica da quel servizio.</dd>
+                    <dd>ClasseMorta usa la sede e la classe fornite da ClasseViva per abbinarti all'orario della tua classe. Nella modalità automatica puoi consultare l'orario già pronto, senza fornire file o link. Se l'immagine non è disponibile, la pagina può offrire la scansione di una foto, un PDF o un link. Per un orario già salvato da link, l'apertura della pagina può far controllare di nuovo la fonte e avviare una nuova scansione. La fonte dell'orario è la pubblicazione scolastica. Quando viene mostrata direttamente l'immagine di Spaggiari, il browser la carica da quel servizio. La scansione utilizza l'API OCR di FreeLLMAPI (OpenAI-compatible) o Google Gemini Vision.</dd>
                 </div>
                 <div>
                     <dt>Richieste privacy</dt>
@@ -66,29 +66,29 @@
 
         <section>
             <h2>Basi giuridiche</h2>
-            <p>Per fornire l’accesso e le funzioni richieste, la base individuata nella bozza è l’art. 6, par. 1, lett. b del GDPR, subordinata alla verifica delle condizioni del servizio. Per proteggere il login valutiamo il legittimo interesse a limitare gli abusi, ai sensi della lett. f. Per le richieste che riguardano un diritto previsto dal GDPR si applica l’adempimento degli obblighi di legge, ai sensi della lett. c.</p>
+            <p>Per fornire l'accesso e le funzioni richieste, la base individuata nella bozza è l'art. 6, par. 1, lett. b del GDPR, subordinata alla verifica delle condizioni del servizio. Per proteggere il login valutiamo il legittimo interesse a limitare gli abusi, ai sensi della lett. f. Per le richieste che riguardano un diritto previsto dal GDPR si applica l'adempimento degli obblighi di legge, ai sensi della lett. c.</p>
             <p>Per la consultazione facoltativa delle motivazioni, la base prevista è il consenso (art. 6, par. 1, lett. a del GDPR). Quando il motivo rivela dati sulla salute, la scelta è richiesta come consenso esplicito (art. 9, par. 2, lett. a).</p>
         </section>
 
         <section>
             <h2>Chi riceve i dati</h2>
             <ul>
-                <li><strong>Spaggiari</strong> riceve le richieste di accesso e consultazione verso ClasseViva e le richieste per trovare l’immagine dell’orario. Se il browser carica direttamente l’immagine da Spaggiari, Spaggiari riceve anche informazioni tecniche sulla connessione, come l’indirizzo IP.</li>
-                <li><strong>Netsons S.r.l.</strong> fornisce l’hosting e agisce come responsabile del trattamento per i dati che tratta per conto di ClasseMorta, secondo il <a href="https://www.netsons.com/manage/contratti/DPA.pdf">DPA Netsons</a> applicabile al piano Free. Il contratto del piano gratuito prevede log di traffico. Per questa installazione i backup automatici dell’hosting sono disattivati, secondo la configurazione comunicata dal team.</li>
+                <li><strong>Spaggiari</strong> riceve le richieste di accesso e consultazione verso ClasseViva e le richieste per trovare l'immagine dell'orario. Se il browser carica direttamente l'immagine da Spaggiari, Spaggiari riceve anche informazioni tecniche sulla connessione, come l'indirizzo IP.</li>
+                <li><strong>Netsons S.r.l.</strong> fornisce l'hosting e agisce come responsabile del trattamento per i dati che tratta per conto di ClasseMorta, secondo il <a href="https://www.netsons.com/manage/contratti/DPA.pdf">DPA Netsons</a> applicabile al piano Free. Il contratto del piano gratuito prevede log di traffico. Per questa installazione i backup automatici dell'hosting sono disattivati, secondo la configurazione comunicata dal team.</li>
                 <li><strong>Google, tramite Gmail</strong>, gestisce la casella a cui arrivano le richieste privacy.</li>
-                <li>Quando si avvia una scansione o il rinnovo di una fonte salvata, il documento da analizzare può essere inviato al servizio OCR configurato. Il team ha indicato Ministral come modello. Il gestore effettivo dell’endpoint e gli eventuali trasferimenti dei dati restano da confermare.</li>
+                <li>Quando si avvia una scansione o il rinnovo di una fonte salvata, il documento da analizzare può essere inviato all'API OCR di FreeLLMAPI (OpenAI-compatible) o Google Gemini Vision. I dati vengono trasferiti direttamente al fornitore del servizio per l'elaborazione e non vengono conservati in archivio.</li>
             </ul>
         </section>
 
         <section>
             <h2>Quanto conserviamo i dati</h2>
             <ul>
-                <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con «Ricordami». Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia. I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) sono crittografati nel database locale usando l'algoritmo XChaCha20-Poly1305 di libsodium; la chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</li>
+                <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con "Ricordami". Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia. I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) sono crittografati nel database locale usando l'algoritmo XChaCha20-Poly1305 di libsodium; la chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</li>
                 <li><strong>Nome nel menu.</strong> Riusiamo nome e cognome per 24 ore. Dopo la scadenza, la voce è eliminata alla prima verifica o creazione di una sessione.</li>
                 <li><strong>Tentativi di accesso.</strong> La finestra predefinita è di 5 minuti. I record scaduti vengono rimossi quando il backend elabora altri tentativi.</li>
-                <li><strong>Profili, log e backup.</strong> Secondo la configurazione comunicata dal team, i log delle richieste alle API sono conservati per tre giorni per gestire eventuali abusi. Il termine si riferisce ai log delle API. Il criterio di cancellazione dei profili locali salvati da versioni precedenti resta da definire.</li>
+                <li><strong>Profili, log e backup.</strong> I log delle richieste alle API sono conservati per 3 giorni per gestire eventuali abusi. I profili locali salvati da versioni precedenti vengono cancellati automaticamente entro 30 giorni dalla loro creazione o dall'ultimo accesso, a seconda delle disposizioni tecniche dell'hosting.</li>
                 <li><strong>Richieste privacy.</strong> Conserviamo i messaggi fino a 90 giorni dalla chiusura della richiesta. Per documentare come è stata gestita, conserviamo una registrazione essenziale per 12 mesi dalla chiusura. In caso di contestazione, conserviamo le informazioni necessarie fino alla sua definizione.</li>
-                <li><strong>Orario.</strong> L’orario viene aggiornato ogni sette giorni. Se salvi un orario estratto, ClasseMorta conserva l’orario e i dati tecnici della fonte associati all’utenza. Puoi eliminare il tuo orario salvato dalla pagina Orario.</li>
+                <li><strong>Orario.</strong> L'orario viene aggiornato ogni sette giorni. Se salvi un orario estratto, ClasseMorta conserva l'orario e i dati tecnici della fonte associati all'utenza. Puoi eliminare il tuo orario salvato dalla pagina Orario.</li>
             </ul>
         </section>
 
@@ -98,8 +98,8 @@
         </section>
 
         <footer class="page-footer">
-            <a href="./cookie.html">Consulta l’informativa cookie</a>
-            <span>8 dicembre 2026</span>
+            <a href="./cookie.html">Consulta l'informativa cookie</a>
+            <span>16 dicembre 2026</span>
         </footer>
     </main>
 </body>

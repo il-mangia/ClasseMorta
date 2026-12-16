@@ -550,7 +550,7 @@ function bacheca() {
                     await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF' })
+                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF', csrf: CM_CSRF_TOKEN })
                     });
                     notice.read = true;
                 }
@@ -562,7 +562,14 @@ function bacheca() {
         },
 
         async logout() {
-            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+            const response = await fetch(CM_BASE + '/api/auth/logout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ csrf: CM_CSRF_TOKEN })
+            });
+            if (!response.ok) {
+                console.error('Logout fallito:', response.status);
+            }
             window.location.href = CM_BASE + '/login';
         }
     }
