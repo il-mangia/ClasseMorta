@@ -13,48 +13,49 @@ ob_start();
                 <i class="fas fa-arrow-left" aria-hidden="true"></i> Torna indietro
             </a>
         </div>
+        <!-- Page Header -->
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
+        </div>
+        <!-- Tab Switch -->
+        <div class="mb-6">
+            <div class="flex flex-col sm:flex-row sm:gap-3 justify-center">
+                <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                    <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                          :class="activeView === 'voti' ? 'bg-primary-600 text-white scale-110' : 'bg-white text-primary-600 shadow-sm dark:bg-neutral-800 dark:text-primary-400'">
+                        <i class="fas fa-list" aria-hidden="true"></i>
+                    </span>
+                    <span>
+                        <span class="block text-sm font-semibold">Elenco voti</span>
+                        <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Statistiche e voti per data</span>
+                    </span>
+                </button>
+                <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                    <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                          :class="activeView === 'medie' ? 'bg-green-600 text-white scale-110' : 'bg-white text-green-600 shadow-sm dark:bg-neutral-800 dark:text-green-600'">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i>
+                    </span>
+                    <span>
+                        <span class="block text-sm font-semibold">Medie per Materia</span>
+                        <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Media per periodo</span>
+                    </span>
+                </button>
+                <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
+                    <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
+                          :class="activeView === 'scrutini' ? 'bg-amber-900 text-white scale-110' : 'bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400'">
+                        <i class="fas fa-file-invoice" aria-hidden="true"></i>
+                    </span>
+                    <span>
+                        <span class="block text-sm font-semibold">Scrutini</span>
+                        <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Pagelle e recuperi</span>
+                    </span>
+                </button>
+            </div>
+        </div>
         <!-- Elenco Voti Tab -->
         <div x-show="activeView === 'voti'" x-transition>
-            <!-- Page Header -->
-            <div class="mb-6">
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Voti - Tutte le Materie</h2>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">I tuoi voti ordinati per data, con statistiche per periodo scolastico</p>
-            </div>
-            <!-- Tab Switch -->
-            <div class="mb-6">
-                <div class="flex flex-col sm:flex-row sm:gap-3 justify-center">
-                    <button @click="activeView = 'voti'" :class="tabBtnCls('voti')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
-                              :class="activeView === 'voti' ? 'bg-primary-600 text-white scale-110' : 'bg-white text-primary-600 shadow-sm dark:bg-neutral-800 dark:text-primary-400'">
-                            <i class="fas fa-list" aria-hidden="true"></i>
-                        </span>
-                        <span>
-                            <span class="block text-sm font-semibold">Elenco voti</span>
-                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Statistiche e voti per data</span>
-                        </span>
-                    </button>
-                    <button @click="activeView = 'medie'" :class="tabBtnCls('medie')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
-                              :class="activeView === 'medie' ? 'bg-green-600 text-white scale-110' : 'bg-white text-green-600 shadow-sm dark:bg-neutral-800 dark:text-green-600'">
-                            <i class="fas fa-chart-line" aria-hidden="true"></i>
-                        </span>
-                        <span>
-                            <span class="block text-sm font-semibold">Medie per Materia</span>
-                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Media per periodo</span>
-                        </span>
-                    </button>
-                    <button @click="activeView = 'scrutini'" :class="tabBtnCls('scrutini')" type="button" class="group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-4 py-3 text-center transition-colors sm:flex-row sm:gap-3 sm:text-left">
-                        <span class="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300"
-                              :class="activeView === 'scrutini' ? 'bg-amber-900 text-white scale-110' : 'bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400'">
-                            <i class="fas fa-file-invoice" aria-hidden="true"></i>
-                        </span>
-                        <span>
-                            <span class="block text-sm font-semibold">Scrutini</span>
-                            <span class="mt-0.5 hidden text-xs opacity-80 sm:block">Pagelle e recuperi</span>
-                        </span>
-                    </button>
-                </div>
-            </div>
+            <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
 
         <!-- Layout: Left = stats + period averages, Right = recovery subjects -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
