@@ -517,7 +517,7 @@ function bacheca() {
                 const response = await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ notice_id: id, evt_code: evtCode })
+                    body: JSON.stringify({ notice_id: id, evt_code: evtCode, csrf: CM_CSRF_TOKEN })
                 });
                 if (!response.ok) return;
                 const notice = this.total_list.find(n => n.id === id);
