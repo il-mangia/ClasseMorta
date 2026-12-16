@@ -134,39 +134,13 @@ $search = query_param('q', '');
 
 ## Utility Sicurezza
 
-### `csrf_token(): string`
+### `csrf_token(): ?string`
 
-Genera e restituisce il token CSRF della sessione corrente.
-
-```php
-// Genera un token casuale se non esiste
-$token = csrf_token();
-
-// Iniettare in JavaScript
-echo '<script>const CSRF = ' . json_encode(csrf_token()) . ';</script>';
-```
+Deriva il token CSRF dalla sessione autenticata. Restituisce `null` se la sessione è assente o scaduta.
 
 ### `csrf_verify(string $token): bool`
 
-Verifica che il token CSRF sia valido. Usa `hash_equals()` per prevenire timing attacks.
-
-```php
-$token = $_POST['csrf'] ?? null;
-if (!csrf_verify($token)) {
-    json_error('Token CSRF non valido', 403);
-}
-```
-
-### `csrf_reset(): void`
-
-Invalida il token CSRF (usato dopo operazioni sensibili).
-
-```php
-// Dopo il logout
-db_session_revoke($token);
-clear_session_cookie();
-csrf_reset();
-```
+Verifica il token ricevuto rispetto alla sessione corrente con `hash_equals()`. La revoca della sessione invalida anche il token associato.
 
 ### `origin_is_valid(): bool`
 

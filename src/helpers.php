@@ -356,28 +356,18 @@ function cm_nonce(?string $nonce = null): string
     return $current;
 }
 
-/** Genera e restituisce il token CSRF per la richiesta corrente. */
-function csrf_token(): string
+/** Deriva un token CSRF distinto dal cookie della sessione autenticata. */
+function csrf_token(): ?string
 {
-    if (isset($_SESSION['csrf_token'])) {
-        return $_SESSION['csrf_token'];
+    $sessionToken = current_session()['token'] ?? null;
+    if (!is_string($sessionToken) || $sessionToken === '') {
+        return null;
     }
-    $token = bin2hex(random_bytes(32));
-    $_SESSION['csrf_token'] = $token;
-    return $token;
+    return hash_hmac('sha256', 'classemorta:action-csrf', $sessionToken);
 }
 
-/** Verifica il token CSRF ricevuto. Restituisce true se valido, false altrimenti. */
 function csrf_verify(string $token): bool
 {
-    if (empty($_SESSION['csrf_token'])) {
-        return false;
-    }
-    return hash_equals($_SESSION['csrf_token'], $token);
-}
-
-/** Chiude la sessione e invalida il token CSRF. */
-function csrf_reset(): void
-{
-    unset($_SESSION['csrf_token']);
+    $expected = csrf_token();
+    return $expected !== null && hash_equals($expected, $token);
 }
