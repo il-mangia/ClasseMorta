@@ -458,7 +458,7 @@ function votiPage() {
         'b':  8,    // Buono (7-8)
         'dc': 7,    // Discreto (6.5-7)
         's':  6,    // Sufficiente (6)
-        'i':  5,    // Insufficiente (4-5)
+        'i':  5.5,  // Insufficiente / Recupero (5-5.5)
         'np': 4     // Non preparato (2-4, insufficienza grave)
     };
 
