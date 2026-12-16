@@ -1,5 +1,5 @@
 const CM_GRADES = (() => {
-    const letterValues = Object.freeze({ o: 10, ds: 9, b: 8, dc: 7, s: 6, i: 5, np: 4 });
+    const letterValues = Object.freeze({ o: 10, ds: 9, b: 8, dc: 7, s: 6, i: 5.5, np: 4 });
     const nonGrades = new Set(['-', '+', 'g', 'nc', 'es', 'cp']);
     const epsilon = 1e-9;
 

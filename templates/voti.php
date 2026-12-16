@@ -463,7 +463,7 @@ function votiPage() {
         { code: 'b',  label: 'Buono (8)' },
         { code: 'dc', label: 'Discreto (7)' },
         { code: 's',  label: 'Sufficiente (6)' },
-        { code: 'i',  label: 'Insufficiente (5)' },
+        { code: 'i',  label: 'Insufficiente/Recupero (5.5)' },
         { code: 'np', label: 'Non preparato (4)' },
         { code: '+',  label: 'Più (nessun voto)' },
         { code: '-',  label: 'Meno (nessun voto)' },

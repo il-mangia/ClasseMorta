@@ -160,7 +160,7 @@ global.fetch = (...args) => fetchImpl(...args);
     weighted.calculateSubjectPeriodStats();
     assert.strictEqual(weighted.subjectGeneralAverage(), '8.08', 'arrotonda solo la media finale');
 
-    assert.deepStrictEqual(['o', 'ds', 'b', 'dc', 's', 'i', 'np'].map(value => CM_GRADES.score({ value })), [10, 9, 8, 7, 6, 5, 4]);
+    assert.deepStrictEqual(['o', 'ds', 'b', 'dc', 's', 'i', 'np'].map(value => CM_GRADES.score({ value })), [10, 9, 8, 7, 6, 5.5, 4]);
 
     window.location.search = '?view=scrutini';
     let reportCalls = 0;
