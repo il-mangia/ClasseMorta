@@ -889,14 +889,18 @@ final class Routes
 
     private static function api_logout(): void
     {
+        $session = current_session();
+        if ($session === null) {
+            clear_session_cookie();
+            json_error('Sessione scaduta', 401);
+        }
         $data = request_body();
         $csrfToken = $data['csrf'] ?? null;
         if (!is_string($csrfToken) || !csrf_verify($csrfToken)) {
             json_error('Token CSRF non valido', 403);
         }
-        db_session_revoke($_COOKIE[session_cookie_name()] ?? null);
+        db_session_revoke((string) $session['token']);
         clear_session_cookie();
-        csrf_reset();
         json_response(['success' => true]);
     }
 

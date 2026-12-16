@@ -113,44 +113,7 @@ Segna una circolare come letta. Richiede token CSRF.
 
 ClasseMorta utilizza un sistema di tokens CSRF per proteggere le richieste POST che modificano lo stato.
 
-#### Generazione del Token
-
-Il token CSRF viene generato lato server e memorizzato nella sessione:
-
-```php
-// helpers.php
-function csrf_token(): string {
-    if (isset($_SESSION['csrf_token'])) {
-        return $_SESSION['csrf_token'];
-    }
-    $token = bin2hex(random_bytes(32));
-    $_SESSION['csrf_token'] = $token;
-    return $token;
-}
-```
-
-#### Inserimento nel Template
-
-Il token viene iniettato nel JavaScript tramite una variabile globale:
-
-```html
-<script nonce="<?= e($nonce) ?>">
-const CM_CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
-</script>
-```
-
-#### Verifica Lato Server
-
-Prima di elaborare qualsiasi richiesta POST sensibile, il server verifica il token:
-
-```php
-function csrf_verify(string $token): bool {
-    if (empty($_SESSION['csrf_token'])) {
-        return false;
-    }
-    return hash_equals($_SESSION['csrf_token'], $token);
-}
-```
+Il token CSRF è derivato dalla sessione autenticata e reso disponibile nel template come `CM_CSRF_TOKEN`. Il server lo confronta con il token ricevuto in ogni richiesta agli endpoint protetti. Quando la sessione viene revocata, il token associato non è più valido.
 
 #### Endpoint Protetti
 
@@ -187,7 +150,7 @@ Contiene utility per:
 - URL e asset (`url()`, `asset()`)
 - Formattazione date
 - Gestione richieste HTTP
-- **CSRF tokens** (`csrf_token()`, `csrf_verify()`, `csrf_reset()`)
+- **CSRF tokens** (`csrf_token()`, `csrf_verify()`)
 
 ### Routes.php
 

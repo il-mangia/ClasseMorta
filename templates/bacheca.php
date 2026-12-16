@@ -505,7 +505,10 @@ function bacheca() {
 
         async downloadNotice(id, evtCode = 'CF') {
             // ClasseViva nega l'allegato (404 "item must first be read") finché la circolare non è letta
-            await this.markAsRead(id, evtCode);
+            if (!await this.markAsRead(id, evtCode)) {
+                window.alert('Scaricamento non riuscito. Riprova.');
+                return;
+            }
             window.location.href = `${CM_BASE}/api/classeviva/noticeboard/${id}/download?evtCode=${evtCode}`;
             this.downloading = this.total_list.find(n => n.id === id)?.title || 'Circolare';
             clearTimeout(this.downloadTimer);
@@ -513,21 +516,24 @@ function bacheca() {
         },
 
         async markAsRead(id, evtCode = 'CF') {
+            const notice = this.total_list.find(item => item.id === id);
+            if (notice?.read) return true;
             try {
                 const response = await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notice_id: id, evt_code: evtCode, csrf: CM_CSRF_TOKEN })
                 });
-                if (!response.ok) return;
-                const notice = this.total_list.find(n => n.id === id);
+                if (!response.ok) return false;
                 if (notice) {
                     notice.read = true;
                     this.unread_list = this.total_list.filter(n => !n.read);
                     this.unread_notices = this.unread_list.length;
                 }
-            } catch (error) {
+                return true;
+            } catch {
                 console.error('Errore marcatura come letta');
+                return false;
             }
         },
 
@@ -535,42 +541,17 @@ function bacheca() {
             if (!confirm('Sei sicuro di voler segnare tutte le circolari come lette?')) {
                 return;
             }
-            try {
-                // In ClasseViva segnare come letta l'ultima circolare in ordine cronologico
-                // marca come lette tutte le precedenti dello stesso tipo (evtCode).
-                // Per sicurezza le marchiamo tutte via API se necessario, o ci affidiamo al comportamento dell'ultima.
-                // L'API noticeboard/readmulti/.../101 usata dal client sembra suggerire che supporti la marcatura multipla.
-                const unread = this.total_list.filter(n => !n.read);
-                if (!unread.length) return;
-
-                // Raggruppiamo per evtCode e prendiamo l'ID più alto (o eseguiamo per ognuna)
-                // Per semplicità e affidabilità, dato che l'utente vuole "tutte", le cicliamo o usiamo l'ultima.
-                // In ClasseMorta, markAsRead chiama l'API per una singola.
-                for (const notice of unread) {
-                    await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ notice_id: notice.id, evt_code: notice.evtCode || 'CF', csrf: CM_CSRF_TOKEN })
-                    });
-                    notice.read = true;
-                }
-                this.unread_list = this.total_list.filter(n => !n.read);
-                this.unread_notices = this.unread_list.length;
-            } catch (error) {
-                console.error('Errore marcatura tutte come lette');
+            const unread = this.total_list.filter(notice => !notice.read);
+            for (const notice of unread) {
+                await this.markAsRead(notice.id, notice.evtCode || 'CF');
+            }
+            if (unread.some(notice => !notice.read)) {
+                window.alert('Alcune circolari risultano ancora da leggere. Riprova.');
             }
         },
 
         async logout() {
-            const response = await fetch(CM_BASE + '/api/auth/logout', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ csrf: CM_CSRF_TOKEN })
-            });
-            if (!response.ok) {
-                console.error('Logout fallito:', response.status);
-            }
-            window.location.href = CM_BASE + '/login';
+            await cmLogout();
         }
     }
 }

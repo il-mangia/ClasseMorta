@@ -8,41 +8,11 @@ Cross-Site Request Forgery (CSRF) è un attacco che costringe l'utente autentica
 
 ### Implementazione
 
-#### 1. Generazione del Token
+#### Generazione del token e inserimento nella pagina
 
-Il token CSRF viene generato lato server utilizzando un generatore di numeri casuali crittograficamente sicuro:
+Il server deriva il token CSRF dall'identificativo della sessione autenticata con HMAC-SHA256. Le pagine lo includono in `CM_CSRF_TOKEN` senza esporre l'identificativo della sessione. Le pagine pubbliche ricevono `null`.
 
-```php
-// src/helpers.php
-function csrf_token(): string {
-    // Se il token esiste già nella sessione, viene riutilizzato
-    if (isset($_SESSION['csrf_token'])) {
-        return $_SESSION['csrf_token'];
-    }
-    // Genera un token casuale di 32 byte (64 caratteri esadecimali)
-    $token = bin2hex(random_bytes(32));
-    $_SESSION['csrf_token'] = $token;
-    return $token;
-}
-```
-
-#### 2. Inserimento nel Template
-
-Il token viene iniettato nel JavaScript tramite una variabile globale sicura:
-
-```html
-<!-- templates/base.php -->
-<script nonce="<?= e($nonce) ?>">
-const CM_CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
-</script>
-```
-
-Questo garantisce che:
-- Il token non sia visibile in source HTML (non in un meta tag)
-- Il token sia accessibile solo allo script con nonce valido
-- L'iniezione sia sicura con `json_encode()`
-
-#### 3. Invio nella Richiesta
+#### Invio nella richiesta
 
 Le richieste POST sensibili devono includere il token nel body JSON:
 
@@ -66,39 +36,9 @@ await fetch(CM_BASE + '/api/classeviva/noticeboard/read', {
 });
 ```
 
-#### 4. Verifica Lato Server
+#### Verifica lato server
 
-Prima di elaborare la richiesta, il server verifica il token:
-
-```php
-// src/helpers.php
-function csrf_verify(string $token): bool {
-    // Se non c'è un token nella sessione, la richiesta è invalida
-    if (empty($_SESSION['csrf_token'])) {
-        return false;
-    }
-    // Confronto temporaneo per prevenire timing attacks
-    return hash_equals($_SESSION['csrf_token'], $token);
-}
-```
-
-### Perché `hash_equals()`?
-
-La funzione `hash_equals()` esegue un confronto a tempo costante, prevenendo **timing attacks** dove un attaccante potrebbe determinare il token corretto misurando il tempo di risposta.
-
-### Reset del Token
-
-Dopo un'operazione che richiede CSRF (come il logout), il token viene invalidato:
-
-```php
-function csrf_reset(): void {
-    unset($_SESSION['csrf_token']);
-}
-```
-
-Questo prevenisce l'uso ripetuto dello stesso token.
-
----
+Il server ricalcola il token dalla sessione corrente e lo confronta con il valore ricevuto usando `hash_equals()`. Il logout revoca la sessione, rendendo inutilizzabile anche il token associato.
 
 ## Endpoint Protetti
 

@@ -183,19 +183,19 @@ Layout comune con:
 ```
 1. Utente carica pagina protetta
    ↓
-2. Server genera csrf_token() e lo memorizza in $_SESSION
+2. Il server deriva il token CSRF dalla sessione autenticata
    ↓
 3. Token iniettato in <script> come variabile globale
    ↓
 4. Utente clicca "Esci" o segna circolare letta
    ↓
-5. JavaScript leggersi CM_CSRF_TOKEN e lo invia nel body POST
+5. JavaScript legge CM_CSRF_TOKEN e lo invia nel body POST
    ↓
 6. Server riceve richiesta e chiama csrf_verify(token)
    ↓
-7. Se hash_equals($_SESSION['csrf_token'], token) === true:
+7. Se csrf_verify(token) restituisce true:
    - Elabora la richiesta
-   - Invalida il token con csrf_reset()
+   - In caso di logout, revoca la sessione e il token associato
    Altrimenti:
    - Restituisce 403 Forbidden
 ```

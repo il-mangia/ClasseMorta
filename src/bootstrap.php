@@ -6,20 +6,6 @@ declare(strict_types=1);
 
 date_default_timezone_set('Europe/Rome');
 
-// Avvia la sessione PHP con cookie opaco per la sicurezza
-// Usa il nome del cookie configurato (default: cm_session)
-session_name((string) cm_config('session_cookie', 'cm_session'));
-ini_set('session.cookie_httponly', '1');
-ini_set('session.cookie_secure', (string) (cm_config('session_secure', false) ? '1' : '0'));
-ini_set('session.cookie_samesite', 'Lax');
-ini_set('session.gc_maxlifetime', (string) cm_config('session_ttl', 28800));
-session_start([
-    'name' => session_name(),
-    'cookie_lifetime' => 0,
-    'cookie_path' => rtrim(cm_base_path(), '/') ?: '/',
-    'use_strict_mode' => true,
-]);
-
 // config.php (gitignorato, con le credenziali reali) oppure il template sicuro.
 $cmConfig = require is_file(__DIR__ . '/../config.php')
     ? __DIR__ . '/../config.php'

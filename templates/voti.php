@@ -1030,8 +1030,7 @@ function votiPage() {
         },
 
         async logout() {
-            await fetch(CM_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = CM_BASE + '/login';
+            await cmLogout();
         }
     }
 }

@@ -23,7 +23,10 @@ assert((tpl.match(/@click="viewNotice\(notice\)"/g) || []).length >= 4, 'click t
 assert((tpl.match(/@click="downloadNotice\(/g) || []).length >= 2, 'download resta azione separata');
 
 global.CM_BASE = '';
-global.window = { location: { href: '' } };
+global.CM_CSRF_TOKEN = 'csrf-di-test';
+const alerts = [];
+global.window = { location: { href: '' }, alert: message => alerts.push(message) };
+global.confirm = () => true;
 global.URL.createObjectURL = () => 'blob:fake';
 global.URL.revokeObjectURL = () => {};
 
@@ -39,9 +42,14 @@ const notices = [
 let blobType = 'application/pdf';
 let downloadOk = true;
 let noticesData = notices;
-global.fetch = async (url) => {
+let rejectedNotice = null;
+global.fetch = async (url, options) => {
     const u = String(url);
-    if (u.includes('/noticeboard/read')) return { ok: true, json: async () => ({}) };
+    if (u.includes('/noticeboard/read')) {
+        const payload = JSON.parse(options.body);
+        assert.strictEqual(payload.csrf, CM_CSRF_TOKEN, 'la richiesta include il token CSRF');
+        return { ok: payload.notice_id !== rejectedNotice, json: async () => ({}) };
+    }
     if (u.includes('/download')) return { ok: downloadOk, blob: async () => ({ type: blobType }) };
     if (u.includes('/noticeboard')) return { ok: true, json: async () => noticesData };
     return { ok: true, json: async () => ({}) };
@@ -192,6 +200,17 @@ const tick = () => new Promise(r => setTimeout(r, 20));
     watchCb();
     assert.strictEqual(big.unreadPage, 1, 'reset pagina nuove al cambio filtro');
     assert.strictEqual(big.totalPage, 1, 'reset pagina totale al cambio filtro');
+
+    rejectedNotice = 3;
+    await page.confirmMarkAllAsRead();
+    assert.deepStrictEqual(page.unread_list.map(notice => notice.id), [3]);
+    assert.strictEqual(page.unread_notices, 1, 'il server non ha confermato una lettura');
+    assert.strictEqual(alerts.length, 1, 'avviso di errore parziale');
+    await page.downloadNotice(3);
+    assert.strictEqual(window.location.href, '', 'il download non parte se la lettura fallisce');
+    rejectedNotice = null;
+    await page.confirmMarkAllAsRead();
+    assert.strictEqual(page.unread_notices, 0, 'le letture fallite possono essere ritentate');
 
     console.log('test_bacheca.js: OK');
 })().catch(e => { console.error(e); process.exit(1); });
