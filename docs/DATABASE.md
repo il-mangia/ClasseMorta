@@ -71,7 +71,10 @@ va rimossa prima del commit.
 
 ## Sessioni
 
-`app_sessions` conserva il token opaco restituito al browser, lo username, lo uid
-numerico di ClasseViva, il relativo cookie `PHPSESSID` crittografato (XChaCha20-Poly1305)
-e la scadenza (8 ore, 7 giorni con «Ricordami»). Le sessioni scadute vengono eliminate
-in occasione delle letture. Il cookie di cifratura è in `data/session.key`.
+`app_sessions` conserva il token opaco restituito al browser, il nome utente, gli
+identificativi di ClasseViva, il cookie remoto e la scadenza (8 ore o 7 giorni con
+«Ricordami» nella configurazione standard). Le nuove sessioni cifrano il cookie
+remoto tramite Secretbox (XSalsa20-Poly1305). Il token locale è conservato in
+chiaro. La chiave di cifratura è configurabile o viene generata nel percorso dati
+dell'installazione. Le sessioni scadute vengono rimosse durante le operazioni di
+pulizia in corrispondenza delle letture o creazioni di sessione.

@@ -26,75 +26,76 @@
             <p>Come ClasseMorta tratta i dati quando accedi al registro, consulti le informazioni scolastiche o usi le funzioni del sito.</p>
         </header>
 
-        <p class="notice"><strong>Funzione Orario.</strong> L’orario può essere consultato direttamente. La pagina include anche una funzione di scansione, descritta qui sotto.</p>
-
         <section>
             <h2>Chi gestisce il servizio</h2>
-            <p>ClasseMorta è un progetto indipendente, gestito dal <strong>Team ClasseMorta</strong>. Per le richieste sui tuoi dati scrivi a <a href="mailto:classemorta.privacy@gmail.com">classemorta.privacy@gmail.com</a>.</p>
+            <p>ClasseMorta è un progetto indipendente gestito come Team ClasseMorta. Per informazioni sul trattamento e per esercitare i tuoi diritti puoi scrivere a <a href="mailto:classemorta.privacy@gmail.com">classemorta.privacy@gmail.com</a>.</p>
         </section>
 
         <section>
-            <h2>Quali dati trattiamo e perché</h2>
+            <h2>Quali dati trattiamo</h2>
             <dl class="facts">
                 <div>
-                    <dt>Accesso al registro</dt>
-                    <dd>Il nostro server riceve il nome utente e la password che inserisci e li trasmette a ClasseViva per accedere. Il codice non scrive la password nel database di ClasseMorta. Durante la sessione conserva il nome utente, alcuni identificativi e i dati tecnici necessari a mantenerla. Il login non crea un profilo permanente. Se ci sono dati salvati da una versione precedente, possono restare associati al profilo locale già esistente. ClasseViva restituisce le informazioni che chiedi di consultare, come voti, lezioni, agenda, circolari e note.</dd>
+                    <dt>Accesso e consultazione del registro</dt>
+                    <dd>Il nostro server riceve il nome utente e la password che inserisci e li trasmette a ClasseViva per accedere. La password non viene scritta nel database di ClasseMorta. Il server conserva per la sessione il nome utente, gli identificativi e i dati tecnici necessari a mantenere l’accesso. Su tua richiesta riceve da ClasseViva i dati del registro, come voti, lezioni, agenda, circolari, note e documenti di scrutinio. Il nome e cognome possono essere memorizzati temporaneamente per mostrarli nel menu.</dd>
                 </div>
                 <div>
-                    <dt>Nome nel menu</dt>
-                    <dd>Per mostrare il nome nel menu e ridurre le richieste a ClasseViva, conserviamo temporaneamente in SQLite nome e cognome associati al nome utente.</dd>
+                    <dt>Sicurezza dell’accesso</dt>
+                    <dd>Usiamo indirizzo IP e nome utente normalizzato per limitare i tentativi ripetuti. Il sito e chi lo ospita possono generare log tecnici.</dd>
                 </div>
                 <div>
-                    <dt>Sicurezza del login</dt>
-                    <dd>Usiamo indirizzo IP e nome utente normalizzato per limitare i tentativi ripetuti. Il sito e il fornitore di hosting possono produrre log tecnici.</dd>
+                    <dt>Preferenze e funzioni facoltative</dt>
+                    <dd>Il login non crea da solo un profilo permanente. Se salvi una preferenza o usi alcune funzioni, ClasseMorta può creare un profilo locale associato al nome utente. Se la lista delle cose da fare è attiva, il server può predisporre al login un archivio associato al tuo identificativo. La lista conserva i compiti aggiunti, le scadenze e lo stato di completamento. Puoi cambiare le preferenze e rimuovere i compiti dall’interfaccia.</dd>
                 </div>
                 <div>
-                    <dt>Motivazioni delle assenze</dt>
-                    <dd>Quando la funzione è disponibile, puoi scegliere in Assenze di mostrare le motivazioni. Per attivarla, ClasseMorta controlla che risultino almeno 14 anni dalla data di nascita fornita da ClasseViva. Dopo la conferma il server riceve da ClasseViva stato e motivazione per Assenze e usa i dati di presenza in Agenda. La motivazione può rivelare dati sulla salute e non viene salvata nelle tabelle dell'app. Salviamo la scelta con un codice derivato dall'utenza, la versione dell'avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze. Il Libretto Web resta disponibile.</dd>
+                    <dt>Assenze e motivazioni</dt>
+                    <dd>Se la funzione è attiva, puoi scegliere in Assenze o in Agenda di consentire al server di recuperare i dettagli. Prima di accettare la scelta, ClasseMorta verifica dalla data di nascita fornita da ClasseViva che tu abbia almeno 14 anni. Il server riceve da ClasseViva date, tipi, stato e descrizioni che possono contenere informazioni riservate, anche sulla salute. L’Agenda usa i dati per mostrare le presenze. ClasseMorta non salva le motivazioni nelle tabelle dell’app. Registra la scelta con un codice derivato dall’utenza, la versione dell’avviso e le date di conferma e di eventuale revoca. Puoi revocare la scelta da Assenze o in Agenda. Il registro ufficiale resta disponibile.</dd>
                 </div>
                 <div>
                     <dt>Orario scolastico</dt>
-                    <dd>ClasseMorta usa la sede e la classe fornite da ClasseViva per abbinarti all'orario della tua classe. Nella modalità automatica puoi consultare l'orario già pronto, senza fornire file o link. Se l'immagine non è disponibile, la pagina può offrire la scansione di una foto, un PDF o un link. Per un orario già salvato da link, l'apertura della pagina può far controllare di nuovo la fonte e avviare una nuova scansione. La fonte dell'orario è la pubblicazione scolastica. Quando viene mostrata direttamente l'immagine di Spaggiari, il browser la carica da quel servizio. La scansione utilizza l'API OCR di FreeLLMAPI (OpenAI-compatible) o Google Gemini Vision.</dd>
+                    <dd>ClasseMorta usa la sede e la classe ricevute da ClasseViva per individuare l’orario. Se il sito mostra l’immagine di Spaggiari, il browser può caricarla direttamente da Spaggiari. Se l’estrazione automatica del testo da documenti (OCR) è attiva, il server può elaborare una fonte scolastica, una foto o un PDF caricato, oppure il contenuto di un link. Può inviare al servizio OCR il documento e un’indicazione della classe da estrarre. Anche il rinnovo di un orario salvato da link può avviare una scansione. Usa soltanto orari scolastici privi di dati di studenti e di altre informazioni riservate.</dd>
                 </div>
                 <div>
                     <dt>Richieste privacy</dt>
-                    <dd>Se ci scrivi, trattiamo il tuo indirizzo email e le informazioni necessarie per gestire la richiesta.</dd>
+                    <dd>Se ci scrivi, trattiamo il tuo indirizzo email, il contenuto della richiesta e le informazioni necessarie per gestirla.</dd>
                 </div>
             </dl>
-            <p>Nome utente e password servono per accedere tramite ClasseViva.</p>
+            <p>Le credenziali sono necessarie per consultare il registro attraverso ClasseMorta. Puoi consultare ClasseViva direttamente senza usare questo sito.</p>
         </section>
 
         <section>
-            <h2>Basi giuridiche</h2>
-            <p>Per fornire l'accesso e le funzioni richieste, la base individuata nella bozza è l'art. 6, par. 1, lett. b del GDPR, subordinata alla verifica delle condizioni del servizio. Per proteggere il login valutiamo il legittimo interesse a limitare gli abusi, ai sensi della lett. f. Per le richieste che riguardano un diritto previsto dal GDPR si applica l'adempimento degli obblighi di legge, ai sensi della lett. c.</p>
-            <p>Per la consultazione facoltativa delle motivazioni, la base prevista è il consenso (art. 6, par. 1, lett. a del GDPR). Quando il motivo rivela dati sulla salute, la scelta è richiesta come consenso esplicito (art. 9, par. 2, lett. a).</p>
+            <h2>Su quali basi trattiamo i dati</h2>
+            <p>Per l’accesso e le funzioni strettamente necessarie al servizio richiesto, il riferimento è l’esecuzione di un rapporto contrattuale valido quando ne ricorrono i presupposti (art. 6, par. 1, lett. b del GDPR). Per prevenire abusi del login, il riferimento è il legittimo interesse alla sicurezza del servizio, da bilanciare con i diritti delle persone che lo usano, in particolare dei minori (lett. f). Per rispondere alle richieste di esercizio dei diritti ci basiamo sugli obblighi di legge (lett. c).</p>
+            <p>La consultazione facoltativa dei dettagli delle assenze si basa sul consenso (art. 6, par. 1, lett. a). Per informazioni che rivelano lo stato di salute occorre anche un presupposto ai sensi dell’art. 9 del GDPR. Il flusso di ClasseMorta prevede una scelta esplicita, specifica e revocabile per questa funzione.</p>
         </section>
 
         <section>
             <h2>Chi riceve i dati</h2>
             <ul>
-                <li><strong>Spaggiari</strong> riceve le richieste di accesso e consultazione verso ClasseViva e le richieste per trovare l'immagine dell'orario. Se il browser carica direttamente l'immagine da Spaggiari, Spaggiari riceve anche informazioni tecniche sulla connessione, come l'indirizzo IP.</li>
-                <li><strong>Netsons S.r.l.</strong> fornisce l'hosting e agisce come responsabile del trattamento per i dati che tratta per conto di ClasseMorta, secondo il <a href="https://www.netsons.com/manage/contratti/DPA.pdf">DPA Netsons</a> applicabile al piano Free. Il contratto del piano gratuito prevede log di traffico. Per questa installazione i backup automatici dell'hosting sono disattivati, secondo la configurazione comunicata dal team.</li>
-                <li><strong>Google, tramite Gmail</strong>, gestisce la casella a cui arrivano le richieste privacy.</li>
-                <li>Quando si avvia una scansione o il rinnovo di una fonte salvata, il documento da analizzare può essere inviato all'API OCR di FreeLLMAPI (OpenAI-compatible) o Google Gemini Vision. I dati vengono trasferiti direttamente al fornitore del servizio per l'elaborazione e non vengono conservati in archivio.</li>
+                <li><strong>Spaggiari</strong> riceve le richieste di accesso e consultazione del registro. Se il tuo browser carica un’immagine direttamente da Spaggiari, il servizio riceve anche informazioni sulla connessione, come l’indirizzo IP.</li>
+                <li><strong>Netsons S.r.l.</strong> ospita il sito. Il suo <a href="https://www.netsons.com/manage/contratti/DPA.pdf">accordo sul trattamento dei dati</a> descrive il ruolo di responsabile per i dati trattati per conto del cliente. Il contratto del piano gratuito prevede log di traffico.</li>
+                <li><strong>Google, tramite Gmail</strong>, fornisce la casella a cui arrivano le richieste privacy.</li>
+                <li>Se la lista dei compiti o l’archivio degli orari usano un database esterno, al relativo fornitore sono comunicati i dati necessari a salvare e recuperare quegli elementi.</li>
+                <li>Se una scansione è attiva, il fornitore OCR configurato riceve il documento per analizzarlo. Il software supporta un servizio compatibile con le API OpenAI, come FreeLLMAPI, o Google Gemini. L’uso effettivo, i destinatari successivi e la conservazione dipendono dalla configurazione e dagli accordi con il servizio. Il termine di conservazione dei risultati in ClasseMorta non descrive quello del fornitore.</li>
             </ul>
+            <p>Per informazioni sui destinatari effettivi e sugli eventuali trasferimenti fuori dallo Spazio economico europeo puoi scrivere al recapito privacy. Se un trasferimento riguarda dati personali, si applicano le condizioni del capo V del GDPR.</p>
         </section>
 
         <section>
             <h2>Quanto conserviamo i dati</h2>
             <ul>
-                <li><strong>Sessione.</strong> La configurazione di esempio prevede 8 ore o 7 giorni con "Ricordami". Il logout elimina la sessione locale. I record scaduti vengono eliminati durante le successive operazioni di pulizia. I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) sono crittografati nel database locale usando l'algoritmo XChaCha20-Poly1305 di libsodium; la chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</li>
-                <li><strong>Nome nel menu.</strong> Riusiamo nome e cognome per 24 ore. Dopo la scadenza, la voce è eliminata alla prima verifica o creazione di una sessione.</li>
-                <li><strong>Tentativi di accesso.</strong> La finestra predefinita è di 5 minuti. I record scaduti vengono rimossi quando il backend elabora altri tentativi.</li>
-                <li><strong>Profili, log e backup.</strong> I log delle richieste alle API sono conservati per 3 giorni per gestire eventuali abusi. I profili locali salvati da versioni precedenti vengono cancellati automaticamente entro 30 giorni dalla loro creazione o dall'ultimo accesso, a seconda delle disposizioni tecniche dell'hosting.</li>
-                <li><strong>Richieste privacy.</strong> Conserviamo i messaggi fino a 90 giorni dalla chiusura della richiesta. Per documentare come è stata gestita, conserviamo una registrazione essenziale per 12 mesi dalla chiusura. In caso di contestazione, conserviamo le informazioni necessarie fino alla sua definizione.</li>
-                <li><strong>Orario.</strong> L'orario viene aggiornato ogni sette giorni. Se salvi un orario estratto, ClasseMorta conserva l'orario e i dati tecnici della fonte associati all'utenza. Puoi eliminare il tuo orario salvato dalla pagina Orario.</li>
+                <li><strong>Sessione.</strong> Il server accetta la sessione per 8 ore o 7 giorni con «Ricordami» nella configurazione standard. «Esci» revoca la sessione locale. I record scaduti vengono rimossi durante le operazioni di pulizia. Il cookie di autenticazione ricevuto da ClasseViva viene cifrato per le nuove sessioni.</li>
+                <li><strong>Nome nel menu e tentativi di accesso.</strong> La cache del nome è valida per 24 ore. I record scaduti vengono rimossi quando si esegue la pulizia delle sessioni. La finestra standard di limitazione dei tentativi è di 5 minuti e la pulizia dei relativi record si attiva quando il server elabora nuovi tentativi.</li>
+                <li><strong>Profili e preferenze.</strong> I dati di un profilo locale possono restare associati alle funzioni per cui sono stati salvati, anche dopo il logout. Puoi chiedere la cancellazione delle informazioni conservate localmente scrivendo al recapito privacy.</li>
+                <li><strong>Prova della scelta sulle assenze.</strong> La revoca interrompe l’accesso ai dettagli e registra la data della revoca. Può restare una registrazione della scelta, distinta dalla motivazione dell’assenza.</li>
+                <li><strong>Orari e compiti.</strong> Un orario salvato resta associato all’utenza con il risultato dell’estrazione e i riferimenti tecnici della fonte. L’aggiornamento periodico dell’orario non corrisponde alla cancellazione dei dati. Puoi eliminare il tuo orario dalla relativa pagina e rimuovere singoli compiti dalla lista, quando queste funzioni sono attive.</li>
+                <li><strong>Log e backup.</strong> Il team indica 3 giorni per i log delle richieste alle API e riferisce di aver disattivato i backup automatici dell’hosting. Quel termine riguarda i log API e non è un termine generale per gli altri log dell’hosting.</li>
+                <li><strong>Richieste privacy.</strong> Conserviamo le comunicazioni per gestire la richiesta e il tempo necessario a documentarne l’esito o a gestire eventuali contestazioni.</li>
             </ul>
         </section>
 
         <section>
             <h2>I tuoi diritti</h2>
-            <p>Puoi chiedere accesso, rettifica, cancellazione e limitazione scrivendo al recapito privacy. Quando previsto, puoi opporti al trattamento o chiedere la portabilità. Quando un trattamento si basa sul consenso, puoi ritirarlo senza effetti sulla liceità del trattamento precedente. Puoi presentare un <a href="https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/4535524">reclamo al Garante per la protezione dei dati personali</a>.</p>
+            <p>Puoi chiedere accesso, rettifica, cancellazione e limitazione scrivendo al recapito privacy. Quando previsto, puoi opporti al trattamento o chiedere la portabilità. Puoi ritirare il consenso senza effetti sul trattamento precedente. Questi diritti riguardano il trattamento di ClasseMorta. Per correggere i dati del registro ufficiale puoi rivolgerti alla scuola. Puoi presentare un <a href="https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/4535524">reclamo al Garante per la protezione dei dati personali</a>.</p>
         </section>
 
         <footer class="page-footer">

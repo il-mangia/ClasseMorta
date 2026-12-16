@@ -45,13 +45,13 @@
             </dl>
             <p>Il cookie di sessione è impostato con <code>HttpOnly</code> e <code>SameSite=Lax</code>. L’attributo <code>Secure</code>, che ne limita l’invio alle connessioni HTTPS, dipende dalla configurazione del server.</p>
 
-            <h3>Crittografia dei dati di sessione</h3>
-            <p>I dati sensibili della sessione (come il cookie di autenticazione ClasseViva) vengono crittografati nel database locale usando l’algoritmo <a href="https://doc.libsodium.org/encryption/secret-key_cryptography/secretbox">XChaCha20-Poly1305</a> di libsodium. Questo protegge i dati anche in caso di accesso non autorizzato al file SQLite. La chiave di cifratura è generata automaticamente e conservata in <code>data/session.key</code>.</p>
+            <h3>Dati della sessione conservati sul server</h3>
+            <p>Per le nuove sessioni il server cifra il cookie di autenticazione che riceve da ClasseViva. È un dato distinto dall’identificativo di sessione contenuto nel cookie di ClasseMorta.</p>
         </section>
 
         <section>
             <h2>Tracciamento e collegamenti esterni</h2>
-            <p>Nel codice esaminato il cookie di accesso ha una finalità tecnica. Le pagine Privacy e Cookie sono statiche, non eseguono script e caricano risorse locali. La pagina Orario può caricare un’immagine direttamente da Spaggiari. La richiesta è gestita dal dominio di Spaggiari e non usa il cookie di sessione di ClasseMorta. Per le eventuali tecnologie usate da quel dominio e dagli altri siti esterni, valgono le relative informative.</p>
+            <p>Il cookie di accesso serve a mantenere la sessione che hai richiesto. Le pagine Privacy e Cookie sono statiche, non eseguono script e caricano risorse locali. La pagina Orario può caricare un’immagine direttamente da Spaggiari. La richiesta è gestita dal dominio di Spaggiari e non usa il cookie di sessione di ClasseMorta. Per le eventuali tecnologie usate da quel dominio e dagli altri siti esterni, valgono le relative informative.</p>
         </section>
 
         <section>
@@ -61,7 +61,7 @@
 
         <footer class="page-footer">
             <a href="./privacy.html">Consulta l’informativa privacy</a>
-            <span>8 dicembre 2026</span>
+            <span>16 dicembre 2026</span>
         </footer>
     </main>
 </body>
