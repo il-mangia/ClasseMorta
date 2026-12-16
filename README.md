@@ -210,3 +210,5 @@ Per ulteriori dettagli legali e tecnici, consulta:
 ## 📄 Licenza
 
 **ClasseMorta License (Version 1.0)** — uso esclusivamente non commerciale e non riutilizzabile. Vedi [LICENSE](LICENSE).
+
+<!-- deploy-trigger-2026-12-16-session-fix -->
