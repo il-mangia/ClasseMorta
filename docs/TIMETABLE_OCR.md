@@ -1,5 +1,7 @@
 # OCR Orario Scolastico (PHP + FreeLLMAPI / Gemini Vision)
 
+> **Configurazione del servizio pubblico.** Le opzioni descritte qui sono compatibilità del codice, da verificare prima di attivarle in produzione. Per un sito rivolto o accessibile con probabilità a minorenni si applicano i [limiti di età dei termini di Gemini API](https://ai.google.dev/gemini-api/terms#age-requirements). Un endpoint compatibile con OpenAI identifica il formato delle richieste, non il fornitore finale. Prima di configurare un intermediario, identificare chi riceve i documenti, i modelli effettivi, i trasferimenti, i tempi di conservazione e le condizioni applicabili ai minori.
+
 Modulo PHP puro (zero dipendenze esterne, solo estensioni `curl`, `json`, `pdo_sqlite`, `openssl`) per estrarre l'orario settimanale da immagini (`PNG`, `JPEG`, `WebP`) o `PDF` (incluse circolari/fascicoli multi-classe) e mantenerlo in cache settimanale su SQLite.
 
 Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
@@ -12,7 +14,7 @@ Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
 
 Aggiungi le chiavi nel `config.php` sul server (fuori dal repository Git).
 
-### Opzione A — FreeLLMAPI / Proxy OpenAI-style (consigliata con host e chiave unificata)
+### Opzione A — FreeLLMAPI / Proxy OpenAI-style (host e chiave unificati)
 
 Con `ocr_provider => 'auto'` (default), basta impostare `frellmapi_link` e `frellmapi_api_key` perché il modulo usi automaticamente FreeLLMAPI con il modello `auto`:
 
@@ -59,7 +61,7 @@ Per estrarre griglie orarie scolastiche (celle unite, colori, sigle aule) servon
 - **Llama 4 Scout** *(Groq / OpenRouter / NVIDIA NIM)*: architettura multimodale nativa veloce per immagini PNG/JPG.
 - **PaddleOCR-VL-1.6 / MinerU2.5-Pro / OCRia-1**: modelli compatti specializzati esclusivamente su parsing documentale e tabelle, ottimi se self-hostati in locale.
 
-> Nota sui **PDF** con proxy OpenAI-style: se un modello open-weight dietro FreeLLMAPI non accetta PDF diretti (HTTP 400), conviene caricare uno screenshot `PNG`/`JPG` dell'orario oppure instradare la vision chain su Gemini.
+> Nota sui **PDF** con proxy OpenAI-style: se un modello open-weight dietro FreeLLMAPI non accetta PDF diretti (HTTP 400), conviene caricare uno screenshot `PNG`/`JPG` dell'orario da una fonte scolastica approvata.
 
 ---
 

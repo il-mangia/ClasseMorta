@@ -9,9 +9,9 @@ con `HttpOnly` e `SameSite=Lax`; `Secure` viene aggiunto in produzione
 L'identificatore è associato a un record in `app_sessions` che contiene lo username e lo
 stato della sessione ClasseViva (uid e cookie remoto). Il logout revoca il record e
 cancella il cookie. Il numero di sessioni è limitato a 1024.
-Il cookie remoto è crittografato
-usando l'algoritmo XChaCha20-Poly1305 di libsodium. La chiave di cifratura è
-generata automaticamente in `data/session.key` o configurata tramite `session_encryption_key`.
+Il cookie remoto viene cifrato per le nuove sessioni usando Secretbox di libsodium
+(XSalsa20-Poly1305). Il token locale è un campo distinto. La chiave di cifratura è
+generata nel percorso dei dati dell'installazione oppure configurata tramite `session_encryption_key`.
 
 ## Protezione delle richieste
 
