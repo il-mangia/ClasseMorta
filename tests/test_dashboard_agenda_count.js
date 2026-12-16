@@ -3,6 +3,7 @@
 // che loadStats() conti solo gli eventi da oggi in poi (formato grezzo
 // ClasseViva `evtDatetimeBegin` e formato `date`): `node tests/test_dashboard_agenda_count.js`.
 const fs = require('fs');
+const CM_GRADES = require('../static/grade-stats.js');
 const path = require('path');
 const assert = require('assert');
 

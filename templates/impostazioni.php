@@ -64,7 +64,7 @@ ob_start();
 <script nonce="<?= e($nonce) ?>">
 function impostazioniPage() {
     return {
-        prefs: { theme: 'auto', clock: 'analog', media: 'votes' },
+        prefs: { theme: 'auto', clock: 'analog', media: 'general' },
         loading: true,
         status: '',
         error: '',

@@ -273,6 +273,10 @@ class ClasseVivaClient
                 'id' => $g['evtId'] ?? null,
                 'subject' => $g['subjectDesc'] ?? null,
                 'value' => $g['displayValue'] ?? null,
+                'decimal_value' => is_numeric($g['decimalValue'] ?? null) ? (float) $g['decimalValue'] : null,
+                'weight_factor' => is_numeric($g['weightFactor'] ?? null) ? (float) $g['weightFactor'] : null,
+                'no_average' => filter_var($g['noAverage'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'canceled' => filter_var($g['canceled'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'date' => $g['evtDate'] ?? null,
                 'description' => $g['notesForFamily'] ?? $g['componentDesc'] ?? $g['evtDesc'] ?? null,
                 'type' => $g['componentDesc'] ?? $g['tipo'] ?? 'Verifica',
@@ -512,23 +516,49 @@ class ClasseVivaClient
 
     public function getScrutini(): array
     {
-        // Endpoint per le pagelle/scrutini - ClasseViva usa /students/{uid}/scrutini
+        $documents = $this->api($this->student('/documents'), 'POST');
+        if (is_array($documents['schoolReports'] ?? null)) {
+            return self::formatSchoolReports($documents['schoolReports']);
+        }
+
+        // Compatibilità con la lista e gli allegati usati dalle installazioni precedenti.
         $result = $this->api($this->student('/scrutini'));
-        $items = is_array($result) ? ($result['scrutini'] ?? $result['items'] ?? []) : [];
+        $items = $result['scrutini'] ?? $result['items'] ?? [];
         if (!is_array($items)) {
             return [];
         }
         $formatted = [];
-        foreach ($items as $s) {
-            $s = is_array($s) ? $s : [];
+        foreach ($items as $item) {
+            $id = filter_var($item['evtId'] ?? $item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) {
+                continue;
+            }
             $formatted[] = [
-                'id' => $s['evtId'] ?? $s['id'] ?? null,
-                'title' => $s['title'] ?? $s['scrutinioDesc'] ?? 'Pagella',
-                'period' => $s['periodDesc'] ?? $s['periodo'] ?? 'Periodo',
-                'date' => $s['evtDate'] ?? $s['date'] ?? null,
+                'id' => $id,
+                'title' => $item['title'] ?? $item['scrutinioDesc'] ?? 'Pagella',
+                'period' => $item['periodDesc'] ?? $item['periodo'] ?? '',
+                'date' => $item['evtDate'] ?? $item['date'] ?? null,
             ];
         }
         return $formatted;
+    }
+
+    private static function formatSchoolReports(array $reports): array
+    {
+        $formatted = [];
+        foreach ($reports as $report) {
+            $url = $report['viewLink'] ?? null;
+            if (!is_string($url) || !str_starts_with($url, self::BASE . '/sol/app/default/') || filter_var($url, FILTER_VALIDATE_URL) === false) {
+                continue;
+            }
+            $formatted[$url] = [
+                'title' => $report['desc'] ?? 'Documento di scrutinio',
+                'period' => $report['periodDesc'] ?? '',
+                'date' => $report['evtDate'] ?? null,
+                'url' => $url,
+            ];
+        }
+        return array_values($formatted);
     }
 
     public function getScrutinioAttachment(int $id): ?string
