@@ -708,6 +708,15 @@ final class Routes
             }
             json_error('Metodo non consentito', 405);
         }
+        if ($path === '/api/orario') {
+            if ($method === 'GET') {
+                self::api_get_timetable();
+            }
+            if ($method === 'DELETE') {
+                self::api_delete_timetable();
+            }
+            json_error('Metodo non consentito', 405);
+        }
         if ($method === 'GET' && $path === '/api/timetable/class') {
             self::api_get_timetable_class();
             return;
@@ -722,6 +731,20 @@ final class Routes
             }
             json_error('Metodo non consentito', 405);
         }
+        if ($path === '/api/orario/class') {
+            self::api_get_timetable_class();
+            return;
+        }
+        if ($path === '/api/orario-image') {
+            self::api_timetable_image();
+            return;
+        }
+        if ($path === '/api/orario/scan') {
+            if ($method === 'POST') {
+                self::api_scan_timetable();
+            }
+            json_error('Metodo non consentito', 405);
+        }
         if ($method === 'POST' && $path === '/api/classeviva/noticeboard/read') {
             self::api_notice_read();
             return;
@@ -730,6 +753,12 @@ final class Routes
             json_error('Metodo non consentito', 405);
         }
         switch ($path) {
+            case '/api/orario/class':
+                self::api_get_timetable_class();
+                return;
+            case '/api/timetable/class':
+                self::api_get_timetable_class();
+                return;
             case '/api/classeviva/profile':
                 self::cv('getProfile');
                 return;
