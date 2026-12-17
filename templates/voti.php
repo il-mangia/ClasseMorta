@@ -338,7 +338,7 @@ ob_start();
                                     <div class="bg-neutral-50 dark:bg-neutral-800/50 rounded-lg p-3 text-center">
                                         <p class="text-xs text-slate-500 dark:text-slate-400 mb-1" x-text="p.period"></p>
                                         <p class="text-sm font-bold" :class="getGradeValueClass(p.average)" x-text="p.average"></p>
-                                        <p class="text-xs text-slate-400 dark:text-slate-500" x-text="p.count + ' voto' + (p.count > 1 ? 'i' : '')"></p>
+                                        <p class="text-xs text-slate-400 dark:text-slate-500" x-text="p.count + (p.count > 1 ? ' voti' : ' voto')"></p>
                                     </div>
                                 </template>
                             </div>
