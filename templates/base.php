@@ -115,6 +115,18 @@ $cm_theme = $cm_theme ?? 'auto';
     <script nonce="<?= e($nonce) ?>">
         const CM_BASE = <?= json_encode(cm_base_path()) ?>;
         const CM_CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
+        const cmFetch = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+            const response = await cmFetch(...args);
+            const requestUrl = new URL(typeof args[0] === 'string' ? args[0] : args[0].url, window.location.href);
+            const isApiRequest = requestUrl.origin === window.location.origin
+                && requestUrl.pathname.startsWith(CM_BASE + '/api/');
+            const isLoginRequest = requestUrl.pathname === CM_BASE + '/api/auth/login';
+            if (response.status === 401 && isApiRequest && !isLoginRequest) {
+                window.location.replace(CM_BASE + '/login');
+            }
+            return response;
+        };
         async function cmLogout() {
             try {
                 const response = await fetch(CM_BASE + '/api/auth/logout', {
