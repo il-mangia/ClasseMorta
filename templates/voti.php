@@ -490,21 +490,15 @@ const setupRecoveryLinkListener = () => {
         link.addEventListener('click', (e) => {
             e.preventDefault();
             // La card "Materie da Recuperare" vive nella scheda Elenco Voti:
-            // se non è già attiva, si passa alla vista 'voti' tramite l'istanza Alpine
+            // passiamo alla vista 'voti' e applichiamo immediatamente il flash
             const root = document.querySelector('[x-data="votiPage()"]');
             const page = root ? Alpine.$data(root) : null;
             if (page && page.activeView !== 'voti') page.activeView = 'voti';
-            // Aspetto che Alpine mostri la scheda, poi scorro alla card e
-            // applico l'effetto di lampeggio del bordo
-            const target = document.getElementById('recovery-subjects');
             const card = document.getElementById('recovery-card');
-            setTimeout(() => {
-                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                if (card) {
-                    card.classList.add('cm-flash-border');
-                    setTimeout(() => card.classList.remove('cm-flash-border'), 2000);
-                }
-            }, 300);
+            if (card) {
+                card.classList.add('cm-flash-border');
+                setTimeout(() => card.classList.remove('cm-flash-border'), 2000);
+            }
         });
     }
 };
