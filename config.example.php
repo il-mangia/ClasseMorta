@@ -32,7 +32,7 @@ $config = [
     // Persistenza locale SQLite (sessioni e throttling), sempre attiva.
     'db_path' => __DIR__ . '/data' . DIRECTORY_SEPARATOR . 'classemorta.db',
 
-    // Cookie opaco di sessione. In produzione imposta 'session_secure' => true.
+    // Cookie opaco di sessione: Secure segue HTTPS in automatico. true lo forza anche in locale.
     'session_cookie' => 'cm_session',
     'session_secure' => false,
     'session_ttl' => 8 * 3600,
