@@ -172,7 +172,7 @@ ob_start();
 
             <!-- RIGHT: Recovery subjects panel -->
             <div id="recovery-subjects" class="lg:col-span-5 flex flex-col">
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex-1">
+                <div id="recovery-card" class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex-1">
                     <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                         <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -379,7 +379,7 @@ ob_start();
                     <div class="flex items-center justify-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-2 border-amber-500 rounded-lg">
                         <i class="fas fa-info-circle text-amber-600 dark:text-amber-400"></i>
                         <div class="text-sm text-amber-800 dark:text-amber-200">
-                            <strong>Materie da recuperare:</strong> <a href="#" @click="activeView='voti'; setTimeout(() => document.getElementById('recovery-subjects')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700 cursor-pointer">vedi Materie da Recuperare</a> nella scheda Elenco Voti
+                            <strong>Materie da recuperare:</strong> <a href="javascript:void(0)" class="text-primary-600 dark:text-primary-400 underline hover:text-primary-700 cursor-pointer" id="recovery-link">vedi Materie da Recuperare</a> nella scheda Elenco Voti
                         </div>
                     </div>
                 </div>
@@ -461,10 +461,54 @@ ob_start();
                 0 0 8px 1px transparent;
         }
     }
+
+    /* Flash effect for recovery card border */
+    #recovery-card.cm-flash-border {
+        animation: cm-flash-border 2s ease-in-out;
+    }
+
+    @keyframes cm-flash-border {
+        0% {
+            box-shadow: 0 0 0px 0px rgba(245, 158, 11, 0.5);
+        }
+        50% {
+            box-shadow: 0 0 8px 2px rgba(245, 158, 11, 0.8);
+        }
+        100% {
+            box-shadow: 0 0 0px 0px rgba(245, 158, 11, 0.5);
+        }
+    }
     
     </style>
 
 <script nonce="<?= $nonce ?>">
+// Setup event listener per il link "Materie da recuperare"
+const setupRecoveryLinkListener = () => {
+    const link = document.getElementById('recovery-link');
+    if (link && !link.dataset.listenerAttached) {
+        link.dataset.listenerAttached = 'true';
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            // La card "Materie da Recuperare" vive nella scheda Elenco Voti:
+            // se non è già attiva, si passa alla vista 'voti' tramite l'istanza Alpine
+            const root = document.querySelector('[x-data="votiPage()"]');
+            const page = root ? Alpine.$data(root) : null;
+            if (page && page.activeView !== 'voti') page.activeView = 'voti';
+            // Aspetto che Alpine mostri la scheda, poi scorro alla card e
+            // applico l'effetto di lampeggio del bordo
+            const target = document.getElementById('recovery-subjects');
+            const card = document.getElementById('recovery-card');
+            setTimeout(() => {
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (card) {
+                    card.classList.add('cm-flash-border');
+                    setTimeout(() => card.classList.remove('cm-flash-border'), 2000);
+                }
+            }, 100);
+        });
+    }
+};
+
 function votiPage() {
     // Voti in lettere → valore numerico di riferimento, usato per i colori
     // (scala esistente: rosso < 5, ambra 5–5.5, verde >= 6).
@@ -571,6 +615,8 @@ function votiPage() {
             const params = new URLSearchParams(window.location.search);
             this.pendingGradeId = params.get('grade') || '';
             if (params.get('subject')) this.filters.subject = params.get('subject');
+            // Setup listener per il link "Materie da recuperare"
+            setupRecoveryLinkListener();
             // L'anno scolastico lo decide il backend (nessun selettore lato client)
             await this.loadGrades();
         },
