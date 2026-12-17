@@ -504,7 +504,7 @@ const setupRecoveryLinkListener = () => {
                     card.classList.add('cm-flash-border');
                     setTimeout(() => card.classList.remove('cm-flash-border'), 2000);
                 }
-            }, 100);
+            }, 300);
         });
     }
 };
