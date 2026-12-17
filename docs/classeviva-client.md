@@ -1,178 +1,39 @@
-# ClasseVivaClient
+# Client PHP ClasseViva
 
-Il client per interagire con l'API ufficiale di ClasseViva (web.spaggiari.eu).
+`src/ClasseVivaClient.php` gestisce il login e le richieste HTTPS usate dal backend. Le credenziali sono mantenute solo durante il login; in seguito l’app conserva sul server UID, identificativo e cookie remoto cifrato nel database locale.
 
-## Utilizzo Base
+## Creazione e login
 
 ```php
-// Creazione del client
-$client = new ClasseVivaClient('username', 'password');
-
-// Login
+$client = new ClasseVivaClient($username, $password);
 $client->login();
+$sessionData = $client->sessionData();
+```
 
-// Recupera dati
-$profile = $client->getProfile();
-$grades = $client->getGrades();
-$homework = $client->getHomework();
-$agenda = $client->getAgenda();
-$noticeboard = $client->getNoticeboard();
+Per riaprire un client da una sessione già verificata:
 
-// Login persistente (con cookie esistente)
-$client = new ClasseVivaClient('username', null, [
-    'uid' => 123456,
-    'ident' => 'S11160298X',
-    'cookie' => 'session_cookie_here'
+```php
+$client = new ClasseVivaClient($username, null, [
+    'uid' => $session['cv_uid'],
+    'ident' => $session['cv_ident'],
+    'cookie' => $session['cv_cookie'],
 ]);
 ```
 
-## Metodi Principali
+`sessionData()` restituisce `uid`, `ident` e `cookie`; non contiene la password. Non registrare o stampare i cookie.
 
-### `login(): void`
+## Metodi usati dall’app
 
-Effettua l'autenticazione con username e password.
+`getProfile()`, `getGrades(?string $anno)`, `getHomework()`, `getAgenda()`, `getAgendaRange($from, $to)`, `getAbsences()`, `getAbsencesRange($from, $to)`, `getNoticeboard()`, `markNoticeRead($code, $id)`, `getNoticeAttachment($id, $code)`, `getDidactics()`, `getDidacticItem($id)`, `getSubjects()`, `getScrutini()`, `getScrutinioAttachment($id)`, `getLessons($start, $end)` e `getNotes()` restituiscono i dati normalizzati o il contenuto binario per i download.
 
-```php
-$client = new ClasseVivaClient('student123', 'password123');
-$client->login();
-```
+I metodi di alto livello lanciano:
 
-Lanci eccezioni:
-- `AccessDeniedException` - Credenziali errate o IP segnalato
-- `ApiException` - Server ClasseViva non disponibile
+- `AuthException` per accesso rifiutato o sessione remota scaduta;
+- `AccessDeniedException` quando ClasseViva segnala un blocco dell’indirizzo IP;
+- `ApiException` per errori HTTP, cURL o risposte inattese.
 
-### `sessionData(): array`
+Il client usa timeout cURL, verifica TLS in base a `verify_ssl` (true per default) e segue solo redirect HTTPS. Il codice API è specifico del servizio e può richiedere aggiornamenti se ClasseViva cambia formato.
 
-Recupera i dati di sessione.
+## Dati correlati all’orario
 
-```php
-$data = $client->sessionData();
-// [
-//     'uid' => 123456,
-//     'ident' => 'S11160298X',
-//     'cookie' => 'session_cookie',
-//     'schoolpass' => 'codice_svolta'
-// ]
-```
-
-### `getProfile(): array`
-
-Recupera il profilo completo dello studente.
-
-```php
-$profile = $client->getProfile();
-/*
-[
-    'id' => 'S11160298X',
-    'uid' => 123456789,
-    'nome' => 'Mario',
-    'cognome' => 'Rossi',
-    'classe_desc' => '4A Informatica',
-    'data_nascita' => '2008-05-15',
-    'sede_codice' => '040',
-    'anno_scol' => '2024'
-]
-*/
-```
-
-### `getGrades(?string $anno = null): array`
-
-Recupera i voti.
-
-```php
-// Voti dell'anno corrente
-$grades = $client->getGrades();
-
-// Voti di un anno specifico
-$grades = $client->getGrades('23'); // 2023-2024
-```
-
-### `getHomework(): array`
-
-Recupera i compiti.
-
-```php
-$homework = $client->getHomework();
-/*
-[
-    [
-        'id' => 12345,
-        'title' => 'Esercitazione 5',
-        'subject' => 'Matematica',
-        'due_date' => '2024-01-20',
-        'description' => 'Pag. 45, esercizi 1-10'
-    ]
-]
-*/
-```
-
-### `getAgenda(): array`
-
-Recupera l'agenda.
-
-```php
-$agenda = $client->getAgenda();
-```
-
-### `getNoticeboard(): array`
-
-Recupera le circolari della bacheca.
-
-```php
-$notices = $client->getNoticeboard();
-/*
-[
-    [
-        'id' => 12345,
-        'title' => 'Comunicazione studenti',
-        'date' => '2024-01-15',
-        'evtCode' => 'CF',
-        'read' => false,
-        'attachments' => [...]
-    ]
-]
-*/
-```
-
-### `markNoticeRead(string $evtCode, int $noticeId): bool`
-
-Segna una circolare come letta.
-
-```php
-$result = $client->markNoticeRead('CF', 12345);
-```
-
-### `getNoticeAttachment(int $noticeId, string $evtCode): string|null`
-
-Download di un allegato circolare.
-
-```php
-$content = $client->getNoticeAttachment(12345, 'CF');
-if ($content !== null) {
-    file_put_contents('circolare.pdf', $content);
-}
-```
-
-## Estensioni
-
-### Orario Scuola (`TimetableOcr`)
-
-```php
-// Ottieni URL immagine orario
-$url = getSchoolTimetableImage($schoolCode, $class);
-
-// Scanning OCR
-$result = TimetableOcr::scanFromInput($userKey, [
-    'source_url' => $url,
-    'target_class' => '4 DINF',
-    'school_code' => '040'
-]);
-```
-
-## Errori Comuni
-
-| Errore | Causa | Soluzione |
-|--------|-------|-----------|
-| `AccessDeniedException` | Password errata | Verifica credenziali |
-| `ApiException` | Server ClasseViva down | Riprova più tardi |
-| Cookie scaduto | Sessione scaduta | Fai nuovo login |
+L’orario scolastico e il riconoscimento OCR sono gestiti da `TimetableOcr`, non dal client ClasseViva. `SchoolTimetableImage.php` cerca una fonte pubblica usando il codice scuola e la classe del profilo. La scansione, la validazione della URL e la cache sono descritte in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).

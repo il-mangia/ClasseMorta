@@ -1,116 +1,84 @@
-# OCR Orario Scolastico (PHP + FreeLLMAPI / Gemini Vision)
+# Orario scolastico e OCR
 
-> **Configurazione del servizio pubblico.** Le opzioni descritte qui sono compatibilità del codice, da verificare prima di attivarle in produzione. Per un sito rivolto o accessibile con probabilità a minorenni si applicano i [limiti di età dei termini di Gemini API](https://ai.google.dev/gemini-api/terms#age-requirements). Un endpoint compatibile con OpenAI identifica il formato delle richieste, non il fornitore finale. Prima di configurare un intermediario, identificare chi riceve i documenti, i modelli effettivi, i trasferimenti, i tempi di conservazione e le condizioni applicabili ai minori.
+La pagina `/orario` mostra la griglia settimanale della classe. L’app usa prima la propria cache; per un nuovo orario può analizzare un’immagine o un PDF caricato, una URL pubblica fornita dall’utente oppure l’immagine pubblica individuata dal profilo ClasseViva. Il parser normalizza i giorni, gli intervalli e le celle unite; il risultato viene salvato per l’utente.
 
-Modulo PHP puro (zero dipendenze esterne, solo estensioni `curl`, `json`, `pdo_sqlite`, `openssl`) per estrarre l'orario settimanale da immagini (`PNG`, `JPEG`, `WebP`) o `PDF` (incluse circolari/fascicoli multi-classe) e mantenerlo in cache settimanale su SQLite.
+## Configurazione provider
 
-Supporta **due modalità di backend Vision**, selezionabili da `config.php`:
-1. **FreeLLMAPI / OpenAI-compatible** (`/v1/chat/completions` con host e chiave Bearer unificata)
-2. **Google Gemini Vision API nativa** (`generateContent` con JSON Schema nativo)
+Le chiavi vanno nel file locale `config.php` o nell’ambiente del processo, mai nei commit. Il modulo supporta un provider compatibile con API OpenAI e Gemini nativo.
 
----
+### Endpoint OpenAI-compatible
 
-## 1. Configurazione in `config.php`
-
-Aggiungi le chiavi nel `config.php` sul server (fuori dal repository Git).
-
-### Opzione A — FreeLLMAPI / Proxy OpenAI-style (host e chiave unificati)
-
-Con `ocr_provider => 'auto'` (default), basta impostare `frellmapi_link` e `frellmapi_api_key` perché il modulo usi automaticamente FreeLLMAPI con il modello `auto`:
+Il provider viene selezionato automaticamente se è configurato un endpoint. Nomi supportati per compatibilità:
 
 ```php
-// --- OCR Orario (FreeLLMAPI / OpenAI-compatible) ---
-'frellmapi_link' => 'HOSTFREELLMAPI', // es. 'https://tuo-host/v1' oppure '127.0.0.1/v1'
-'frellmapi_api_key' => 'LA_TUA_CHIAVE',
-// Opzionali:
-// 'ocr_provider' => 'auto',        // 'auto', 'openai' (freellmapi) oppure 'gemini'
-// 'ocr_main_model' => 'auto',      // default 'auto' (usa il routing automatico FreeLLMAPI)
-// 'ocr_fallback_models' => [],
-'timetable_cache_ttl_days' => 7,    // 7 = scadenza automatica al lunedì alle 06:00 Europe/Rome
+'frellmapi_link' => 'https://provider.example/v1',
+'frellmapi_api_key' => 'chiave-segreta',
+'ocr_provider' => 'auto',
+'ocr_main_model' => 'auto',
+'ocr_fallback_models' => [],
 ```
 
-> Sono supportati anche gli alias `freellmapi_link` / `freellmapi_api_key`, `ocr_api_base_url` / `ocr_api_key`, e le variabili d'ambiente `FRELLMAPI_LINK`, `FRELLMAPI_API_KEY`, `OCR_PROVIDER`, `OCR_API_BASE_URL`, `OCR_API_KEY`, `OCR_MAIN_MODEL`.
+Sono supportati anche `freellmapi_link`, `ocr_api_base_url`, `FRELLMAPI_LINK`, `FRELLMAPI_API_KEY`, `OCR_API_BASE_URL`, `OCR_API_KEY`, `OCR_PROVIDER`, `OCR_MAIN_MODEL` e `FREELLM_API_KEY`. Il valore del modello deve essere supportato dal provider configurato.
 
-### Opzione B — Gemini Vision API diretta
-
-Se `frellmapi_link` / `ocr_api_base_url` non è impostato (oppure `ocr_provider => 'gemini'`), usa l'endpoint diretto di Google:
+### Gemini nativo
 
 ```php
-// --- OCR Orario (Gemini Vision API nativa) ---
 'ocr_provider' => 'gemini',
-'gemini_api_key' => 'LA_TUA_CHIAVE_GEMINI', // oppure variabile d'ambiente GEMINI_API_KEY
-'gemini_main_model' => 'gemini-3.8-flash',
-'gemini_fallback_models' => [
-    'gemini-3.5-flash-lite',
-    'gemini-4-hydrogen',
-    'gemini-3.6-flash',
-],
-'timetable_cache_ttl_days' => 7,
+'gemini_api_key' => 'chiave-segreta', // oppure GEMINI_API_KEY
+'gemini_main_model' => 'modello-supportato',
+'gemini_fallback_models' => [],
 ```
 
-> Non committare mai `config.php` o le chiavi API nel repository.
+Il codice usa modelli predefiniti e fallback se non specificati; controllare `src/TimetableOcr.php` e la disponibilità attuale del proprio account prima del deploy. Il supporto al formato API non identifica chi gestisce un endpoint proxy: determinare destinatari, modelli effettivi, trasferimenti e conservazione dei documenti. Per un’app che può essere usata da minori, verificare anche i termini del provider e i requisiti d’età applicabili.
 
----
+## Route
 
-## 2. Modelli Vision consigliati (2026)
+Gli endpoint richiedono una sessione ClasseMorta valida. Gli alias `/api/orario*` e `/api/timetable*` sono equivalenti.
 
-Per estrarre griglie orarie scolastiche (celle unite, colori, sigle aule) servono modelli **multimodali Vision** (non solo testo):
+| Route | Uso |
+|---|---|
+| `GET /api/timetable` | Legge l’orario salvato; può rinnovare una sorgente URL scaduta. `?refresh=1` forza un nuovo fetch della fonte salvata. |
+| `GET /api/timetable/class` | Legge classe, orario e metadati salvati. |
+| `POST /api/timetable/scan` | Riceve un file, Base64 o URL; `mode=list_classes` individua le classi senza salvare un nuovo orario. |
+| `DELETE /api/timetable` | Elimina l’orario dell’utente. |
+| `GET /api/school-info` | Recupera le informazioni scolastiche dal profilo ClasseViva. |
+| `GET /api/timetable-image` | Cerca l’URL dell’immagine pubblica; accetta `school_code` e `class`, altrimenti usa il profilo. Alias: `/api/orario-image`. |
 
-- **Gemini 3.8 Flash / Gemini 3.5 Flash-Lite** *(Google AI Studio / FreeLLMAPI)*: affidabilità più alta su tabelle dense e supporto nativo anche per **PDF multi-pagina**.
-- **Qwen3-VL** *(OpenRouter / Ollama / provider open-weight)*: punto di riferimento open-weight per OCR strutturato e griglie multi-colonna.
-- **Llama 4 Scout** *(Groq / OpenRouter / NVIDIA NIM)*: architettura multimodale nativa veloce per immagini PNG/JPG.
-- **PaddleOCR-VL-1.6 / MinerU2.5-Pro / OCRia-1**: modelli compatti specializzati esclusivamente su parsing documentale e tabelle, ottimi se self-hostati in locale.
+La scansione accetta `multipart/form-data` (`file`, massimo 10 MiB) oppure JSON (`image_base64` o `source_url`). Campi facoltativi: `mime_type`, `target_class`, `school_code`, `mode` (`extract` o `list_classes`) e `force`. Il body JSON è limitato a 14 MiB. I contenuti vengono verificati con magic bytes; i MIME accettati sono PNG, JPEG, WebP e PDF.
 
-> Nota sui **PDF** con proxy OpenAI-style: se un modello open-weight dietro FreeLLMAPI non accetta PDF diretti (HTTP 400), conviene caricare uno screenshot `PNG`/`JPG` dell'orario da una fonte scolastica approvata.
+## Fonti remote e protezioni
 
----
+Per `source_url` sono permessi HTTP e HTTPS, ma non host o indirizzi IP locali, privati o riservati. Gli IP pubblici risolti vengono fissati alla connessione per limitare DNS rebinding; i redirect sono gestiti manualmente, con rivalidazione a ogni hop e massimo 3 redirect. Il download remoto è limitato a 10 MiB. Questi controlli non attestano che il documento sia affidabile o adatto all’invio al provider OCR.
 
-## 3. Architettura e Cache Settimanale
+Non inviare documenti che contengono dati personali senza avere valutato la necessità, il destinatario e i termini applicabili. La chiave provider è gestita dal backend; non inserirla nella richiesta browser o nei log.
 
-1. **Tabella SQLite `timetables`** (`src/Database.php`):
-   - Salva l'orario normalizzato (`timetable_json`) associato a ciascun `user_id`, insieme a `school_code`, `class_name`, `source_type` (`upload` o `url`), `source_url`, `source_hash` (SHA-256), `model_used`, `last_scanned_at`, `next_scan_after`.
-2. **Rinnovo settimanale al lunedì mattina**:
-   - Con `timetable_cache_ttl_days = 7`, `next_scan_after` viene impostato al prossimo **lunedì alle 06:00 (`Europe/Rome`)**.
-   - Se l'utente ha configurato un `source_url` e la cache settimanale è scaduta, `GET /api/timetable` scarica il file dall'URL e ne confronta l'hash SHA-256:
-     - **Hash identico**: rinnova `next_scan_after` alla settimana successiva **senza chiamare il modello Vision**.
-     - **Hash diverso** (o `?refresh=1`): esegue la nuova estrazione e aggiorna la riga.
-3. **Deduplicazione condivisa per classe (`source_hash`)**:
-   - Se più studenti della stessa classe scansionano lo stesso PDF/immagine (stesso SHA-256 e stessa `class_name`) nella stessa settimana, il sistema riusa il JSON già estratto in cache senza ripetere la chiamata API.
+## Cache e persistenza
 
----
+L’orario normalizzato e i metadati sono salvati in `timetables`. In modalità standard la tabella è SQLite (`data/classemorta.db`); con il layer SQL attivo viene usata la tabella MySQL condivisa. La chiave utente mantiene separati gli orari dei diversi account.
 
-## 4. Normalizzazione e Sicurezza (`src/TimetableOcr.php`)
+Il rinnovo predefinito è ogni 7 giorni, al lunedì alle 06:00 nel fuso `Europe/Rome` (configurabile con `timetable_cache_ttl_days`). Quando esiste una `source_url`, alla scadenza si riscarica la fonte e se ne confronta l’hash SHA-256; se il file è invariato non serve una nuova chiamata Vision. `?refresh=1` forza il fetch e può forzare una nuova estrazione anche se il file non è cambiato. Senza una `source_url` salvata, l’endpoint non può rigenerare l’orario da solo. L’estrazione può riutilizzare una cache con hash e classe corrispondenti.
 
-- Canonizza i giorni italiani (`lun`, `lunedi`, ecc. → `Lunedì`..`Sabato`) e filtra `Ricreazione` / `Intervallo` / `Pausa pranzo`.
-- Ricostruisce le fasce orarie reali della scuola dall'orario estratto e splitta le **celle unite verticalmente / ore doppie o triple** (`durata > 65 min`).
-- Pulisce i codici aula e normalizza `docenti` e flag `is_lab`.
-- **Validazione MIME tramite magic bytes**: accetta solo `PNG`, `JPEG`, `WebP` e `PDF`, fino a **10 MB**.
-- **Protezione SSRF per `source_url`**: consente solo `http://` / `https://`, risolve gli IP dell'host e blocca IP privati, loopback (`127.0.0.1`, `localhost`), link-local (`169.254.169.254`) e intervalli riservati, inclusi gli hop di redirect (massimo 3).
-- **CSP e autenticazione**: `/orario` e `/api/timetable*` richiedono sessione valida (`require_auth()`); tutti gli script inline usano il `nonce` CSP.
-
----
-
-## 5. Esempi `curl`
+## Esempi
 
 ```bash
-# Recupera orario salvato (con check settimanale automatico se ha source_url)
-curl -b cookies.txt https://classemorta.netsons.org/api/timetable
+# Legge l'orario dell'account autenticato
+curl -b cookies.txt https://registro.example.org/api/timetable
 
-# Rileva tutte le classi presenti in un PDF multi-classe
-curl -b cookies.txt -X POST https://classemorta.netsons.org/api/timetable/scan \
-  -F "file=@orario_istituto.pdf" \
-  -F "mode=list_classes"
+# Analizza un PDF e seleziona la classe
+curl -b cookies.txt -X POST https://registro.example.org/api/timetable/scan \
+  -F "file=@orario.pdf" -F "target_class=4 BINF"
 
-# Estrai e salva da file locale per una classe specifica
-curl -b cookies.txt -X POST https://classemorta.netsons.org/api/timetable/scan \
-  -F "file=@orario_4_BINF.png" \
-  -F "target_class=4 BINF"
+# Rileva le classi presenti senza salvare un orario
+curl -b cookies.txt -X POST https://registro.example.org/api/timetable/scan \
+  -F "file=@orario.pdf" -F "mode=list_classes"
 
-# Estrai e salva da URL pubblico scuola (JSON)
-curl -b cookies.txt -X POST https://classemorta.netsons.org/api/timetable/scan \
+# Analizza una fonte HTTPS pubblica
+curl -b cookies.txt -X POST https://registro.example.org/api/timetable/scan \
   -H "Content-Type: application/json" \
-  -d '{"source_url":"https://scuola.edu.it/orario/4BINF.pdf","target_class":"4 BINF","school_code":"PGIT00000"}'
+  -d '{"source_url":"https://scuola.example/orario.pdf","target_class":"4 BINF"}'
 
-# Elimina l'orario salvato per l'utente corrente
-curl -b cookies.txt -X DELETE https://classemorta.netsons.org/api/timetable
+# Elimina l'orario dell'utente
+curl -b cookies.txt -X DELETE https://registro.example.org/api/timetable
 ```
+
+Altri dettagli delle risposte API sono in [API.md](API.md); schema e persistenza in [DATABASE.md](DATABASE.md).
