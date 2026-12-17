@@ -60,7 +60,7 @@ ob_start();
 
             <!-- Colonna destra: pulsante assenze + legenda -->
             <div class="flex flex-col items-end gap-3">
-                <a href="<?= e(url('/lezioni/sezione/assenze?return_to=agenda')) ?>"
+                <a href="<?= e(lezioni_url('assenze')) ?>"
                    class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800">
                     <i class="fas fa-clipboard-check" aria-hidden="true"></i> Controlla le assenze
                 </a>
