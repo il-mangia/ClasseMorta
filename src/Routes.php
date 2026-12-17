@@ -474,20 +474,7 @@ final class Routes
 
         try {
             if ($userKey !== null) {
-                // Ottieni la classe dell'utente loggato (necessario per l'OCR)
-                $profile = current_client()->getProfile();
-                $schoolCode = $profile['sede_codice'] ?? null;
-                $displayName = $profile['classe_desc'] ?? null;
-
-                // Normalizza classe: "4DINF INFORMATICA" -> "4 DINF"
-                $normalizedClass = null;
-                if ($displayName !== null) {
-                    $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $displayName, $m)
-                        ? trim($m[1]) . ' ' . $m[2]
-                        : $displayName;
-                }
-
-                // Prima controlla se c'è già l'orario in cache e se è scaduto
+                // Controlla prima la cache: con un orario valido non serve chiamare ClasseViva.
                 $cached = TimetableOcr::getUserTimetable($userKey);
                 $now = cm_datetime();
                 $nextScan = $cached['meta']['next_scan_after'] ?? '';
@@ -498,23 +485,12 @@ final class Routes
                     // Cache valida e non scaduta
                     $hasTimetable = true;
                     $timetableData = $cached['timetable'];
-                    $class = $timetableData['classe'] ?? $normalizedClass;
+                    $class = $timetableData['classe'] ?? null;
                 } elseif ($cached !== null && isset($cached['timetable'])) {
                     // Cache scaduta ma con dati - usali come fallback
                     $hasTimetable = true;
                     $timetableData = $cached['timetable'];
-                    $class = $timetableData['classe'] ?? $normalizedClass;
-
-                    // Aggiorna in background
-                    $sourceUrl = $cached['meta']['source_url'] ?? null;
-                    if ($sourceUrl !== null && $sourceUrl !== '') {
-                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
-                        if (isset($result['timetable'])) {
-                            $hasTimetable = true;
-                            $timetableData = $result['timetable'];
-                            $class = $result['timetable']['classe'] ?? $class;
-                        }
-                    }
+                    $class = $timetableData['classe'] ?? null;
                 }
 
                 // Se non c'è cache valida, ottieni l'URL tramite ClasseViva e fai l'OCR
@@ -523,17 +499,31 @@ final class Routes
 
                     if ($cached !== null && !empty($cached['meta']['source_url'] ?? '')) {
                         // Cache esiste con source_url
-                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey, true);
+                        // Il refresh normale verifica l'hash remoto e salta l'OCR se
+                        // il file non è cambiato. Non forzarlo a ogni caricamento pagina.
+                        $result = TimetableOcr::getOrRefreshUserTimetable($userKey);
                         if (isset($result['timetable'])) {
                             $hasTimetable = true;
                             $timetableData = $result['timetable'];
-                            $class = $result['timetable']['classe'] ?? $normalizedClass;
+                            $class = $result['timetable']['classe'] ?? $class;
                         } elseif (isset($result['error'])) {
                             $error = true;
                             $errorMessage = $result['error'];
                         }
                     } else {
                         // Nessun source_url - ottieni l'immagine tramite ClasseViva
+                        $profile = current_client()->getProfile();
+                        $schoolCode = $profile['sede_codice'] ?? null;
+                        $displayName = $profile['classe_desc'] ?? null;
+
+                        // Normalizza classe: "4DINF INFORMATICA" -> "4 DINF"
+                        $normalizedClass = null;
+                        if ($displayName !== null) {
+                            $normalizedClass = preg_match('/^(\d+\s*)([A-Z]{1,4})/', $displayName, $m)
+                                ? trim($m[1]) . ' ' . $m[2]
+                                : $displayName;
+                        }
+
                         if ($schoolCode !== null && $normalizedClass !== null) {
                             $sourceUrl = getSchoolTimetableImage((string) $schoolCode, $normalizedClass);
 
@@ -560,18 +550,18 @@ final class Routes
         } catch (TimetableOcrException $e) {
             $error = true;
             $errorMessage = $e->getMessage();
-        } catch (AuthException $e) {
-            $error = true;
-            $errorMessage = 'Devi effettuare il login';
+        } catch (AuthException) {
+            redirect_to('/login');
         } catch (DatabaseUnavailable $e) {
             $error = true;
             $errorMessage = 'Archivio locale non disponibile';
         } catch (PDOException $e) {
             $error = true;
             $errorMessage = 'Database non disponibile';
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
+            error_log('[ClasseMorta] Orario: ' . $e->getMessage());
             $error = true;
-            $errorMessage = 'Errore imprevisto: ' . $e->getMessage();
+            $errorMessage = 'Errore imprevisto nel caricamento dell’orario.';
         }
 
         // Trasforma i dati per il template
@@ -1524,12 +1514,13 @@ final class Routes
             $className = query_param('class');
 
             // Se non forniti nei parametri, ottieni dal profilo ClasseViva
+            $profile = null;
             if (!is_string($schoolCode) || $schoolCode === '') {
-                $profile = current_client()->getProfile();
+                $profile ??= current_client()->getProfile();
                 $schoolCode = $profile['sede_codice'] ?? null;
             }
             if (!is_string($className) || $className === '') {
-                $profile = current_client()->getProfile();
+                $profile ??= current_client()->getProfile();
                 $className = $profile['classe_desc'] ?? null;
             }
 

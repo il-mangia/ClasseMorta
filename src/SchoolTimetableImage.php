@@ -22,13 +22,14 @@ function getSchoolTimetableImage(string $schoolCode, string $className): ?string
     }
 
     // 1) Discovery URL base cspace con il codice Spaggiari
-    $cspaceBase = discoverCspaceBase($schoolCode);
-    if ($cspaceBase === null) {
+    $discovery = discoverCspaceResources($schoolCode);
+    if ($discovery === null) {
         return null;
     }
+    $cspaceBase = $discovery['base'];
 
     // 2) Codice classe da _ressource.js
-    $codiceClasse = findCodiceClasse($cspaceBase, $className);
+    $codiceClasse = findCodiceClasse($discovery['resources'], $className);
     if ($codiceClasse === null) {
         return null;
     }
@@ -89,8 +90,8 @@ function urlExists(string $url): bool
     return $headers && strpos($headers[0], '200') !== false;
 }
 
-/** Discovery URL base cspace con il codice Spaggiari */
-function discoverCspaceBase(string $codiceSp): ?string
+/** Trova la directory dell'orario e restituisce anche il file già scaricato. */
+function discoverCspaceResources(string $codiceSp): ?array
 {
     $year = date('Y') . '-' . substr((string)((int)date('Y') + 1), -2);
 
@@ -103,27 +104,23 @@ function discoverCspaceBase(string $codiceSp): ?string
 
     foreach ($candidates as $base) {
         $test = rtrim($base, '/') . '/_ressource.js';
-        if (httpGet($test) !== null) {
-            return $base;
+        $resources = httpGet($test);
+        if ($resources !== null) {
+            return ['base' => $base, 'resources' => $resources];
         }
     }
 
     return null;
 }
 
-/** Estrae il codice classe da _ressource.js */
-function findCodiceClasse(string $cspaceBase, string $classe): ?string
+/** Estrae il codice classe dal contenuto già scaricato di _ressource.js. */
+function findCodiceClasse(string $resources, string $classe): ?string
 {
-    $js = httpGet(rtrim($cspaceBase, '/') . '/_ressource.js');
-    if ($js === null) {
-        return null;
-    }
-
     $pattern = '/new\s+Ressource\s*\(\s*"grClasse"\s*,\s*"'
              . preg_quote($classe, '/')
              . '"\s*,\s*"([^"]+)"\s*\)/';
 
-    if (preg_match($pattern, $js, $m)) {
+    if (preg_match($pattern, $resources, $m)) {
         return $m[1];
     }
 
