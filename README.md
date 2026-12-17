@@ -61,6 +61,10 @@ delle circolari).
   co-autori della lezione; sezioni Note e Assenze con filtri.
 - **Agenda**: calendario mensile con eventi, compiti e stato presenza.
 - **Bacheca**: circolari, stato di lettura e download allegati.
+- **Materiali**: consultazione, anteprima e download dei contenuti didattici.
+- **Orario**: tabella settimanale con estrazione OCR da immagini e PDF, cache per utente e aggiornamento di fonti pubbliche.
+- **Preferenze**: tema, orologio e visualizzazione dei media.
+- **To-Do**: attività personali; richiede MySQL configurato.
 - **Autenticazione**: credenziali ClasseViva, cookie di sessione opaco `cm_session`,
   logout e limitazione dei tentativi di accesso.
 - **Interfaccia**: responsive, tema chiaro/scuro, Tailwind CSS + Alpine.js.
@@ -74,7 +78,7 @@ delle circolari).
 | Integrazione | API REST di ClasseViva via cURL |
 | Template | PHP (ex Jinja2) |
 | Frontend | HTML, Tailwind CSS e Alpine.js (asset precompilati in `static/`) |
-| Persistenza | SQLite locale temporanea → database SQL esterno (in arrivo) |
+| Persistenza | SQLite per sessioni, preferenze, cache e orari; MySQL opzionale per To-Do e orari |
 
 ## 📂 Struttura del progetto
 
@@ -87,19 +91,20 @@ ClasseMorta/
 ├── src/
 │   ├── bootstrap.php      # caricamento configurazione e moduli
 │   ├── helpers.php        # risposte JSON, escape, sicurezza, URL
-│   ├── Database.php       # persistenza locale (temporanea)
+│   ├── Database.php       # persistenza SQLite e MySQL opzionale
 │   ├── Session.php        # sessione opaca e cookie
 │   ├── ClasseVivaClient.php # client REST verso ClasseViva
-│   └── Routes.php         # pagine e API
+│   ├── Routes.php         # pagine e API
+│   ├── TimetableOcr.php   # scansione, validazione URL e cache orario
+│   └── SchoolTimetableImage.php # ricerca immagine orario scolastico
 ├── templates/             # layout e pagine PHP
 ├── static/                # CSS, JS e immagini compilate
 ├── data/                  # dati locali (gitignored, tranne i file whitelistati)
 ├── docs/                  # documentazione tecnica
 └── README.md
 
-Le chiavi `db_*` di `config.php` (nulle di default) vanno compilate sul server con le
-credenziali SQL per attivare la persistenza esterna; il file è tracciato da Git
-senza segreti.
+`config.php` è locale e non va committato. Parti da `config.example.php`; configura
+le chiavi `db_*` solo se vuoi attivare MySQL.
 ```
 
 ## 🚀 Installazione
@@ -111,8 +116,8 @@ Serve **PHP 8.2+** con le estensioni `curl`, `json`, `openssl` e `pdo_sqlite`
 php -S 127.0.0.1:5000 -t . router.php
 ```
 
-Non serve creare file di configurazione per il test locale: i valori predefiniti di
-`config.php` funzionano in HTTP. Per HTTPS/produzione compila in `config.php` gli
+Non serve creare un file di configurazione per il test locale: in sua assenza viene
+caricato `config.example.php`. Per HTTPS/produzione compila in `config.php` gli
 override necessari (vedi [docs/INSTALL.md](docs/INSTALL.md)).
 
 Apri `http://127.0.0.1:5000/login`.
@@ -140,6 +145,7 @@ Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 | `/` | GET | Redirect a login o dashboard |
 | `/login` | GET | Pagina di accesso |
 | `/dashboard`, `/voti`, `/agenda`, `/bacheca`, `/lezioni`, `/valutazioni`, `/scrutini` | GET | Pagine (sessione richiesta) |
+| `/orario`, `/materiali`, `/sicurezza`, `/impostazioni` | GET | Pagine protette |
 | `/api/auth/login` | POST | Autenticazione ClasseViva |
 | `/api/auth/logout` | POST | Logout |
 | `/api/todos` | GET/POST | Lettura/creazione attività |
@@ -152,17 +158,23 @@ Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 | `/api/classeviva/noticeboard` | GET | Circolari |
 | `/api/classeviva/noticeboard/read` | POST | Segna circolare come letta |
 | `/api/classeviva/noticeboard/<id>/download` | GET | Scarica allegato |
+| `/api/timetable` | GET/DELETE | Legge o elimina l’orario salvato |
+| `/api/timetable/scan` | POST | Analizza immagine, PDF o URL per l’orario |
 | `/ping`, `/health` | GET | Health check |
 
 Tutte le rotte `/api/classeviva/*` e `/api/todos/*` richiedono il cookie `cm_session`.
-Vedi [docs/API.md](docs/API.md).
+Le API protette restituiscono `401` quando la sessione non è valida; il layout porta
+il browser al login quando una fetch interna riceve questo stato. Vedi
+[docs/API.md](docs/API.md) e [docs/TIMETABLE_OCR.md](docs/TIMETABLE_OCR.md).
 
 ## 🔒 Sicurezza e privacy
 
-Sessioni lato server con cookie opaco `HttpOnly`/`SameSite=Lax`, verifica dell'origine
+Sessioni lato server con cookie opaco `HttpOnly`/`SameSite=Lax` e `Secure` su HTTPS, verifica dell'origine
 sulle richieste di scrittura, throttling del login, header di sicurezza e CSP con nonce.
-Le credenziali ClasseViva non vengono salvate su disco. `config.php` è tracciato con
-valori sicuri; le credenziali SQL si compilano su `db_*` sul server, fuori dalla repo.
+Le credenziali ClasseViva non vengono salvate su disco. `config.php` è locale e non va
+committato; parti da `config.example.php` e inserisci credenziali SQL solo nella
+configurazione privata del server. La funzione OCR invia i documenti al provider
+Vision configurato: verifica destinatario e condizioni prima di abilitarla.
 Vedi [docs/SECURITY.md](docs/SECURITY.md).
 
 ## ⚖️ Legale
@@ -189,14 +201,11 @@ Per ulteriori dettagli legali e tecnici, consulta:
 - [docs/SECURITY.md](docs/SECURITY.md) — misure di sicurezza implementate.
 - [LICENSE](LICENSE) — testo completo della licenza (ClasseMorta License).
 
-## 🗺 Roadmap
+## Stato delle funzioni
 
-- [x] Porting completo a PHP di backend, API e template
-- [x] Dashboard, voti, agenda, bacheca, lezioni con co-docenza
-- [ ] Migrazione della persistenza al database SQL esterno
-- [ ] Completamento pagine placeholder (`valutazioni`, `scrutini`)
-- [x] Anteprima, download (tipo esteso) e collegamenti dei materiali didattici
-- [ ] Dettaglio circolari
+Le pagine dashboard, voti, agenda, bacheca, materiali, lezioni, orario, sicurezza e
+impostazioni sono disponibili. Le route `/valutazioni` e `/scrutini` portano alle viste
+degli scrutini nella pagina `/voti`. La To-Do richiede una configurazione MySQL valida.
 
 ## 📚 Documentazione
 
@@ -206,6 +215,9 @@ Per ulteriori dettagli legali e tecnici, consulta:
 - [Installazione](docs/INSTALL.md)
 - [Sicurezza](docs/SECURITY.md)
 - [Specifiche del progetto](docs/Project.md)
+- [Orario scolastico e OCR](docs/TIMETABLE_OCR.md)
+- [Client ClasseViva](docs/classeviva-client.md)
+- [Helper PHP](docs/helpers.md)
 
 ## 📄 Licenza
 

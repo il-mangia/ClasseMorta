@@ -1,124 +1,39 @@
-# ClasseMorta — Specifiche del progetto
+# ClasseMorta — progetto e funzionalità
 
-| Proprietà | Valore |
-|:--|:--|
-| Progetto | ClasseMorta |
-| Versione | `0.3 - PHP` |
-| Tipologia | Client web non ufficiale per ClasseViva |
-| Backend | PHP 8.2+ (front controller, senza framework) |
-| Frontend | Template PHP · Tailwind CSS · Alpine.js |
-| Persistenza | SQLite locale temporanea → SQL esterno (in configurazione) |
-| Stato | Porting PHP completo, sviluppo attivo |
+ClasseMorta è un client web PHP indipendente per consultare i dati disponibili sul registro ClasseViva. Non è affiliato né approvato da Spaggiari S.p.A. L’applicazione è principalmente in sola lettura; l’eccezione è la funzione che segna una circolare come letta.
 
----
+## Funzioni
 
-## 1. Visione e obiettivi
+- **Dashboard**: riepilogo di voti, compiti, agenda e circolari, orologio e lista To-Do.
+- **Voti**: voti, medie, periodi, filtri e materie da recuperare.
+- **Lezioni**: argomenti svolti e co-docenze; viste filtrabili per note e assenze.
+- **Agenda**: calendario mensile con eventi, compiti e presenze quando disponibili.
+- **Bacheca e materiali**: circolari, allegati e materiali didattici.
+- **Orario**: tabella settimanale della classe, da cache o immagine/PDF elaborati con OCR Vision; sorgente caricata dall’utente o URL pubblico. Vedi [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
+- **Preferenze**: tema, orologio e modalità di visualizzazione dei media.
+- **To-Do**: attività personali con priorità, scadenza e completamento; richiede MySQL configurato.
 
-Offrire un registro elettronico alternativo, moderno e piacevole da usare, mantenendo
-le informazioni già disponibili su ClasseViva. I principi sono semplicità
-dell'interfaccia, controllo dei propri dati, personalizzazione, trasparenza del codice
-e accesso in sola lettura al registro (fatta eccezione per il segna-come-letto delle
-circolari).
+## Architettura e requisiti
 
-ClasseMorta è un progetto indipendente, amatoriale e didattico: non è affiliato né
-autorizzato da Spaggiari S.p.A. o ClasseViva.
-
-## 2. Funzionalità
-
-### 2.1 Autenticazione
-Login con credenziali ClasseViva, cookie opaco `cm_session`, sessione lato server,
-logout, limitazione dei tentativi per IP e account, durata 8 ore o 7 giorni con
-«Ricordami».
-
-### 2.2 Dashboard
-Statistiche (voti, compiti, eventi, circolari non lette), ultimi 5 voti in striscia
-colorata, compiti con scadenza da oggi in poi in striscia scorribile, orologio analogico
-e To-Do List.
-
-### 2.3 Voti
-Elenco completo ordinato per data, media complessiva e per periodo, pannello recupero
-per le materie sotto 6, colori in base al voto (<5 rosso, 5–5,5 arancione, ≥6 verde),
-filtri e ordinamenti.
-
-### 2.4 Lezioni, note e assenze
-Lezioni del mese con argomenti svolti; più docenti nella stessa data/ora vengono
-raggruppati come co-docenza della stessa lezione e mostrati affiancati. Note
-disciplinari e annotazioni filtrabili; assenze con stato di giustifica e link al
-Libretto Web.
-
-### 2.5 Agenda e bacheca
-Calendario mensile con eventi, compiti e stato di presenza; circolari con stato di
-lettura e download degli allegati.
-
-### 2.6 To-Do List
-Attività personali indipendenti da ClasseViva: titolo, descrizione, priorità, scadenza,
-completamento e filtri. La persistenza è temporaneamente locale, in attesa del database
-SQL esterno.
-
-## 3. Architettura
+Il backend è PHP 8.2+ senza framework; le pagine sono template PHP con Alpine.js e CSS precompilato. Le chiamate ClasseViva usano cURL. SQLite conserva sessioni, preferenze, cache e orari quando il layer SQL non è configurato; MySQL abilita la To-Do e può conservare anche gli orari.
 
 ```text
-index.php / router.php / .htaccess   -> ingresso e rewriting
-config.php + src/bootstrap.php       -> configurazione e moduli
-src/Routes.php                       -> pagine, API, calendario, lezioni
-src/ClasseVivaClient.php             -> REST verso web.spaggiari.eu
-src/Session.php + Database.php       -> sessione e persistenza
-src/helpers.php                      -> HTTP, escaping, sicurezza
-templates/*.php                      -> UI (layout condiviso in base.php)
-static/                              -> asset compilati
+index.php / router.php
+  -> src/bootstrap.php
+  -> src/Routes.php
+       -> Session.php / Database.php
+       -> ClasseVivaClient.php / TimetableOcr.php
+       -> templates/*.php -> static/*
 ```
 
-Il flusso: browser → front controller → verifica sessione/origine → template o API →
-client ClasseViva → risposta JSON/HTML.
+Dettagli: [architettura](ARCHITECTURE.md), [API](API.md), [database](DATABASE.md), [installazione](INSTALL.md) e [sicurezza](SECURITY.md).
 
-## 4. Stack tecnologico
+## Sessioni e privacy
 
-| Componente | Tecnologia |
-|:--|:--|
-| Linguaggio | PHP 8.2+ |
-| Web server | Built-in PHP (sviluppo) o Apache con `.htaccess` |
-| HTTP client | cURL |
-| Template | PHP |
-| Stile | Tailwind CSS (precompilato) |
-| Interattività | Alpine.js (precompilato) |
-| Icone | Font Awesome (asset locali) |
-| Database | SQLite (temporaneo), SQL esterno in arrivo |
+Il login usa le credenziali ClasseViva ma non le salva. Il cookie remoto di autenticazione viene conservato lato server, cifrato con Secretbox. Il cookie applicativo è opaco, `HttpOnly`, `SameSite=Lax` e `Secure` su HTTPS. Le chiamate API protette che rispondono `401` portano la pagina al login.
 
-## 5. API e routing
+L’orario OCR può inviare immagini o documenti a un provider configurato dall’installatore. Prima di abilitarlo, identificare il destinatario dei dati, le condizioni applicabili ai minori e i tempi di conservazione: un endpoint compatibile OpenAI non identifica da solo il provider finale.
 
-Vedi [API.md](API.md) per l'elenco completo. Le pagine riservate e tutte le route
-`/api/classeviva/*` e `/api/todos/*` richiedono il cookie `cm_session`.
+## Stato
 
-## 6. Dati e sicurezza
-
-Le credenziali ClasseViva non vengono salvate: vengono usate per il login e poi la
-sessione remota è rappresentata dal cookie PHPSESSID conservato lato server. `config.php`
-è tracciato da Git con le chiavi `db_*` null (To-Do List disabilitata); le credenziali
-SQL si compilano sul server, fuori dalla repo. Il progetto non usa file `.env`.
-
-Le risposte dinamiche usano `Cache-Control: no-store`; le pagine HTML applicano una CSP
-con nonce. Vedi [SECURITY.md](SECURITY.md).
-
-## 7. Installazione
-
-Vedi [INSTALL.md](INSTALL.md). In sintesi:
-`php -S 127.0.0.1:5000 -t . router.php`. Per gli override compila l'array in `config.php`.
-
-## 8. Stato dello sviluppo
-
-| Componente | Stato |
-|:--|:--|
-| Porting PHP (backend, API, template) | Completato |
-| Dashboard, voti, agenda, bacheca | Completati |
-| Lezioni con co-docenza | Completato |
-| Sessioni e login | Completati |
-| To-Do List | Presente, persistenza da migrare a SQL |
-| Valutazioni, scrutini | Placeholder |
-| Test automatici | Non ancora riportati in PHP |
-
-## 9. Prossimi interventi
-
-- Configurare il database SQL esterno e spostare sessioni/todo fuori da SQLite.
-- Completare le pagine placeholder.
-- Dettaglio circolari.
-- Portare i test automatici in PHP.
+La dashboard, le pagine per voti, agenda, bacheca, lezioni, materiali, sicurezza, impostazioni e orario sono implementate. La To-Do è utilizzabile quando MySQL è configurato. La copertura e l’esito dei test vanno verificati nella suite `tests/`; questa pagina non dichiara che ogni test sia eseguito automaticamente.

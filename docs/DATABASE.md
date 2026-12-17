@@ -1,80 +1,52 @@
 # Database e persistenza
 
-## Due layer di persistenza
+## SQLite locale
 
-- **SQLite locale** (`data/classemorta.db`, gestito con PDO): sessioni opache
-  (`app_sessions`) e throttling del login (`login_attempts`). Sempre attivo.
-- **Database SQL esterno (MySQL)**: To-Do List. Attivato solo quando le chiavi
-  `db_*` di `config.php` sono compilate con credenziali valide; finché restano
-  null la To-Do resta disabilitata (l'API restituisce `[]` e le scritture
-  danno 409) e il resto dell'app funziona normalmente.
-
-La cartella `data/` è ignorata da Git tranne i file esplicitamente whitelistati,
-quindi il database SQLite non finisce nel repository.
-
-Tabelle SQLite create automaticamente all'avvio:
+La connessione PDO SQLite usa `data/classemorta.db`, configurabile con `db_path`. Lo schema viene creato automaticamente. SQLite conserva:
 
 | Tabella | Contenuto |
-|:--|:--|
-| `users` | Utenti locali identificati dal codice fiscale/username ClasseViva |
-| `app_sessions` | Sessioni opache: token, utente, uid/cookie ClasseViva crittografato, scadenza |
-| `login_attempts` | Contatori per il throttling del login |
-| `todo_items`, `user_preferences`, `cache_entries` | Ereditate dallo schema originale; la To-Do ora usa il layer SQL (vedi sotto) |
+|---|---|
+| `app_sessions` | Token sessione, username, identificativi ClasseViva, cookie remoto cifrato, scadenze. |
+| `login_attempts` | Tentativi di login per account e origine. |
+| `users` | Identità locali usate per preferenze e orari. |
+| `user_preferences` | Preferenze visuali ammesse dall’app. |
+| `cache_entries` | Cache del nome visualizzato e dati temporanei. |
+| `timetables` | Orario OCR per utente, metadati della fonte e JSON normalizzato. |
+| `todo_items` | Tabella storica SQLite; le API To-Do correnti usano MySQL. |
 
-Le credenziali ClasseViva **non** vengono mai scritte su disco: restano in memoria solo
-durante la chiamata di login; nel database va soltanto il cookie di sessione remoto.
+Le directory e i backup che contengono il database devono essere protetti. `data/` è ignorata da Git, salvo i file esplicitamente ammessi.
 
-## To-Do List sul database SQL
+## MySQL/MariaDB opzionale
 
-Ogni utente che effettua il login con `config.php` configurato si vede creare la
-tabella `{uid}_todo` (uid numerico di ClasseViva, validato), con:
+`db_sql_enabled()` abilita il layer SQL quando `db_host`, `db_name`, `db_user` sono configurati e `pdo_mysql` è caricato. `db_driver` non è il criterio di abilitazione. MySQL conserva:
 
-| Colonna | Tipo |
-|:--|:--|
-| `id` | INT UNSIGNED PK autoincrement |
-| `title` | VARCHAR(500) |
-| `description` | TEXT |
-| `completed` | TINYINT(1), `completed_at` DATETIME |
-| `priority` | TINYINT (0/1/2) |
-| `due_date` | DATE |
-| `source`, `source_id` | VARCHAR, 'manual' di default |
-| `created_at`, `updated_at` | DATETIME |
+- una tabella To-Do per identificativo ClasseViva, con nome validato prima di usarlo come identificatore SQL;
+- una tabella `timetables` condivisa, con una riga per utente.
 
-I criteri di ordinamento (priorità decrescente, scadenze nulle per ultime, creazione
-decrescente) e la validazione dei campi (`validated_todo()`) restano invariati.
+Se MySQL non è attivo, la To-Do restituisce lista vuota in lettura e `409` nelle scritture; la scansione orario usa la tabella SQLite.
 
-Le credenziali SQL si compilano direttamente nelle chiavi `db_*` di `config.php`
-sul server, fuori dalla repo: il file è tracciato con `db_*` null.
+Esempio da inserire nel file locale `config.php` (mai committare credenziali):
 
 ```php
-// In config.php, sul server:
-'db_driver' => 'mysql',
-'db_host' => '...',
+'db_host' => 'db.example.org',
 'db_port' => 3306,
-'db_name' => '...',
-'db_user' => '...',
-'db_password' => '...',
+'db_name' => 'classemorta',
+'db_user' => 'app_user',
+'db_password' => '…',
 ```
 
-Nessun segreto deve essere committato: se compare una credenziale in un file tracciato,
-va rimossa prima del commit.
+La connessione MySQL usa PDO e il CA configurato (`db_ssl_ca` o `openssl.cafile`) quando disponibile. Verifica le opzioni TLS effettive del provider database prima del deploy.
 
-## Operazioni To-Do (layer SQL)
+## Sessioni e cifratura
 
-- `validated_todo()` valida i campi ammessi: `title`, `description`, `priority`
-  (0/1/2), `due_date` (`YYYY-MM-DD`), `completed`.
-- `sql_get_todos()` ordina per priorità decrescente, scadenza crescente con le nulle
-  per ultime, creazione decrescente; filtro opzionale `completed`.
-- `sql_update_todo()` aggiorna solo i campi presenti e imposta/azzera `completed_at`.
-- `sql_delete_todo()` elimina solo i record della tabella dell'utente autenticato
-  (ogni tabella è per-utente, quindi l'accesso è già isolato).
+Il token applicativo è conservato in chiaro nella colonna `app_sessions.token` e viene inviato al browser come cookie `HttpOnly`, `SameSite=Lax`. Il cookie ClasseViva persistito è cifrato con `sodium_crypto_secretbox`; `session_encryption_key` consente di fornire la chiave. Se non è impostata, l’app crea `data/session.key`. La chiave deve restare disponibile tra riavvii ed essere inclusa in un backup protetto.
 
-## Sessioni
+Le sessioni standard durano 8 ore; con “Ricordami” durano 7 giorni. Le righe scadute e gli elementi di cache scaduti vengono eliminati nelle operazioni di pulizia.
 
-`app_sessions` conserva il token opaco restituito al browser, il nome utente, gli
-identificativi di ClasseViva, il cookie remoto e la scadenza (8 ore o 7 giorni con
-«Ricordami» nella configurazione standard). Le nuove sessioni cifrano il cookie
-remoto tramite Secretbox (XSalsa20-Poly1305). Il token locale è conservato in
-chiaro. La chiave di cifratura è configurabile o viene generata nel percorso dati
-dell'installazione. Le sessioni scadute vengono rimosse durante le operazioni di
-pulizia in corrispondenza delle letture o creazioni di sessione.
+## To-Do
+
+Le operazioni MySQL sono isolate per account; i valori dei campi sono parametri PDO e l’ID è legato alla tabella dell’utente autenticato. Campi ammessi: titolo, descrizione, priorità `0/1/2`, scadenza, completamento. Le date devono essere `YYYY-MM-DD`. L’ordinamento è per priorità decrescente, scadenza crescente (valori null in fondo) e creazione recente.
+
+## Orario OCR
+
+La tabella `timetables` memorizza `source_type`, URL facoltativo, hash SHA-256, classe, scuola, JSON orario, modello usato e finestre di aggiornamento. La ricerca cache può riusare un’estrazione per hash e classe nella finestra attiva. Le righe sono separate per account, anche quando si riusa il risultato OCR condiviso. Vedi [TIMETABLE_OCR.md](TIMETABLE_OCR.md).

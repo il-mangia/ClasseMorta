@@ -1,220 +1,65 @@
-# API Reference
+# API di ClasseMorta
+
+Le route API restituiscono JSON, tranne i download e i redirect dei materiali. Gli endpoint protetti richiedono il cookie `cm_session`. Le richieste di scrittura sono soggette al controllo dell'origine; le route che lo richiedono esplicitamente verificano anche il token CSRF.
 
 ## Autenticazione
 
-### Login
+| Metodo e percorso | Descrizione |
+|---|---|
+| `POST /api/auth/login` | Accetta `username`, `password` e `remember` (facoltativo); imposta il cookie di sessione. |
+| `POST /api/auth/logout` | Revoca la sessione; body JSON `{ "csrf": "…" }`. |
 
-**Endpoint:** `POST /api/auth/login`
+Il login restituisce `{ "success": true, "redirect": "/dashboard" }`. Errori comuni: `401` autenticazione rifiutata, `403` origine non valida o IP segnalato, `429` troppi tentativi, `502` ClasseViva non raggiungibile, `503` archivio non disponibile. Gli endpoint rispondono con `401` se la sessione manca o è scaduta; il client delle pagine reindirizza in quel caso a `/login`.
 
-**Descrizione:** Autentica l'utente con le credenziali ClasseViva.
+## Dati ClasseViva
 
-**Richiesta:**
-```http
-POST /api/auth/login HTTP/1.1
-Content-Type: application/json
+| Metodo e percorso | Descrizione |
+|---|---|
+| `GET /api/classeviva/profile` | Profilo dello studente. |
+| `GET /api/classeviva/grades?anno=YY` | Voti; `anno` è facoltativo e usa due cifre. |
+| `GET /api/classeviva/homework` | Compiti assegnati. |
+| `GET /api/classeviva/agenda` | Eventi agenda. |
+| `GET /api/classeviva/calendar?month=YYYY-MM` | Calendario mensile con eventi, compiti e, se disponibile, presenze. Il mese predefinito è quello corrente. |
+| `GET /api/classeviva/noticeboard` | Circolari. |
+| `POST /api/classeviva/noticeboard/read` | Segna una circolare come letta; body `{ "notice_id": 123, "evt_code": "CF", "csrf": "…" }`. `evt_code` è facoltativo. |
+| `GET /api/classeviva/noticeboard/{id}/download?evtCode=CF` | Scarica l’allegato della circolare. |
+| `GET /api/classeviva/didactics` | Elenco dei materiali didattici. |
+| `GET /api/classeviva/didactics/{id}/download` | Scarica il materiale o reindirizza al link fornito da ClasseViva. |
+| `GET /api/classeviva/scrutini` | Elenco degli scrutini. |
+| `GET /api/classeviva/scrutini/{id}/download` | Scarica la pagella dello scrutinio. |
 
-{
-    "username": "tuo_username",
-    "password": "tua_password",
-    "remember": true
-}
-```
+I dati restituiti seguono i campi normalizzati dal client in `src/ClasseVivaClient.php`; il formato remoto può cambiare.
 
-**Parametri:**
-| Nome | Tipo | Obbligatorio | Descrizione |
-|------|------|--------------|-------------|
-| username | string | Sì | Username ClasseViva |
-| password | string | Sì | Password ClasseViva |
-| remember | boolean | No | Riporta l'utente confermo (cookie persistente) |
+## Orario scolastico
 
-**Risposte:**
-- `200 OK` - Login riuscito
-- `401 Unauthorized` - Credenziali errate
-- `403 Forbidden` - IP segnalato come sospetto
-- `429 Too Many Requests` - Troppi tentativi
+Gli alias `/api/orario*` e `/api/timetable*` sono equivalenti.
 
-### Logout
+| Metodo e percorso | Descrizione |
+|---|---|
+| `GET /api/timetable` | Legge l’orario salvato; se la fonte è un URL e la cache è scaduta, può aggiornarlo. `?refresh=1` forza un nuovo fetch della fonte salvata. |
+| `GET /api/timetable/class` | Restituisce classe e orario salvato. |
+| `POST /api/timetable/scan` | Carica o analizza una fonte e salva l’orario (eccetto la modalità di rilevamento classi). |
+| `DELETE /api/timetable` | Elimina l’orario dell’utente. |
+| `GET /api/school-info` | Recupera dal profilo i dati della scuola e della classe. |
+| `GET /api/timetable-image?school_code=…&class=…` | Cerca l’immagine pubblica dell’orario scolastico. I parametri possono essere omessi per usare il profilo. Alias: `/api/orario-image`. |
 
-**Endpoint:** `POST /api/auth/logout`
+`POST /api/timetable/scan` accetta `multipart/form-data` con `file` (massimo 10 MiB) oppure JSON con `image_base64`, o `source_url`. Campi facoltativi: `mime_type`, `target_class`, `school_code`, `mode` (`extract` o `list_classes`) e `force`. Il body JSON è limitato a 14 MiB. `source_url` deve puntare a un host pubblico; redirect e indirizzi privati vengono bloccati. La funzione OCR richiede un provider configurato; dettagli in [TIMETABLE_OCR.md](TIMETABLE_OCR.md).
 
-**Descrizione:** Termina la sessione corrente e revoca il cookie. Richiede token CSRF.
+Risposte di errore tipiche: `400` input non valido, `401` sessione scaduta, `403` URL remoto non consentito, `413` body o file oltre il limite, `502` provider remoto non disponibile, `503` database o estensione richiesta non disponibile.
 
-**Richiesta:**
-```http
-POST /api/auth/logout HTTP/1.1
-Content-Type: application/json
-Cookie: cm_session=<token>
+## Preferenze e To-Do
 
-{
-    "csrf": "token_csrf_generato"
-}
-```
+| Metodo e percorso | Descrizione |
+|---|---|
+| `GET /api/preferences` | Legge le preferenze dell’utente. |
+| `POST /api/preferences` | Imposta `{ "key": "theme\|clock\|media", "value": "…" }`; valori ammessi definiti in `Routes::PREFERENCE_ALLOWED`. |
+| `GET /api/todos?completed=true\|false` | Elenca le attività; filtro facoltativo. |
+| `POST /api/todos` | Crea una To-Do. |
+| `PATCH /api/todos/{id}` | Aggiorna i campi forniti. |
+| `DELETE /api/todos/{id}` | Elimina una To-Do. |
 
-**Parametri:**
-| Nome | Tipo | Obbligatorio | Descrizione |
-|------|------|--------------|-------------|
-| csrf | string | Sì | Token CSRF ottenuto da `Csrf_token()` |
+La To-Do richiede il database MySQL configurato. Senza tale configurazione, la lettura restituisce una lista vuota e le operazioni di scrittura rispondono `409`.
 
-**Risposte:**
-- `200 OK` - Logout riuscito
-- `403 Forbidden` - Token CSRF non valido
-- `401 Unauthorized` - Sessione scaduta
+## Route pubbliche e pagine
 
----
-
-## ClasseViva Integration
-
-### Profilo
-
-**Endpoint:** `GET /api/classeviva/profile`
-
-**Descrizione:** Recupera il profilo completo dell'utente.
-
-**Richiesta:**
-```http
-GET /api/classeviva/profile HTTP/1.1
-Cookie: cm_session=<token>
-```
-
-**Risposta:**
-```json
-{
-    "id": "S11160298X",
-    "uid": 123456789,
-    "nome": "Mario",
-    "cognome": "Rossi",
-    "classe_desc": "4A Informatica",
-    "data_nascita": "2008-05-15",
-    "sede_codice": "040",
-    "an_nascita": 2023
-}
-```
-
-### Voti
-
-**Endpoint:** `GET /api/classeviva/grades`
-
-**Descrizione:** Recupera i voti dello studente. Accetta parametro opzionale per anno scolastico.
-
-**Richiesta:**
-```http
-GET /api/classeviva/grades?anno=24 HTTP/1.1
-Cookie: cm_session=<token>
-```
-
-**Parametri Query:**
-| Nome | Tipo | Obbligatorio | Descrizione |
-|------|------|--------------|-------------|
-| anno | string | No | Anno scolastico (formato YY, es. "24" per 2024-2025) |
-
-### Compiti
-
-**Endpoint:** `GET /api/classeviva/homework`
-
-**Descrizione:** Recupera l'elenco dei compiti in scadenza.
-
-**Richiesta:**
-```http
-GET /api/classeviva/homework HTTP/1.1
-Cookie: cm_session=<token>
-```
-
-### Agenda
-
-**Endpoint:** `GET /api/classeviva/agenda`
-
-**Descrizione:** Recupera gli eventi dell'agenda.
-
-**Richiesta:**
-```http
-GET /api/classeviva/agenda HTTP/1.1
-Cookie: cm_session=<token>
-```
-
----
-
-## Bacheca (Noticeboard)
-
-### Elenco Circolari
-
-**Endpoint:** `GET /api/classeviva/noticeboard`
-
-**Descrizione:** Recupera le circolari della bacheca.
-
-**Richiesta:**
-```http
-GET /api/classeviva/noticeboard HTTP/1.1
-Cookie: cm_session=<token>
-```
-
-**Risposta:**
-```json
-[
-    {
-        "id": 12345,
-        "title": "Titolo circolare",
-        "date": "2024-01-15",
-        "evtCode": "CF",
-        "read": false,
-        "has_attachment": true,
-        "message": "Testo della circolare..."
-    }
-]
-```
-
-### Segna come Letta
-
-**Endpoint:** `POST /api/classeviva/noticeboard/read`
-
-**Descrizione:** Segna una circolare come letta. Richiede token CSRF.
-
-**Richiesta:**
-```http
-POST /api/classeviva/noticeboard/read HTTP/1.1
-Content-Type: application/json
-Cookie: cm_session=<token>
-
-{
-    "notice_id": 12345,
-    "evt_code": "CF",
-    "csrf": "token_csrf"
-}
-```
-
-**Parametri:**
-| Nome | Tipo | Obbligatorio | Descrizione |
-|------|------|--------------|-------------|
-| notice_id | number | Sì | ID della circolare |
-| evt_code | string | No | Codice evento (default: "CF") |
-| csrf | string | Sì | Token CSRF |
-
-**Risposta:**
-```json
-{
-    "success": true
-}
-```
-
-### Download Allegato
-
-**Endpoint:** `GET /api/classeviva/noticeboard/{id}/download`
-
-**Descrizione:** Scarica l'allegato di una circolare. Richiede che la circolare sia letta prima.
-
-**Richiesta:**
-```http
-GET /api/classeviva/noticeboard/12345/download?evtCode=CF HTTP/1.1
-Cookie: cm_session=<token>
-```
-
----
-
-## Errori Comuni
-
-| Codice | Descrizione | Soluzione |
-|--------|-------------|-----------|
-| 401 | Sessione scaduta | Effettua nuovo login |
-| 403 | Token CSRF non valido | Ricarica la pagina per generare un nuovo token |
-| 404 | Risorsa non trovata | Verifica l'ID richiesto |
-| 429 | Troppi tentativi | Attendi qualche minuto |
-| 500 | Errore interno | Controlla i log dell'applicazione |
+`GET /ping` restituisce `pong`; `GET /health` restituisce stato, nome e versione. Le pagine riservate sono `/dashboard`, `/voti`, `/agenda`, `/orario`, `/bacheca`, `/materiali`, `/sicurezza`, `/impostazioni` e `/lezioni`. `/valutazioni` e `/scrutini` reindirizzano alla vista corrispondente in `/voti`.

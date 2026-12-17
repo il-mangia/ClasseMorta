@@ -1,255 +1,41 @@
-# Architettura di ClasseMorta
+# Architettura
 
-## Panoramica
+ClasseMorta è un’applicazione PHP senza framework. `index.php` carica bootstrap e router; in sviluppo `router.php` supporta il server integrato PHP e blocca l’accesso diretto alle directory riservate.
 
-ClasseMorta è un'applicazione web PHP che fornisce un'interfaccia utente amichevole per accedere ai dati scolastici tramite l'API ufficiale di ClasseViva.
-
-## Componenti Principali
-
-### 1. Front Controller (`index.php`)
-
-Il punto di ingresso unico dell'applicazione:
-
-```php
-// index.php
-require __DIR__ . '/src/bootstrap.php';
-Routes::run();
+```text
+Browser
+  └─ index.php / router.php
+       ├─ src/bootstrap.php        configurazione, helper e moduli
+       ├─ src/Routes.php           pagine HTML e API JSON
+       ├─ src/Session.php          sessione corrente e cookie
+       ├─ src/Database.php         SQLite locale e MySQL opzionale
+       ├─ src/ClasseVivaClient.php richieste HTTPS a ClasseViva
+       ├─ src/TimetableOcr.php     acquisizione, OCR e cache orario
+       └─ templates/*.php          pagine e layout condiviso
 ```
 
-### 2. Bootstrap (`src/bootstrap.php`)
+## Flusso di una richiesta
 
-Inizializza l'ambiente:
+1. `bootstrap.php` carica `config.php` o `config.example.php`, imposta il fuso `Europe/Rome` e inizializza il nonce CSP.
+2. `Routes::run()` normalizza il percorso, applica gli header, controlla l’origine nelle richieste di scrittura e gestisce le route pubbliche.
+3. Le route protette passano da `require_auth()`: le pagine senza sessione reindirizzano a `/login`, le API rispondono `401`.
+4. Le pagine usano il layout `templates/base.php`; questo intercetta i `401` delle fetch verso API interne e reindirizza a `/login`.
+5. Le chiamate ClasseViva passano da `ClasseVivaClient`, che conserva la sessione remota sul server. L’orario può usare un provider Vision configurato e SQLite per la cache.
 
-```php
-// Imposta timezone
-date_default_timezone_set('Europe/Rome');
+## Persistenza
 
-// Carica config (locale o di esempio)
-$cmConfig = require is_file(__DIR__ . '/../config.php')
-    ? __DIR__ . '/../config.php'
-    : __DIR__ . '/../config.example.php';
+SQLite in `data/classemorta.db` è usato per sessioni, throttling login, preferenze, cache e orari quando il layer SQL non è configurato. La To-Do richiede MySQL, attivato quando `db_host`, `db_name`, `db_user` e `pdo_mysql` sono disponibili. Le route dell’orario supportano la tabella SQL dedicata `timetables`. Dettagli in [DATABASE.md](DATABASE.md).
 
-// Abilita/ disabilita error reporting in base al debug
-error_reporting($cmConfig['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED & ~E_NOTICE);
+Le sessioni locali contengono token, username, identificativi ClasseViva e cookie remoto cifrato. Il token è in chiaro nel database: proteggi l’archivio come una credenziale attiva.
 
-// Carica moduli
-require_once __DIR__ . '/helpers.php';
-require_once __DIR__ . '/Database.php';
-require_once __DIR__ . '/ClasseVivaClient.php';
-require_once __DIR__ . '/Session.php';
-require_once __DIR__ . '/Routes.php';
+## Frontend
 
-// Genera nonce per CSP
-cm_nonce(random_token(18));
-```
+I template PHP producono HTML; Alpine.js gestisce l’interattività e gli asset compilati sono inclusi in `static/`. Non è necessaria una fase di build Node. Gli script inline delle pagine ricevono il nonce CSP dal layout condiviso.
 
-### 3. Router (`src/Routes.php`)
+## Approfondimenti
 
-Gestisce le route HTML e API:
-
-```
-GET  /                    -> redirect a /dashboard o /login
-GET  /login               -> pagina login
-POST /api/auth/login      -> login API
-POST /api/auth/logout     -> logout API (richiede CSRF)
-...
-GET  /api/classeviva/*    -> API dati ClasseViva
-```
-
----
-
-## Struttura a Strati
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Browser/Client                        │
-└────────────────────────┬────────────────────────────────┘
-                         │ HTTP Request
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│              index.php / router.php                     │
-│                (Front Controller)                       │
-└────────────────────────┬────────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│                 Routes.php                              │
-│  - Dispatcha route HTML                                │
-│  - Dispatcha route API                                 │
-│  - Verifica autenticazione                             │
-│  - Verifica CSRF per POST                              │
-└────────────────────────┬────────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│              ClasseVivaClient.php                       │
-│  - Richieste API a ClasseViva                           │
-│  - Gestione token di autenticazione                     │
-│  - Parsing risposte JSON                                 │
-└────────────────────────┬────────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│               Database.php                              │
-│  - Accesso SQLite locale                                 │
-│  - Eventuale MySQL per To-Do List                        │
-└────────────────────────┬────────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│               Session.php                                 │
-│  - Gestione cookie di sessione                           │
-│  - Recupero dati sessione                               │
-└─────────────────────────────────────────────────────────┘
-```
-
----
-
-## Modelli di Dati
-
-### Sessione Utente
-
-Dati memorizzati in cookie e database:
-
-```
-Cookie: cm_session=<token>
-Token: chiave unica per la sessione
-
-Database (sessioni):
-- token (PK)
-- username
-- cv_uid (ClasseViva UID)
-- cv_ident (ClasseViva identificatore)
-- cv_cookie (Cookie di autenticazione ClasseViva)
-- created_at
-- expires_at
-```
-
-### To-Do List (facoltativo)
-
-Se configurato, utilizza SQL:
-
-```
-Tabella: {uid}_todo
-- id (PK)
-- title
-- description
-- completed (boolean)
-- due_date
-- priority (0-2)
-- created_at
-- updated_at
-```
-
----
-
-## Template System
-
-ClasseMorta utilizza un sistema di template basato su PHP includes:
-
-```php
-// Esempio: dashboard.php
-ob_start();
-?>
-<div class="content">...</div>
-<?php
-$content = ob_get_clean();
-require __DIR__ . '/templates/base.php';
-```
-
-### Variabili Passate ai Template
-
-```php
-self::render('dashboard.php', [
-    'username' => current_display_name(),
-    'account' => current_username(),
-    'csrf_token' => csrf_token(),
-    // ... altre variabili
-]);
-```
-
-### Base Template (`templates/base.php`)
-
-Layout comune con:
-- Head con CSS e meta
-- Header con navbar
-- Content dinamico
-- Script JavaScript con nonce CSP
-
----
-
-## Sicurezza CSRF - Flow Dettagliato
-
-```
-1. Utente carica pagina protetta
-   ↓
-2. Il server deriva il token CSRF dalla sessione autenticata
-   ↓
-3. Token iniettato in <script> come variabile globale
-   ↓
-4. Utente clicca "Esci" o segna circolare letta
-   ↓
-5. JavaScript legge CM_CSRF_TOKEN e lo invia nel body POST
-   ↓
-6. Server riceve richiesta e chiama csrf_verify(token)
-   ↓
-7. Se csrf_verify(token) restituisce true:
-   - Elabora la richiesta
-   - In caso di logout, revoca la sessione e il token associato
-   Altrimenti:
-   - Restituisce 403 Forbidden
-```
-
----
-
-## Flusso di Login
-
-```
-1. Utente visita /login
-   ↓
-2. Compila form con username/password
-   ↓
-3. JavaScript chiama /api/auth/login con credenziali
-   ↓
-4. Server verifica credenziali con ClasseVivaClient
-   ↓
-5. Se valido:
-   - Crea sessione in database/SQLite
-   - Genera token cookie
-   - Imposta cookie HTTP-only
-   - Restituisce success
-   ↓
-6. Redirect a /dashboard
-```
-
----
-
-## Gestione Errori
-
-### Tipi di Errori
-
-1. **AuthException** - Sessione non valida o scaduta
-2. **DatabaseUnavailable** - Database locale non accessibile
-3. **ApiException** - ClasseViva non raggiungibile
-4. **AccessDeniedException** - IP segnalato
-
-### Logging
-
-Gli errori vengono registrati con `error_log()`:
-
-```php
-try {
-    // operazione
-} catch (AuthException $e) {
-    error_log('[ClasseMorta] Login fallito: ' . $e->getMessage());
-    json_error('Accesso non riuscito', 401);
-}
-```
-
----
-
-## Performance
-
-- **Cache**: Timetable e profile vengono cacheati in SQLite
-- **Lazy Loading**: Le risorse pesanti vengono caricate su richiesta
-- **CDN**: Asset statici possono essere serviti da CDN
+- [API](API.md): route, metodi e parametri.
+- [Client ClasseViva](classeviva-client.md): chiamate e gestione degli errori remoti.
+- [Orario OCR](TIMETABLE_OCR.md): upload, URL, provider e cache.
+- [Database](DATABASE.md): schema e modalità di persistenza.
+- [Sicurezza](SECURITY.md): confini di fiducia e configurazione di produzione.
