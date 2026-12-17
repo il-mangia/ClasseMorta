@@ -1379,7 +1379,7 @@ final class Routes
             if (isset($_FILES['file']) && is_array($_FILES['file'])) {
                 $err = (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE);
                 if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
-                    json_error('Il file supera la dimensione massima consentita (10 MB).', 400);
+                    json_error('Il file supera la dimensione massima consentita (10 MB).', 413);
                 }
                 if ($err !== UPLOAD_ERR_OK) {
                     json_error('Errore durante il caricamento del file.', 400);
@@ -1387,6 +1387,10 @@ final class Routes
                 $tmpPath = (string) ($_FILES['file']['tmp_name'] ?? '');
                 if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
                     json_error('File caricato non valido.', 400);
+                }
+                $fileSize = filesize($tmpPath);
+                if ($fileSize === false || $fileSize > TimetableOcr::MAX_FILE_BYTES) {
+                    json_error('Il file supera la dimensione massima consentita (10 MB).', 413);
                 }
                 $bytes = file_get_contents($tmpPath);
                 if ($bytes === false) {
@@ -1403,7 +1407,8 @@ final class Routes
                 if (str_contains($contentType, 'multipart/form-data') && empty($_POST) && empty($_FILES)) {
                     json_error('File troppo grande o richiesta multipart non valida (max 10 MB).', 400);
                 }
-                $data = request_body();
+                // 10 MB binari diventano circa 13.34 MB in Base64, oltre ai campi JSON.
+                $data = request_body(14 * 1024 * 1024);
                 $input['image_base64'] = $data['image_base64'] ?? null;
                 $input['mime_type'] = $data['mime_type'] ?? null;
                 $input['source_url'] = $data['source_url'] ?? null;

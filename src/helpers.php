@@ -200,12 +200,17 @@ function origin_is_valid(): bool
 }
 
 /** Legge il body della richiesta (JSON o form, incluso PATCH form-encoded). */
-function request_body(): array
+function request_body(?int $maxBytes = null): array
 {
     $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
-    $raw = file_get_contents('php://input');
+    $raw = $maxBytes === null
+        ? file_get_contents('php://input')
+        : file_get_contents('php://input', false, null, 0, $maxBytes + 1);
     if ($raw === false) {
         $raw = '';
+    }
+    if ($maxBytes !== null && strlen($raw) > $maxBytes) {
+        json_error('La richiesta supera la dimensione massima consentita.', 413);
     }
     if (str_contains($contentType, 'application/json')) {
         $decoded = json_decode($raw, true);
