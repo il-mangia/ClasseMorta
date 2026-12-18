@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="2dp"
+    app:cardBackgroundColor="@color/md_theme_surface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/text_homework_subject"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Materia"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/md_theme_onSurface" />
+
+        <TextView
+            android:id="@+id/text_homework_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Descrizione del compito"
+            android:textSize="14sp"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:paddingTop="4dp" />
+
+        <TextView
+            android:id="@+id/text_homework_due"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scadenza: gg/mm/aaaa"
+            android:textSize="14sp"
+            android:textColor="@color/ito_blue"
+            android:paddingTop="8dp" />
+
+    </LinearLayout>
+
+</androidx.cardview.widget.CardView>

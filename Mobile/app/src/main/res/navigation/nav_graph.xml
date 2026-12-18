@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_dashboard">
+
+    <fragment
+        android:id="@+id/nav_dashboard"
+        android:name="com.ilmangia.classemorta.ui.dashboard.DashboardFragment"
+        android:label="@string/dashboard" />
+
+    <fragment
+        android:id="@+id/nav_grades"
+        android:name="com.ilmangia.classemorta.ui.voti.GradesFragment"
+        android:label="@string/grades" />
+
+    <fragment
+        android:id="@+id/nav_homework"
+        android:name="com.ilmangia.classemorta.ui.compiti.HomeworkFragment"
+        android:label="@string/homework" />
+
+    <fragment
+        android:id="@+id/nav_agenda"
+        android:name="com.ilmangia.classemorta.ui.agenda.AgendaFragment"
+        android:label="@string/agenda" />
+
+    <fragment
+        android:id="@+id/nav_lessons"
+        android:name="com.ilmangia.classemorta.ui.lezioni.LessonsFragment"
+        android:label="@string/lessons" />
+
+    <fragment
+        android:id="@+id/nav_noticeboard"
+        android:name="com.ilmangia.classemorta.ui.bacheca.NoticeBoardFragment"
+        android:label="@string/noticeboard" />
+
+    <fragment
+        android:id="@+id/nav_materials"
+        android:name="com.ilmangia.classemorta.ui.materiali.MaterialsFragment"
+        android:label="@string/materials" />
+
+</navigation>

@@ -1,3 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ClasseMorta</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="grades">Voti</string>
+    <string name="homework">Compiti</string>
+    <string name="agenda">Agenda</string>
+    <string name="lessons">Lezioni</string>
+    <string name="noticeboard">Bacheca</string>
+    <string name="materials">Materiali</string>
+    <string name="schedule">Orario</string>
+    <string name="settings">Impostazioni</string>
+    <string name="login">Accedi</string>
+    <string name="username_hint">Username ClasseViva</string>
+    <string name="password_hint">Password</string>
+    <string name="welcome_back">Bentornato!</string>
+    <string name="class_label">Classe</string>
+    <string name="school_label">Scuola</string>
+    <string name="no_data">Nessun dato disponibile.</string>
+    <string name="logout">Esci</string>
+    <string name="loading">Caricamento...</string>
+    <string name="login_progress">Accesso in corso...</string>
+    <string name="login_failed">Accesso non riuscito</string>
+    <string name="offline_error">Errore di rete</string>
+    <string name="session_expired">Sessione non ricevuta</string>
+
+    <!-- Grades specific -->
+    <string name="average">Media</string>
+    <string name="period">Periodo</string>
+    <string name="subject">Materia</string>
+    <string name="value">Valore</string>
+    <string name="date">Data</string>
+    <string name="description">Descrizione</string>
+
+    <!-- Dialog titles -->
+    <string name="confirm_logout">Esci?</string>
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
+
+    <!-- Additional UI strings -->
+    <string name="name">Nome</string>
+    <string name="surname">Cognome</string>
+    <string name="view_all_grades">Visualizza tutti i voti</string>
+    <string name="view_homework">Visualizza compiti</string>
+    <string name="view_all_homework">Visualizza tutti i compiti</string>
+    <string name="view_agenda">Visualizza agenda</string>
+    <string name="view_lessons">Visualizza lezioni</string>
+    <string name="view_noticeboard">Visualizza bacheca</string>
+    <string name="view_materials">Visualizza materiali</string>
+    <string name="download">Download</string>
+    <string name="mark_as_read">Segna come letta</string>
+    <string name="refresh">Aggiorna</string>
 </resources>
