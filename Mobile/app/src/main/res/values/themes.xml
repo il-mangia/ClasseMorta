@@ -20,4 +20,7 @@
     </style>
 
     <style name="Theme.ClasseMorta.ActionBar" parent="ThemeOverlay.Material3.ActionBar"/>
+    <style name="Theme.ClasseMorta.Login" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/login_primary</item>
+    </style>
 </resources>

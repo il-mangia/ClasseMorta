@@ -38,7 +38,7 @@ class LessonsFragment : Fragment() {
     }
 
     private fun loadLessons() {
-        lifecycleScope.launchWhenStarted {
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             val result = api.getLessons()
             if (result.isSuccess) {
                 val lessons = result.getOrNull() ?: emptyList()

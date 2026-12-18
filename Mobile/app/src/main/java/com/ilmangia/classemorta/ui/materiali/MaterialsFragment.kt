@@ -39,7 +39,7 @@ class MaterialsFragment : Fragment() {
     }
 
     private fun loadMaterials() {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val result = api.getMaterials()
             if (result.isSuccess) {
                 val materials = result.getOrNull() ?: emptyList()

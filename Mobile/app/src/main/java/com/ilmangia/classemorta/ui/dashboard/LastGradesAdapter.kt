@@ -38,11 +38,6 @@ class LastGradesAdapter : ListAdapter<Grade, LastGradesAdapter.ViewHolder>(DiffC
         val grade = getItem(position)
         holder.subject.text = grade.subject.ifBlank { "Voto" }
         holder.value.text = grade.value.ifBlank { "—" }
-        holder.value.setTextColor(grade.gradeColor)
-
-        // Update badge background color based on grade
-        val badge = holder.value.parent as ViewGroup
-        val background = badge.getResources().getDrawable(R.drawable.badge_grade_bg, null)
-        background.setTint(grade.gradeColor)
+        holder.value.backgroundTintList = android.content.res.ColorStateList.valueOf(grade.gradeColor)
     }
 }

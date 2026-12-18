@@ -39,4 +39,7 @@
         android:name="com.ilmangia.classemorta.ui.materiali.MaterialsFragment"
         android:label="@string/materials" />
 
+    <fragment android:id="@+id/nav_timetable"
+        android:name="com.ilmangia.classemorta.ui.TimetableFragment"
+        android:label="@string/timetable" />
 </navigation>

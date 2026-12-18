@@ -38,7 +38,7 @@ class GradesAdapter : ListAdapter<Grade, GradesAdapter.ViewHolder>(DiffCallback(
         val grade = getItem(position)
         holder.subject.text = grade.subject.ifBlank { "Materia" }
         holder.value.text = grade.value.ifBlank { "—" }
-        holder.value.setTextColor(grade.gradeColor)
+        holder.value.backgroundTintList = android.content.res.ColorStateList.valueOf(grade.gradeColor)
 
         // Show description if available
         holder.itemView.findViewById<TextView?>(R.id.text_grade_desc)?.let { desc ->

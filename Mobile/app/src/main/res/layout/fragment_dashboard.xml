@@ -140,10 +140,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:icon="@drawable/ic_grades_24"
-                android:iconTint="@color/ito_blue"
+                app:icon="@drawable/ic_grades_24"
+                app:iconTint="?attr/colorOnPrimary"
                 android:text="Visualizza tutti i voti"
-                android:textColor="@color/ito_blue"
+                android:textColor="?attr/colorOnPrimary"
                 app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
@@ -152,10 +152,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:icon="@drawable/ic_homework_24"
-                android:iconTint="@color/ito_green"
+                app:icon="@drawable/ic_homework_24"
+                app:iconTint="?attr/colorOnPrimary"
                 android:text="Visualizza compiti"
-                android:textColor="@color/ito_green"
+                android:textColor="?attr/colorOnPrimary"
                 app:iconGravity="textStart" />
 
         </LinearLayout>
@@ -168,7 +168,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="Esci"
-            android:textColor="@color/ito_red" />
+            android:textColor="?attr/colorError" />
 
     </LinearLayout>
 

@@ -2,11 +2,11 @@
 <resources>
     <string name="app_name">ClasseMorta</string>
     <string name="dashboard">Dashboard</string>
-    <string name="grades">Voti</string>
+    <string name="grades">Valutazioni</string>
     <string name="homework">Compiti</string>
     <string name="agenda">Agenda</string>
     <string name="lessons">Lezioni</string>
-    <string name="noticeboard">Bacheca</string>
+    <string name="noticeboard">Circolari</string>
     <string name="materials">Materiali</string>
     <string name="schedule">Orario</string>
     <string name="settings">Impostazioni</string>
@@ -51,8 +51,7 @@
     <string name="mark_as_read">Segna come letta</string>
     <string name="refresh">Aggiorna</string>
 
-    <!-- Spaggiari SSO -->
-    <string name="login_with_spaggiari">Accedi con Spaggiari</string>
-    <string name="auto_login">Accesso automatico</string>
-    <string name="remember_credentials">Ricorda le credenziali</string>
+    <string name="remember_credentials">Mantieni l’accesso</string>
+    <string name="more">Altro</string>
+    <string name="timetable">Orario</string>
 </resources>

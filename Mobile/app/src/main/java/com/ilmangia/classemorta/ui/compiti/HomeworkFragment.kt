@@ -38,7 +38,7 @@ class HomeworkFragment : Fragment() {
     }
 
     private fun loadHomework() {
-        lifecycleScope.launchWhenStarted {
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             val result = api.getHomework()
             if (result.isSuccess) {
                 val homework = result.getOrNull() ?: emptyList()
