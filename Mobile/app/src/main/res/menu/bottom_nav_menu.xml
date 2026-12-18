@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_dashboard"
+        android:icon="@drawable/ic_dashboard_24"
+        android:title="@string/dashboard" />
+    <item
+        android:id="@+id/nav_grades"
+        android:icon="@drawable/ic_grades_24"
+        android:title="@string/grades" />
+    <item
+        android:id="@+id/nav_homework"
+        android:icon="@drawable/ic_homework_24"
+        android:title="@string/homework" />
+    <item
+        android:id="@+id/nav_agenda"
+        android:icon="@drawable/ic_agenda_24"
+        android:title="@string/agenda" />
+    <item
+        android:id="@+id/nav_lessons"
+        android:icon="@drawable/ic_lessons_24"
+        android:title="@string/lessons" />
+    <item
+        android:id="@+id/nav_noticeboard"
+        android:icon="@drawable/ic_noticeboard_24"
+        android:title="@string/noticeboard" />
+    <item
+        android:id="@+id/nav_materials"
+        android:icon="@drawable/ic_materials_24"
+        android:title="@string/materials" />
+</menu>

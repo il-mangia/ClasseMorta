@@ -1,10 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- ITO Colors (ClasseMorta palette) -->
+    <color name="ito_blue">#2563EB</color>
+    <color name="ito_blue_dark">#1D4ED8</color>
+    <color name="ito_blue_light">#93C5FD</color>
+    <color name="ito_green">#22C55E</color>
+    <color name="ito_green_light">#8BD17F</color>
+    <color name="ito_red">#F97316</color>
+    <color name="ito_red_light">#FDA54F</color>
+    <color name="ito_purple">#A855F7</color>
+    <color name="ito_purple_light">#DDD6FA</color>
+    <color name="ito_yellow">#FACC15</color>
+    <color name="ito_yellow_light">#FEF3C7</color>
+    <color name="ito_gray">#64748B</color>
+    <color name="ito_gray_light">#CBD5E1</color>
+
+    <!-- Material theme colors -->
+    <color name="md_theme_primary">#2563EB</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#DBE8FF</color>
+    <color name="md_theme_onPrimaryContainer">#0D1B2A</color>
+
+    <color name="md_theme_secondary">#3861A4</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#D0E3FF</color>
+    <color name="md_theme_onSecondaryContainer">#1E2E3F</color>
+
+    <color name="md_theme_surface">#FFFFFF</color>
+    <color name="md_theme_onSurface">#1A1A1D</color>
+    <color name="md_theme_surfaceVariant">#E3E7EC</color>
+    <color name="md_theme_onSurfaceVariant">#4B525A</color>
+
+    <color name="md_theme_error">#F44336</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+    <color name="md_theme_errorContainer">#FFDDD2</color>
+    <color name="md_theme_onErrorContainer">#3A0B00</color>
+
+    <color name="md_theme_background">#FFF8F0</color>
+    <color name="md_theme_onBackground">#1A1A1D</color>
+
+    <!-- Status colors -->
+    <color name="success">#22C55E</color>
+    <color name="warning">#F59E0B</color>
+    <color name="danger">#EF4444</color>
+
+    <!-- Grade colors based on value -->
+    <color name="grade_very_good">#22C55E</color>  <!-- 9-10 -->
+    <color name="grade_good">#16A34A</color>      <!-- 8 -->
+    <color name="grade_sufficient">#F59E0B</color>  <!-- 6-7 -->
+    <color name="grade_insufficient">#F97316</color> <!-- 0-5 -->
 </resources>
