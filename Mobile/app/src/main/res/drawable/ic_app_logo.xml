@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Background circle -->
+    <path
+        android:fillColor="@color/ito_blue"
+        android:pathData="M48,4 M92,48 C92,77.12 67.88,101.25 39,101.25 C9.12,101.25 -5,77.12 -5,48 C-5,18.88 9.12,-5 39,-5 C67.88,-5 92,18.88 92,48 Z" />
+    <!-- C M letters - simple text representation -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35 28L53 28L53 48L35 48 M40 68L52 68L52 28L40 28"
+        android:fillType="evenOdd" /></vector>
