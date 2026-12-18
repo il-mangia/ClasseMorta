@@ -15,7 +15,9 @@ import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-    private val api = ApiClient(this)
+    // L'Activity non è ancora attached durante l'inizializzazione delle proprietà.
+    // Creare il client qui causava il crash immediato all'avvio su alcuni device.
+    private val api by lazy { ApiClient(applicationContext) }
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -71,7 +73,10 @@ class MainActivity : AppCompatActivity() {
                 val endpoint = when (section) { "Voti" -> "/api/classeviva/grades"; "Compiti" -> "/api/classeviva/homework"; "Agenda" -> "/api/classeviva/agenda"; else -> "/api/classeviva/profile" }
                 val json = api.get(endpoint)
                 runOnUiThread { render(section, json) }
-            } catch (e: Exception) { runOnUiThread { status.text = e.message ?: "Errore di rete" } }
+            } catch (e: Exception) {
+                if (e.message?.contains("HTTP 401") == true) api.logout()
+                runOnUiThread { status.text = e.message ?: "Errore di rete" }
+            }
         }
     }
 
@@ -110,7 +115,11 @@ private class ApiClient(context: Context) {
         val code = c.responseCode; c.headerFields["Set-Cookie"]?.firstOrNull()?.substringBefore(";")?.let { prefs.edit().putString("cookie", it).apply() }
         val stream = if (code in 200..299) c.inputStream else c.errorStream
         val result = stream?.bufferedReader()?.use { it.readText() } ?: ""
-        if (code !in 200..299) throw Exception("HTTP $code: ${JSONObject(result).optString("detail", "richiesta fallita")}")
+        if (code !in 200..299) {
+            val detail = try { JSONObject(result).optString("detail", "richiesta fallita") }
+            catch (_: Exception) { "richiesta fallita" }
+            throw Exception("HTTP $code: $detail")
+        }
         return result
     }
 }
