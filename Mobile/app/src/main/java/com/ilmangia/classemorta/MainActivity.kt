@@ -110,6 +110,11 @@ private class ApiClient(context: Context) {
     fun get(path: String): String = request("GET", path, null)
     private fun request(method: String, path: String, body: String?): String {
         val c = URL(base + path).openConnection() as HttpURLConnection; c.requestMethod = method; c.connectTimeout = 12000; c.readTimeout = 20000; c.setRequestProperty("Accept", "application/json")
+        if (method != "GET") {
+            // ClasseMorta protegge le scritture verificando l'origine della richiesta.
+            c.setRequestProperty("Origin", base)
+            c.setRequestProperty("Referer", "$base/login")
+        }
         prefs.getString("cookie", null)?.let { c.setRequestProperty("Cookie", it) }
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"); c.outputStream.use { it.write(body.toByteArray()) } }
         val code = c.responseCode; c.headerFields["Set-Cookie"]?.firstOrNull()?.substringBefore(";")?.let { prefs.edit().putString("cookie", it).apply() }
