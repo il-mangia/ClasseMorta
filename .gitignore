@@ -42,3 +42,15 @@ comandiTestLocalhost.sh
 # Diagnostica temporanea (token incorporato)
 dbcheck.php
 netprobe.php
+
+# Android/iOS Mobile
+Mobile/build/
+Mobile/.gradle/
+Mobile/local.properties
+Mobile/app/build/
+Mobile/app/.gradle/
+Mobile/.idea/
+Mobile/*.iml
+Mobile/.cxx/
+Mobile/.externalNativeBuild/
+Mobile/captures/
