@@ -5,6 +5,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RegisterTest {
+    @Test fun registerChecksEveryFiveMinutesWithoutOfflineBursts() {
+        assertEquals(listOf(5L,10L,15L),intermediateChecks + REGISTER_INTERVAL)
+        val last = 1_000_000L
+        assertTrue(checkDue(0,last))
+        assertFalse(checkDue(last,last + 30_000))
+        assertTrue(checkDue(last,last + 300_000))
+        assertTrue(checkDue(last,last - 1))
+    }
+
     @Test fun allHalfGradesHaveThreeDistinctJokes() {
         assertEquals((2..20).toSet(), jokes.keys)
         assertEquals(57, jokes.values.flatten().distinct().size)

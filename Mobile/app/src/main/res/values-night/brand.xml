@@ -1,0 +1,3 @@
+<resources>
+    <item type="drawable" name="login_logo">@drawable/header_logo</item>
+</resources>

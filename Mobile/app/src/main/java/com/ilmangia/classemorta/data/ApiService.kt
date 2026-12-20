@@ -111,6 +111,7 @@ class ApiService(private val context: Context) {
             val o = arr.optJSONObject(i) ?: continue
             list.add(Grade(
                 id = o.text("id"),
+                teacher = o.text("teacher").trim().takeUnless { it in setOf("—","-","null") }.orEmpty(),
                 subject = o.text("subject"),
                 value = o.text("value"),
                 date = o.text("date"),
@@ -131,9 +132,11 @@ class ApiService(private val context: Context) {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             list.add(Homework(
-                subject = o.optString("subject", "Compito"),
+                subject = o.text("subject").ifBlank { "Compito" },
                 due_date = o.text("due_date"),
-                description = o.text("description")
+                description = o.text("description"),
+                completed = o.optBoolean("completed"),
+                assigned = o.text("date").take(10)
             ))
         }
         list
@@ -186,7 +189,8 @@ class ApiService(private val context: Context) {
                     val task = key == "homework"
                     val title = row.text("subject").ifBlank { row.text("title") }.ifBlank { if (task) "Compito" else "Evento" }
                     val details = row.text("description").ifBlank { row.text("title") }
-                    entries.add(Plan(date, task, title, if (details == title) "" else details, row.text("time")))
+                    entries.add(Plan(date, task, title, if (details == title) "" else details, row.text("time"),
+                        homeworkId = if (task) row.text("id") else "", completed = task && row.optBoolean("completed")))
                 }
             }
         }
@@ -197,13 +201,15 @@ class ApiService(private val context: Context) {
         List(rows.length()) { i ->
             val row = rows.getJSONObject(i)
             Todo(row.getLong("id"), row.getString("title"), row.getBoolean("completed"),
-                row.text("due_date"), row.text("description"))
+                row.text("due_date").take(10), row.text("description"),row.optInt("priority"))
         }.sortedBy { it.done }
     }
 
-    suspend fun saveTodo(title: String, existing: Todo? = null, done: Boolean? = null): Result<Unit> {
+    suspend fun saveTodo(title: String, existing: Todo? = null, done: Boolean? = null,
+                         due: String = existing?.due.orEmpty(), priority: Int = existing?.priority ?: 0): Result<Unit> {
         val data = JSONObject()
-        if (done == null) data.put("title", title) else data.put("completed", done)
+        if (done == null) data.put("title", title).put("priority",priority)
+            .put("due_date",due.ifBlank { null } ?: JSONObject.NULL) else data.put("completed", done)
         val (ok, detail) = request(if (existing == null) "POST" else "PATCH",
             "/api/todos" + (existing?.let { "/${it.id}" } ?: ""), data.toString())
         return if (ok) Result.success(Unit) else Result.failure(Exception(detail))

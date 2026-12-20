@@ -62,7 +62,7 @@ The following security principles apply:
 - The current authentication and session management mechanisms must be reviewed before public deployment.
 - Production deployments must use HTTPS and appropriate security configurations.
 
-See the [security and deployment notes](docs/SECURITY.md) for session handling and operational requirements.
+See the [security and deployment notes](docs/Web/SECURITY.md) for session handling and operational requirements.
 
 ## Scope
 

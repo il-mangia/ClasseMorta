@@ -14,9 +14,22 @@ import java.util.Locale
 
 class TimetableFragment : SchoolScreen() {
     private var day = schoolTime().dayOfWeek.value
+    private var topics = emptyMap<Slot,Pair<java.time.LocalDate,Lesson>>()
     override fun load() {
         scope.launch {
+            val recent = async { api.getLessons() }
             val result = api.timetable()
+            val now = schoolTime()
+            val school = SchoolDays.read(ctx)
+            topics = recent.await().getOrNull().orEmpty()
+                .filter { it.description.isNotBlank() && !it.description.startsWith("Nessun argomento",true) }
+                .sortedWith(compareBy<Lesson> { it.date }.thenBy { it.hour })
+                .mapNotNull { topic ->
+                    val subject = topic.subject.substringBefore(" / ")
+                    nextClass(subject,result.getOrNull().orEmpty(),now,school)?.let { (date,slot) ->
+                        slot to (date to topic)
+                    }
+                }.toMap()
             body.removeAllViews()
             result.onSuccess { render(it) }.onFailure { body.message("Orario non disponibile",true) }
         }
@@ -30,9 +43,13 @@ class TimetableFragment : SchoolScreen() {
         if (lessons.isEmpty()) body.message("Nessuna lezione")
         for (lesson in lessons) {
             val card = body.box(card=true,gap=9)
-            val active = lesson.active(schoolTime())
+            val active = lesson.active(schoolTime()) && !SchoolDays.read(ctx).closed(schoolTime().toLocalDate())
             card.label(lesson.range + if (active) "   •   In corso" else "",14,if (active) 0xFFFF8076.toInt() else muted,true)
             card.label(lesson.subject,18,WHITE,true,5)
+            topics[lesson]?.let { (date,topic) ->
+                card.label("Prossima lezione · " + date.toString().shortDate(),13,muted,true,8)
+                card.label("Ultimo argomento · " + topic.description,14,WHITE,gap=5)
+            }
             if (lesson.room.isNotBlank()) card.label("Aula " + lesson.room,14,muted,gap=3)
         }
         body.pill("Aggiorna") { body.removeAllViews(); load() }

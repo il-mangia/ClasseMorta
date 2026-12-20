@@ -58,6 +58,31 @@ fun MainActivity.showProfile(dashboard: DashboardFragment?) {
     row("Impostazioni app")
     toggle("Tema chiaro",lightMode) { appearance("light",it) }
     toggle("Liquid Glass",liquidMode) { appearance("liquid",it) }
+    row("Scuola · " + regions[regionCode]?.name) {
+        val codes = regions.keys.toList()
+        android.app.AlertDialog.Builder(this).setTitle("Regione della scuola")
+            .setSingleChoiceItems(regions.values.map { it.name }.toTypedArray(), codes.indexOf(regionCode)) { picker,index ->
+                schoolPrefs.edit().putString("region",codes[index]).apply()
+                picker.dismiss()
+                LessonAlerts.schedule(this)
+                TodoAlerts.schedule(this)
+                recreate()
+            }.show()
+    }
+    row("To-do per domani · " + schoolPrefs.getString("todo_time","Off")) {
+        val time = java.time.LocalTime.parse(schoolPrefs.getString("todo_time","18:00"))
+        android.app.TimePickerDialog(this,{ _,h,m ->
+            schoolPrefs.edit().putString("todo_time",java.time.LocalTime.of(h,m).toString()).apply()
+            TodoAlerts.schedule(this)
+            recreate()
+        },time.hour,time.minute,true).apply {
+            setTitle("Promemoria per domani")
+            setButton(Dialog.BUTTON_NEUTRAL,"Disattiva") { _,_ ->
+                schoolPrefs.edit().remove("todo_time").apply()
+                TodoAlerts.schedule(this@showProfile)
+            }
+        }.show()
+    }
     toggle("Avviso 10 minuti prima",LessonAlerts.enabled(this)) {
         getSharedPreferences("alerts",0).edit().putBoolean("next_lesson",it).apply()
         LessonAlerts.schedule(this)
@@ -66,6 +91,9 @@ fun MainActivity.showProfile(dashboard: DashboardFragment?) {
         val request = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
         if (request.resolveActivity(packageManager) != null) startActivity(request)
         else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, request.data))
+    }
+    row("Test ora successiva · 10 secondi") {
+        Toast.makeText(this,LessonAlerts.scheduleTest(this),Toast.LENGTH_LONG).show()
     }
     row("Notifiche Android") {
         startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))

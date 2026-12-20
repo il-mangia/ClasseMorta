@@ -29,12 +29,52 @@ class DashboardFragment : SchoolScreen() {
             }.show()
     }
 
+    private var tomorrowOnly = false
+    private var manual = emptyList<Todo>()
+    private var events = emptyList<Plan>()
+    private var summaryCard: LinearLayout? = null
+
+    private fun renderSummary() {
+        val card = summaryCard ?: return
+        card.removeAllViews()
+        val tomorrow = schoolTime().toLocalDate().plusDays(1)
+        conflicts(events,manual).toSortedMap().forEach { (day,n) ->
+            if (day >= schoolTime().toLocalDate() && (!tomorrowOnly || day == tomorrow))
+                card.label("⚠  ${day.toString().shortDate()} · $n impegni pesanti",14,accent,true,8)
+        }
+        if (tomorrowOnly) {
+            val slots = ctx.week().filter { it.day == tomorrow.dayOfWeek.value &&
+                !Regex("(?i)intervallo|pausa|ricreazione").containsMatchIn(it.subject) }
+            if (SchoolDays.read(ctx).closed(tomorrow)) card.label("Domani scuola chiusa",14,muted,gap=8)
+            else {
+                card.label("Zaino e PC",15,WHITE,true,8)
+                slots.distinctBy { it.subject }.forEach {
+                    card.label(it.start + " · " + it.subject + " · " + it.room,14,muted,gap=5)
+                }
+                if (slots.isEmpty()) card.label("Orario non disponibile",13,muted,gap=5)
+                events.filter { it.date == tomorrow && !it.task && (heavy(it.title+" "+it.details) ||
+                    Regex("(?i)porta|material|zaino|pc|computer").containsMatchIn(it.title+" "+it.details)) }
+                    .forEach { card.label(it.title+" "+it.details,14,WHITE,gap=6) }
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        summaryCard = null
+        super.onDestroyView()
+    }
+
     private var todoJob: Job? = null
 
     private fun loadTodos(card: LinearLayout, mutation: (suspend () -> Result<Unit>)? = null) {
         todoJob?.cancel()
         card.removeAllViews()
         card.label("To-do list",16,muted,true)
+        val tabs = card.box(true,gap=5)
+        tabs.pill("Tutte",!tomorrowOnly) { tomorrowOnly = false; loadTodos(card) }
+        tabs.pill("Domani pronto",tomorrowOnly) { tomorrowOnly = true; loadTodos(card) }
+        summaryCard = card.box()
+        renderSummary()
         val loading = card.label("Caricamento…",14,muted,gap=8)
         todoJob = scope.launch {
             mutation?.invoke()?.onFailure {
@@ -45,14 +85,21 @@ class DashboardFragment : SchoolScreen() {
             result.onFailure {
                 card.label("Attività non disponibili",14,muted,gap=8)
                 card.pill("Riprova") { loadTodos(card) }
-            }.onSuccess { list ->
+            }.onSuccess { all ->
+                manual = all
+                TodoAlerts.update(ctx,all)
+                renderSummary()
+                val tomorrow = schoolTime().toLocalDate().plusDays(1).toString()
+                val list = all.filter { it.current(schoolTime().toLocalDate()) && (!tomorrowOnly || it.due == tomorrow) }
                 fun edit(item: Todo?) {
-                    showTaskEditor(requireActivity(), item?.title) { title ->
-                        if (title != null) loadTodos(card) { api.saveTodo(title,item) }
+                    var due = item?.due ?: if (tomorrowOnly) tomorrow else ""
+                    var priority = item?.priority ?: 0
+                    showTaskEditor(requireActivity(), item?.title,due,priority,{ d,p -> due=d; priority=p }) { title ->
+                        if (title != null) loadTodos(card) { api.saveTodo(title,item,due=due,priority=priority) }
                         else if (item != null) loadTodos(card) { api.deleteTodo(item) }
                     }
                 }
-                if (list.isEmpty()) card.label("Nessuna attività",14,muted,gap=6)
+                if (list.isEmpty()) card.label("Nessuna attività manuale",14,muted,gap=6)
                 list.forEach { item ->
                     val row = card.box(true,gap=5)
                     val check = CheckBox(ctx).apply {
@@ -105,7 +152,26 @@ class DashboardFragment : SchoolScreen() {
             listOf(top,latest,current,tasks).forEachIndexed { i,v ->
                 if (!prefs.getBoolean("section$i",true)) v.visibility = View.GONE
             }
-            if (tasks.visibility == View.VISIBLE) loadTodos(tasks)
+            val pause = body.box(card=true,gap=9)
+            pause.visibility = View.GONE
+            launch {
+                SchoolDays.refresh(ctx)
+                LessonAlerts.schedule(ctx)
+            }
+            if (tasks.visibility == View.VISIBLE || ctx.schoolPrefs.contains("todo_time")) {
+                loadTodos(tasks)
+                launch {
+                    val month = java.time.YearMonth.from(schoolTime())
+                    val agenda = async {
+                        val entries = api.calendar(month).getOrNull().orEmpty()
+                        if (schoolTime().toLocalDate() == month.atEndOfMonth())
+                            entries + api.calendar(month.plusMonths(1)).getOrNull().orEmpty()
+                        else entries
+                    }
+                    events = agenda.await().filterNot { it.task }
+                    renderSummary()
+                }
+            }
             launch {
                 val result = grades.await()
                 val list = result.getOrNull().orEmpty().filterNot { it.canceled }
@@ -120,15 +186,30 @@ class DashboardFragment : SchoolScreen() {
                     latest.recent(list)
                 }
             }
+            val loadedOn = schoolTime().toLocalDate()
             while (isActive) {
                 val now = schoolTime()
+                if (now.toLocalDate() != loadedOn) {
+                    load()
+                    return@launch
+                }
                 val currentTime = now.toLocalTime().toString().take(5)
                 current.removeAllViews()
                 current.label("Cosa devi fare ora",16,muted,true)
                 val result = timetable.await()
+                val school = SchoolDays.read(ctx)
+                val remaining = school.pause(now.toLocalDate())
+                pause.removeAllViews()
+                pause.visibility = if (remaining > 0) View.VISIBLE else View.GONE
+                if (remaining > 0) {
+                    pause.label("Pausa scolastica",16,muted,true)
+                    pause.label(if (remaining == 1) "Si torna domani" else "−$remaining giorni al rientro",22,WHITE,true,6)
+                    pause.label(now.toLocalDate().plusDays(remaining.toLong()).toString().shortDate(),14,muted,gap=4)
+                }
                 val today = result.getOrNull().orEmpty().filter { it.day == now.dayOfWeek.value }
                 val lesson = today.firstOrNull { it.active(now) } ?: today.firstOrNull { it.start > currentTime }
-                if (lesson != null) {
+                if (school.closed(now.toLocalDate())) current.label("Scuola chiusa",16,WHITE,true,8)
+                else if (lesson != null) {
                     val detail = current.box(true,gap=10)
                     detail.addView(ImageView(ctx).apply {
                         setImageResource(R.drawable.cm_clock)

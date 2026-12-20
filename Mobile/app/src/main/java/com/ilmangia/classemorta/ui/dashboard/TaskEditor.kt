@@ -14,7 +14,8 @@ import com.ilmangia.classemorta.ui.glass
 import com.ilmangia.classemorta.ui.reveal
 
 // A null result is only delivered after explicit deletion confirmation.
-internal fun showTaskEditor(activity: Activity, initial: String?, submit: (String?) -> Unit) {
+internal fun showTaskEditor(activity: Activity, initial: String?, due: String = "", priority: Int = 0,
+                            details: (String,Int) -> Unit = { _,_ -> }, submit: (String?) -> Unit) {
     val dialog = Dialog(activity, android.R.style.Theme_Material_Dialog_NoActionBar)
     val dp = activity.resources.displayMetrics.density
     fun px(n: Int) = (n * dp).toInt()
@@ -52,6 +53,30 @@ internal fun showTaskEditor(activity: Activity, initial: String?, submit: (Strin
         layoutParams = LinearLayout.LayoutParams(-2,-2).apply { gravity = Gravity.END }
         setPadding(0,px(6),px(4),px(10))
     }
+    var date = runCatching { java.time.LocalDate.parse(due) }.getOrNull()
+    val deadline = panel.label("",15f)
+    fun renderDate() {
+        deadline.text = date?.let { "Scadenza · " + it.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) } ?: "＋  Aggiungi scadenza"
+    }
+    renderDate()
+    deadline.gravity = Gravity.CENTER
+    deadline.minimumHeight = px(44)
+    deadline.glass(0xFF17171A.toInt(),20f,true)
+    deadline.setOnClickListener {
+        val d = date ?: com.ilmangia.classemorta.data.schoolTime().toLocalDate().plusDays(1)
+        android.app.DatePickerDialog(activity,{ _,y,m,day ->
+            date = java.time.LocalDate.of(y,m+1,day)
+            renderDate()
+        },d.year,d.monthValue-1,d.dayOfMonth).apply {
+            setButton(Dialog.BUTTON_NEUTRAL,"Rimuovi") { _,_ -> date = null; renderDate() }
+        }.show()
+    }
+    val demanding = CheckBox(dialog.context).apply {
+        text = "Attività pesante"
+        isChecked = priority == 2
+        setTextColor(Color.WHITE)
+    }
+    panel.addView(demanding)
     val actions = LinearLayout(dialog.context)
     panel.addView(actions)
     fun button(name: String) = actions.label(name,14f).apply {
@@ -79,6 +104,8 @@ internal fun showTaskEditor(activity: Activity, initial: String?, submit: (Strin
     var deleting = false
     remove.setOnClickListener {
         deleting = true
+        deadline.visibility = View.GONE
+        demanding.visibility = View.GONE
         heading.text = "Eliminare questa attività?"
         input.setText(initial)
         input.isEnabled = false
@@ -91,6 +118,7 @@ internal fun showTaskEditor(activity: Activity, initial: String?, submit: (Strin
     save.setOnClickListener {
         if (!save.isEnabled) return@setOnClickListener
         dialog.dismiss()
+        if (!deleting) details(date?.toString().orEmpty(),if (demanding.isChecked) 2 else minOf(priority,1))
         submit(if (deleting) null else input.text.toString().trim())
     }
     val scroll = ScrollView(dialog.context).apply {

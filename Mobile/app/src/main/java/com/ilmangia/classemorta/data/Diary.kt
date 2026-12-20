@@ -5,8 +5,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class Todo(val id: Long, val title: String, val done: Boolean, val due: String, val description: String)
-data class Plan(val date: LocalDate, val task: Boolean, val title: String, val details: String, val time: String)
+data class Todo(val id: Long, val title: String, val done: Boolean, val due: String, val description: String, val priority: Int = 0)
+data class Plan(val date: LocalDate, val task: Boolean, val title: String, val details: String, val time: String, val personal: Boolean = false,
+                val homeworkId: String = "", val completed: Boolean = false)
 data class Absence(val type: String, val date: String, val status: String)
 data class Attendance(val available: Boolean, val items: List<Absence>, val reason: String = "")
 val absenceNames = linkedMapOf("A" to "Assenze", "R" to "Ritardi", "P" to "Assenze parziali", "U" to "Uscite")

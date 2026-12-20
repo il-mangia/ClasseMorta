@@ -15,6 +15,14 @@ import com.ilmangia.classemorta.MainActivity
 import com.ilmangia.classemorta.R
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+internal const val REGISTER_INTERVAL = 15L
+internal val intermediateChecks = (5L until REGISTER_INTERVAL step 5L).toList()
+
+internal fun checkDue(last: Long, now: Long) =
+    last <= 0 || now < last || now - last >= TimeUnit.MINUTES.toMillis(5) - 1000
 
 internal fun unseen(previous: Set<String>?, current: List<String>): Set<String> =
     if (previous == null) emptySet() else current.toSet() - previous
@@ -22,6 +30,9 @@ internal fun unseen(previous: Set<String>?, current: List<String>): Set<String> 
 class RegisterWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context,params) {
     companion object {
         private const val NAME = "register-updates"
+        private const val QUICK = "grades-and-notices"
+        private val checkLock = Mutex()
+        private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         private val channels = mapOf("grades" to "Valutazioni", "notes" to "Note", "notices" to "Circolari")
 
         fun schedule(context: Context) {
@@ -29,16 +40,32 @@ class RegisterWorker(context: Context, params: WorkerParameters) : CoroutineWork
             channels.forEach { (id, name) ->
                 manager.createNotificationChannel(NotificationChannel(id,name,NotificationManager.IMPORTANCE_DEFAULT))
             }
-            val work = PeriodicWorkRequestBuilder<RegisterWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            val work = PeriodicWorkRequestBuilder<RegisterWorker>(REGISTER_INTERVAL, TimeUnit.MINUTES)
+                .setConstraints(network)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME,ExistingPeriodicWorkPolicy.KEEP,work)
         }
 
+        private fun intermediate(context: Context) {
+            val work = WorkManager.getInstance(context)
+            for (minutes in intermediateChecks) {
+                val request = OneTimeWorkRequestBuilder<RegisterWorker>()
+                    .setInitialDelay(minutes, TimeUnit.MINUTES)
+                    .setConstraints(network)
+                    .addTag(QUICK)
+                    .build()
+                work.enqueueUniqueWork("$QUICK-$minutes",ExistingWorkPolicy.REPLACE,request)
+            }
+        }
+
         fun stop(context: Context) {
             LessonAlerts.clear(context)
+            TodoAlerts.clear(context)
             WorkManager.getInstance(context).cancelUniqueWork(NAME)
+            WorkManager.getInstance(context).cancelAllWorkByTag(QUICK)
             context.getSharedPreferences("session",0).edit().apply {
+                remove("last_register_check")
+                remove("timetable_day")
                 channels.keys.forEach { remove("seen_$it") }
             }.apply()
             context.getSystemService(NotificationManager::class.java).cancelAll()
@@ -53,6 +80,24 @@ class RegisterWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val manager = ctx.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return Result.success()
         val prefs = ctx.getSharedPreferences("session",0)
+        val full = QUICK !in tags
+        if (full) {
+            SchoolDays.refresh(ctx)
+            if (prefs.getString("timetable_day",null) != schoolTime().toLocalDate().toString()) api.timetable()
+            LessonAlerts.schedule(ctx)
+            if (ctx.schoolPrefs.contains("todo_time") && (prefs.getString("for_date",null) != schoolTime().toLocalDate().plusDays(1).toString() ||
+                    System.currentTimeMillis()-prefs.getLong("last_study",0) >= 3600000L)) {
+                val todos = api.todos().getOrNull()
+                synchronized(api) {
+                    if (isStopped || api.accountEpoch != epoch || api.currentSession.value == null) return Result.success()
+                    if (todos != null) {
+                        TodoAlerts.update(ctx,todos)
+                        prefs.edit().putLong("last_study",System.currentTimeMillis()).apply()
+                    }
+                }
+            }
+        }
+        if (SchoolDays.read(ctx).closed(schoolTime().toLocalDate())) return Result.success()
         val digest = MessageDigest.getInstance("SHA-256")
         fun publish(channel: String, items: List<RegisterItem>) {
             if (isStopped || api.accountEpoch != epoch || api.currentSession.value == null) return
@@ -88,15 +133,29 @@ class RegisterWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
         }
 
-        if (LessonAlerts.enabled(ctx)) api.timetable()
-        api.getNotices().onSuccess { list ->
-            publish("notices",list.map {
-                RegisterItem("notice:${it.code}:${it.id}", "Nuova Circolare In Bacheca", it.title)
-            })
+        synchronized(api) {
+            if (isStopped || api.accountEpoch != epoch || api.currentSession.value == null) return Result.success()
+            if (full) intermediate(ctx)
         }
-        api.getGrades().onSuccess { list ->
-            publish("grades",list.filterNot { it.canceled }.map { it.notification() })
+        // After a network outage several delayed requests may become runnable together.
+        checkLock.withLock {
+            val now = System.currentTimeMillis()
+            if (checkDue(prefs.getLong("last_register_check",0),now)) {
+                synchronized(api) {
+                    if (isStopped || api.accountEpoch != epoch || api.currentSession.value == null) return Result.success()
+                    prefs.edit().putLong("last_register_check",now).apply()
+                }
+                api.getNotices().onSuccess { list ->
+                    publish("notices",list.map {
+                        RegisterItem("notice:${it.code}:${it.id}", "Nuova Circolare In Bacheca", it.title)
+                    })
+                }
+                api.getGrades().onSuccess { list ->
+                    publish("grades",list.filterNot { it.canceled }.map { it.notification() })
+                }
+            }
         }
+        if (!full || isStopped || api.accountEpoch != epoch) return Result.success()
         api.notes().onSuccess { publish("notes",it) }
         return Result.success()
     }

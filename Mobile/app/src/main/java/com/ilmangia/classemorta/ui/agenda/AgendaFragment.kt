@@ -12,18 +12,39 @@ import java.time.*
 import java.util.Locale
 
 class AgendaFragment : SchoolScreen() {
+    private val requestCalendar = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { allowed ->
+        ctx.schoolPrefs.edit().putBoolean("personal",allowed).apply()
+        if (!allowed) android.widget.Toast.makeText(ctx,"Accesso negato. Puoi abilitarlo nelle impostazioni Android.",android.widget.Toast.LENGTH_LONG).show()
+        load()
+    }
     private var selected = schoolTime().toLocalDate()
     private var filter = 0
     private var job: Job? = null
     private val taskColor = Color.rgb(255,185,69)
     private val eventColor = Color.rgb(72,194,225)
 
+    private var personalError = false
+    private var schoolError = false
+    private var tasks = emptyList<Todo>()
+    private var resumedOnce = false
+
+    override fun onResume() {
+        super.onResume()
+        if (resumedOnce) load()
+        resumedOnce = true
+    }
+
     override fun load() {
         job?.cancel()
         job = scope.launch {
-            val result = api.calendar(YearMonth.from(selected))
-            body.removeAllViews()
-            result.onSuccess { render(it) }.onFailure { body.message("Agenda non disponibile",true) }
+            val month = YearMonth.from(selected)
+            val personal = async { personalCalendar(requireContext(),month) }
+            val todos = async { api.todos() }
+            val result = api.calendar(month)
+            tasks = todos.await().getOrNull().orEmpty()
+            schoolError = result.isFailure
+            personalError = personal.await().isFailure
+            render(result.getOrNull().orEmpty()+personal.await().getOrNull().orEmpty())
         }
     }
 
@@ -87,10 +108,35 @@ class AgendaFragment : SchoolScreen() {
                 setPadding(9.dp,9.dp,9.dp,9.dp)
             }
         }
-        val dates = (byDate.keys.filter { it > selected } + selected).sorted()
+        val enabled = ctx.schoolPrefs.getBoolean("personal",false)
+        val personal = body.box(true,gap=6)
+        personal.pill(if (enabled && !personalError) "Nascondi personali" else "Collega calendario") {
+            if (enabled && !personalError) {
+                ctx.schoolPrefs.edit().putBoolean("personal",false).apply()
+                load()
+            } else requestCalendar.launch(android.Manifest.permission.READ_CALENDAR)
+        }
+        personal.pill("＋ Evento") {
+            val start = selected.atTime(15,0).atZone(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli()
+            val intent = android.content.Intent(android.content.Intent.ACTION_INSERT,android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME,start)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME,start+3600000)
+            try { startActivity(intent) } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(ctx,"Nessun calendario installato",android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        if (schoolError) body.message("Agenda scolastica non disponibile",true)
+        if (personalError) body.label("Calendario personale non accessibile",14,muted,gap=6)
+        val completed = ctx.completedStudy()
+        val week = ctx.week()
+        val school = SchoolDays.read(ctx)
+        val now = schoolTime()
+        val busy = conflicts(entries.filterNot { it.isDone(completed) },tasks)
+        val dates = ((byDate.keys + busy.keys.filter { YearMonth.from(it) == month }).filter { it > selected } + selected).distinct().sorted()
         for (day in dates) {
             val name = if (day == today) "Oggi" else days[day.dayOfWeek.value-1]
             body.label("$name  ·  " + day.toString().shortDate(),14,muted,true,17,true)
+            busy[day]?.let { body.label("⚠  $it impegni pesanti",14,accent,true,6,true) }
             val items = byDate[day].orEmpty()
             if (items.isEmpty()) body.label("Nessun impegno",14,muted,gap=8,center=true)
             else {
@@ -98,11 +144,31 @@ class AgendaFragment : SchoolScreen() {
                 items.forEach { item ->
                     val row = list.box(true,pad=5)
                     val color = if (item.task) taskColor else eventColor
-                    row.label("●  ",16,color)
+                    val done = item.isDone(completed)
+                    if (item.task) {
+                        val check = android.widget.CheckBox(ctx).apply {
+                            isChecked = done
+                            contentDescription = listOf(item.title,item.details).joinToString(" ")
+                            buttonTintList = android.content.res.ColorStateList.valueOf(if (done) accent else taskColor)
+                            setOnClickListener {
+                                ctx.markHomework(item,isChecked)
+                                render(entries)
+                            }
+                        }
+                        row.addView(check)
+                        row.setOnClickListener { check.performClick() }
+                    } else row.label("●  ",16,color)
                     val text = row.box(weight=true)
-                    text.label(if (item.task) "COMPITO" else "EVENTO",11,color,true)
-                    text.label(item.title,16,WHITE,true,2)
+                    text.label(if (item.personal) "PERSONALE" else if (done) "COMPITO FATTO" else if (item.task) "COMPITO" else "EVENTO",11,color,true)
+                    val title = text.label(item.title,16,if (done) muted else WHITE,true,2)
+                    if (done) title.paintFlags = title.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     if (item.details.isNotBlank()) text.label(item.details,14,muted,gap=2)
+                    if (item.task && !done) {
+                        nextClass(item.title,week,now,school)?.let { (date,slot) ->
+                            text.label("Prossima ora · " + date.toString().shortDate() + " · " + slot.start +
+                                if (slot.room.isBlank()) "" else " · " + slot.room,12,muted,gap=4)
+                        }
+                    }
                     if (item.time.isNotBlank()) row.label(item.time,13,muted)
                 }
             }

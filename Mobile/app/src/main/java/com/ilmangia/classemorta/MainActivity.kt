@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openSection(intent: Intent) {
         val id = when (intent.getStringExtra("section")) {
+            "todo" -> R.id.nav_dashboard
             "timetable" -> R.id.nav_timetable
             "notes" -> R.id.nav_notes
             "grades" -> R.id.nav_results
@@ -46,7 +47,7 @@ class MainActivity : AppCompatActivity() {
         intent.removeExtra("section")
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         host.navController.popBackStack(R.id.nav_dashboard, false)
-        host.navController.navigate(id)
+        if (id != R.id.nav_dashboard) host.navController.navigate(id)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

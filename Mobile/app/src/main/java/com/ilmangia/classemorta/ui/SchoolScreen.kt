@@ -204,6 +204,14 @@ abstract class SchoolScreen : Fragment() {
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         label(if (compact) grade.type else listOf(grade.type,grade.date).filter { it.isNotBlank() }.joinToString(" • "),13,muted)
+        if (grade.teacher.isNotBlank()) {
+            label(grade.teacher,13,muted,gap=2).apply {
+                if (compact) {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+            }
+        } else if (!compact) label("Docente non indicato",13,muted,gap=2)
         if (!compact && grade.description.isNotBlank() && grade.description != grade.type) label(grade.description,14,muted, gap=4)
     }
 

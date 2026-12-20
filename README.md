@@ -6,7 +6,7 @@
 
 ### Il registro elettronico, finalmente come dovrebbe essere.
 
-Client web alternativo, moderno e open source per **ClasseViva**.  
+Client indipendente per **ClasseViva**, disponibile sul web e come app Android.
 Progettato dagli studenti, per gli studenti.
 
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
@@ -36,10 +36,18 @@ Progettato dagli studenti, per gli studenti.
 
 La dashboard è disponibile online. Per accedervi ti servono le credenziali del tuo account ClasseViva.
 
+## 📱 ClasseMorta per Android
+
+Apri il Diario per consultare voti, assenze, lezioni, materiali e note. In Agenda puoi spuntare i compiti svolti e vedere la prossima ora della materia. La To-do della dashboard è dedicata alle attività personali. **Domani pronto** riunisce in una schermata le scadenze e le materie del giorno dopo.
+
+In Agenda puoi affiancare gli eventi personali a quelli scolastici. Tocca le iniziali del profilo per scegliere la regione della scuola e l’ora del promemoria serale. Durante le pause di almeno tre giorni la dashboard mostra quanto manca al rientro.
+
+[Guida Android e schermate](docs/Mobile/README.md) · [Guida web](docs/Web/index.md)
+
 ## 📸 Screenshot
 
 <div align="center">
-  <img src="docs/assets/dashboard.png" alt="Dashboard di ClasseMorta" width="100%">
+  <img src="docs/Web/assets/dashboard.png" alt="Dashboard di ClasseMorta" width="100%">
 </div>
 
 ## 📖 Il progetto
@@ -53,6 +61,8 @@ codice e accesso in sola lettura al registro (l'unica eccezione è il segna-come
 delle circolari).
 
 ## ✨ Funzionalità
+
+### Client web
 
 - **Dashboard**: statistiche rapide, ultimi 5 voti in striscia colorata, compiti da oggi in
   poi in striscia scorribile, orologio.
@@ -73,6 +83,7 @@ delle circolari).
 
 | Livello | Tecnologia |
 |:--|:--|
+| App Android | Kotlin, Android 8 o successivo, WorkManager e AlarmManager |
 | Backend | PHP 8.2+ (senza framework) |
 | Routing | Front controller `index.php` + `.htaccess` / `router.php` |
 | Integrazione | API REST di ClasseViva via cURL |
@@ -100,7 +111,8 @@ ClasseMorta/
 ├── templates/             # layout e pagine PHP
 ├── static/                # CSS, JS e immagini compilate
 ├── data/                  # dati locali (gitignored, tranne i file whitelistati)
-├── docs/                  # documentazione tecnica
+├── Mobile/                # app Android nativa
+├── docs/                  # guide Mobile e Web
 └── README.md
 
 `config.php` è locale e non va committato. Parti da `config.example.php`; configura
@@ -108,6 +120,8 @@ le chiavi `db_*` solo se vuoi attivare MySQL.
 ```
 
 ## 🚀 Installazione
+
+Per compilare e installare l’app segui la [guida Android](docs/Mobile/README.md). I passaggi seguenti riguardano il server web.
 
 Serve **PHP 8.2+** con le estensioni `curl`, `json`, `openssl` e `pdo_sqlite`
 (quest'ultima solo finché la persistenza resta locale).
@@ -118,7 +132,7 @@ php -S 127.0.0.1:5000 -t . router.php
 
 Non serve creare un file di configurazione per il test locale: in sua assenza viene
 caricato `config.example.php`. Per HTTPS/produzione compila in `config.php` gli
-override necessari (vedi [docs/INSTALL.md](docs/INSTALL.md)).
+override necessari (vedi [docs/Web/INSTALL.md](docs/Web/INSTALL.md)).
 
 Apri `http://127.0.0.1:5000/login`.
 
@@ -136,7 +150,7 @@ Apri `http://127.0.0.1:5000/login`.
 4. In HTTPS, imposta in `config.php`
    `['session_secure' => true, 'public_origin' => 'https://ildominio.it']`.
 
-Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
+Dettagli in [docs/Web/INSTALL.md](docs/Web/INSTALL.md).
 
 ## 🔌 API
 
@@ -165,7 +179,7 @@ Dettagli in [docs/INSTALL.md](docs/INSTALL.md).
 Tutte le rotte `/api/classeviva/*` e `/api/todos/*` richiedono il cookie `cm_session`.
 Le API protette restituiscono `401` quando la sessione non è valida; il layout porta
 il browser al login quando una fetch interna riceve questo stato. Vedi
-[docs/API.md](docs/API.md) e [docs/TIMETABLE_OCR.md](docs/TIMETABLE_OCR.md).
+[docs/Web/API.md](docs/Web/API.md) e [docs/Web/TIMETABLE_OCR.md](docs/Web/TIMETABLE_OCR.md).
 
 ## 🔒 Sicurezza e privacy
 
@@ -175,7 +189,7 @@ Le credenziali ClasseViva non vengono salvate su disco. `config.php` è locale e
 committato; parti da `config.example.php` e inserisci credenziali SQL solo nella
 configurazione privata del server. La funzione OCR invia i documenti al provider
 Vision configurato: verifica destinatario e condizioni prima di abilitarla.
-Vedi [docs/SECURITY.md](docs/SECURITY.md).
+Vedi [docs/Web/SECURITY.md](docs/Web/SECURITY.md).
 
 ## ⚖️ Legale
 
@@ -198,7 +212,7 @@ sei già titolare con il tuo account scolastico.
 - Le credenziali ClasseViva **non** sono memorizzate su disco.
 
 Per ulteriori dettagli legali e tecnici, consulta:
-- [docs/SECURITY.md](docs/SECURITY.md) — misure di sicurezza implementate.
+- [docs/Web/SECURITY.md](docs/Web/SECURITY.md) — misure di sicurezza implementate.
 - [LICENSE](LICENSE) — testo completo della licenza (ClasseMorta License).
 
 ## Stato delle funzioni
@@ -209,15 +223,18 @@ degli scrutini nella pagina `/voti`. La To-Do richiede una configurazione MySQL 
 
 ## 📚 Documentazione
 
-- [API](docs/API.md)
-- [Architettura](docs/ARCHITECTURE.md)
-- [Database](docs/DATABASE.md)
-- [Installazione](docs/INSTALL.md)
-- [Sicurezza](docs/SECURITY.md)
-- [Specifiche del progetto](docs/Project.md)
-- [Orario scolastico e OCR](docs/TIMETABLE_OCR.md)
-- [Client ClasseViva](docs/classeviva-client.md)
-- [Helper PHP](docs/helpers.md)
+- [Mobile · utilizzo, privacy, notifiche e compilazione](docs/Mobile/README.md)
+- [Web · indice delle guide](docs/Web/index.md)
+
+- [API](docs/Web/API.md)
+- [Architettura](docs/Web/ARCHITECTURE.md)
+- [Database](docs/Web/DATABASE.md)
+- [Installazione](docs/Web/INSTALL.md)
+- [Sicurezza](docs/Web/SECURITY.md)
+- [Specifiche del progetto](docs/Web/Project.md)
+- [Orario scolastico e OCR](docs/Web/TIMETABLE_OCR.md)
+- [Client ClasseViva](docs/Web/classeviva-client.md)
+- [Helper PHP](docs/Web/helpers.md)
 
 ## 📄 Licenza
 

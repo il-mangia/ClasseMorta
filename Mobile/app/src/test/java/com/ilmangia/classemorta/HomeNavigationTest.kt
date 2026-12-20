@@ -55,6 +55,25 @@ class HomeNavigationTest {
         controller.pause().stop().destroy()
     }
 
+    @Test @Config(sdk = [33])
+    fun testLessonUsesAnIndependentTenSecondAlarm() {
+        val app = RuntimeEnvironment.getApplication()
+        val alarms = app.getSystemService(android.app.AlarmManager::class.java)
+        val shadow = org.robolectric.Shadows.shadowOf(alarms)
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val before = android.os.SystemClock.elapsedRealtime()
+        com.ilmangia.classemorta.data.LessonAlerts.scheduleTest(app)
+        val alarm = requireNotNull(shadow.nextScheduledAlarm)
+        assertEquals(before + 10000L,alarm.triggerAtMs)
+        assertEquals(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,alarm.type)
+        alarm.operation!!.send()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val notification = manager.activeNotifications.single { it.id == 732 }.notification
+        assertEquals("next_lesson",notification.channelId)
+        assertEquals("Ora Successiva - MATEMATICA (test)",notification.extras.getString("android.title"))
+    }
+
     @Test fun loginInflatesWithTheDarkTheme() {
         val controller = Robolectric.buildActivity(com.ilmangia.classemorta.ui.login.LoginActivity::class.java)
         val activity = controller.setup().get()

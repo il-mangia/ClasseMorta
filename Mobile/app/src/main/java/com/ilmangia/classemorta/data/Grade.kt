@@ -11,7 +11,8 @@ data class Grade(
     val weight: Double = 1.0,
     val excluded: Boolean = false,
     val canceled: Boolean = false,
-    val id: String = ""
+    val id: String = "",
+    val teacher: String = ""
 ) {
     val notificationValue: Double? get() = letters[value.trim().lowercase()] ?: decimal
         ?: value.trim().replace(",", ".").replace(" ", "").replace("½", ".5").toDoubleOrNull()
