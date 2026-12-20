@@ -14,11 +14,11 @@ import java.util.Locale
 
 class DashboardFragment : SchoolScreen() {
     private val prefs get() = ctx.getSharedPreferences("dashboard", 0)
-    private val sections = arrayOf("Media e orologio", "Ultimi voti", "Cosa devi fare ora")
+    private val sections = arrayOf("Media e orologio", "Ultimi voti", "Cosa devi fare ora", "To-do list")
     private var job: Job? = null
 
     fun customize() {
-        val checked = BooleanArray(3) { prefs.getBoolean("section$it",true) }
+        val checked = BooleanArray(sections.size) { prefs.getBoolean("section$it",true) }
         androidx.appcompat.app.AlertDialog.Builder(ctx).setTitle("Personalizza dashboard")
             .setMultiChoiceItems(sections, checked) { _, i, v -> checked[i] = v }
             .setNegativeButton("Annulla", null)
@@ -29,8 +29,55 @@ class DashboardFragment : SchoolScreen() {
             }.show()
     }
 
+    private var todoJob: Job? = null
+
+    private fun loadTodos(card: LinearLayout, mutation: (suspend () -> Result<Unit>)? = null) {
+        todoJob?.cancel()
+        card.removeAllViews()
+        card.label("To-do list",16,muted,true)
+        val loading = card.label("Caricamento…",14,muted,gap=8)
+        todoJob = scope.launch {
+            mutation?.invoke()?.onFailure {
+                Toast.makeText(ctx,it.message ?: "Modifica non salvata",Toast.LENGTH_LONG).show()
+            }
+            val result = api.todos()
+            card.removeView(loading)
+            result.onFailure {
+                card.label("Attività non disponibili",14,muted,gap=8)
+                card.pill("Riprova") { loadTodos(card) }
+            }.onSuccess { list ->
+                fun edit(item: Todo?) {
+                    showTaskEditor(requireActivity(), item?.title) { title ->
+                        if (title != null) loadTodos(card) { api.saveTodo(title,item) }
+                        else if (item != null) loadTodos(card) { api.deleteTodo(item) }
+                    }
+                }
+                if (list.isEmpty()) card.label("Nessuna attività",14,muted,gap=6)
+                list.forEach { item ->
+                    val row = card.box(true,gap=5)
+                    val check = CheckBox(ctx).apply {
+                        isChecked = item.done
+                        contentDescription = item.title
+                        buttonTintList = android.content.res.ColorStateList.valueOf(if (item.done) accent else muted)
+                        setOnClickListener { loadTodos(card) { api.saveTodo(item.title,item,!item.done) } }
+                    }
+                    row.addView(check)
+                    val text = row.box(weight=true)
+                    text.label(item.title,15,if (item.done) muted else WHITE).apply {
+                        if (item.done) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                    }
+                    if (item.due.isNotBlank()) text.label(item.due.shortDate(),12,muted)
+                    if (item.description.isNotBlank()) text.label(item.description,13,muted)
+                    text.setOnClickListener { edit(item) }
+                }
+                card.pill("＋  Aggiungi attività") { edit(null) }
+            }
+        }
+    }
+
     override fun load() {
         job?.cancel()
+        todoJob?.cancel()
         job = scope.launch {
             val grades = async { api.getGrades() }
             val timetable = async { api.timetable() }
@@ -40,21 +87,25 @@ class DashboardFragment : SchoolScreen() {
             avg.label("Media",17,WHITE,true,center=true)
             val info = avg.label("Caricamento…",12,muted,center=true)
             val clock = top.box(weight=true)
-            val time = clock.label("",17,WHITE,true,center=true)
-            val day = clock.label("",13,muted,center=true)
+            clock.label("Ora corrente",17,WHITE,true,center=true)
+            clock.label("Orario",12,muted,center=true)
             val face = Clock(ctx)
-            clock.addView(face,LinearLayout.LayoutParams(72.dp,72.dp).apply { gravity=Gravity.CENTER; topMargin=8.dp })
-            clock.label("Ora corrente",15,WHITE,true,5,true)
-            clock.label("Orario",13,muted,center=true)
+            clock.addView(face,LinearLayout.LayoutParams(88.dp,88.dp).apply {
+                gravity=Gravity.CENTER
+                topMargin=5.dp
+            })
             clock.setOnClickListener { findNavController().navigate(R.id.nav_timetable) }
-            avg.setOnClickListener { findNavController().navigate(R.id.nav_grades) }
+            avg.setOnClickListener { findNavController().navigate(R.id.nav_results) }
             val latest = body.box(card=true,gap=9)
             latest.label("Ultimi voti",16,muted,true)
+            latest.setOnClickListener { openGrades("Ultimi voti") }
             val current = body.box(card=true,gap=9)
             current.setOnClickListener { findNavController().navigate(R.id.nav_timetable) }
-            listOf(top,latest,current).forEachIndexed { i,v ->
+            val tasks = body.box(card=true,gap=9)
+            listOf(top,latest,current,tasks).forEachIndexed { i,v ->
                 if (!prefs.getBoolean("section$i",true)) v.visibility = View.GONE
             }
+            if (tasks.visibility == View.VISIBLE) loadTodos(tasks)
             launch {
                 val result = grades.await()
                 val list = result.getOrNull().orEmpty().filterNot { it.canceled }
@@ -62,55 +113,26 @@ class DashboardFragment : SchoolScreen() {
                 val active = list.filter { it.period == period }
                 val count = active.filter { it.score != null }.distinctBy { it.subject }.size
                 info.text = listOf(period,"$count materie").filter { it.isNotBlank() }.joinToString(" • ")
-                avg.ring(active.overall(),98)
+                avg.ring(active.overall(),88)
                 if (result.isFailure) body.message("Voti non disponibili",true)
                 else if (list.isEmpty()) latest.label("Nessuna valutazione",14,muted)
                 else {
-                    val pages = list.take(12).chunked(4)
-                    val grid = latest.box()
-                    val dots = latest.label("",14,muted,gap=5,center=true)
-                    var page = 0
-                    fun render(index: Int) {
-                        page = index
-                        grid.removeAllViews()
-                        for (pair in pages[page].chunked(2)) {
-                            val row = grid.box(true,gap=16)
-                            pair.forEach { g -> row.box(weight=true,pad=2).grade(g,true) }
-                            if (pair.size == 1) row.box(weight=true)
-                        }
-                        dots.text = pages.indices.joinToString("  ") { if (it == page) "●" else "·" }
-                    }
-                    render(0)
-                    dots.setOnClickListener { render((page+1)%pages.size) }
-                    val gestures = GestureDetector(ctx,object : GestureDetector.SimpleOnGestureListener() {
-                        override fun onDown(e: MotionEvent) = true
-                        override fun onSingleTapUp(e: MotionEvent): Boolean {
-                            findNavController().navigate(R.id.nav_grades)
-                            return true
-                        }
-                        override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float): Boolean {
-                            if (kotlin.math.abs(vx)>kotlin.math.abs(vy)) render((page + if (vx<0) 1 else -1).coerceIn(pages.indices))
-                            return true
-                        }
-                    })
-                    grid.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
+                    latest.recent(list)
                 }
             }
             while (isActive) {
                 val now = schoolTime()
-                time.text = now.toLocalTime().toString().take(5)
-                day.text = days[now.dayOfWeek.value-1]
-                face.invalidate()
+                val currentTime = now.toLocalTime().toString().take(5)
                 current.removeAllViews()
                 current.label("Cosa devi fare ora",16,muted,true)
                 val result = timetable.await()
                 val today = result.getOrNull().orEmpty().filter { it.day == now.dayOfWeek.value }
-                val lesson = today.firstOrNull { it.active(now) } ?: today.firstOrNull { it.start > time.text.toString() }
+                val lesson = today.firstOrNull { it.active(now) } ?: today.firstOrNull { it.start > currentTime }
                 if (lesson != null) {
                     val detail = current.box(true,gap=10)
                     detail.addView(ImageView(ctx).apply {
                         setImageResource(R.drawable.cm_clock)
-                        background = shape(Color.rgb(52,52,55),24)
+                        glass(0xE2121016.toInt(),24f,true)
                         setPadding(9.dp,9.dp,9.dp,9.dp)
                     },LinearLayout.LayoutParams(42.dp,42.dp))
                     val text = detail.box(weight=true,pad=8)
@@ -127,17 +149,33 @@ class DashboardFragment : SchoolScreen() {
 
 private class Clock(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = muted; strokeCap = Paint.Cap.ROUND }
+    private val bezel = SweepGradient(0f,0f,intArrayOf(Color.DKGRAY, muted,Color.BLACK,muted,Color.DKGRAY),null)
     override fun onDraw(canvas: Canvas) {
         val r = width*.47f
         canvas.translate(width/2f,height/2f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = r*.05f
+        paint.style = Paint.Style.FILL
+        paint.color = Color.rgb(8,8,11)
         canvas.drawCircle(0f,0f,r,paint)
+        paint.style = Paint.Style.STROKE
+        paint.shader = bezel
+        paint.strokeWidth = r*.04f
+        canvas.drawCircle(0f,0f,r,paint)
+        paint.shader = null
+        paint.color = muted
         repeat(60) {
             paint.strokeWidth = r*.02f
             canvas.drawLine(0f,-r*.91f,0f,-r*(if (it%5==0) .78f else .86f),paint)
             canvas.rotate(6f)
         }
+        paint.style = Paint.Style.FILL
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = r * .195f
+        for (index in 1..12) {
+            val angle = index * Math.PI / 6
+            canvas.drawText(index.toString(), (r*.68*kotlin.math.sin(angle)).toFloat(),
+                (-r*.68*kotlin.math.cos(angle)).toFloat() + r*.07f,paint)
+        }
+        paint.color = WHITE
         val now = schoolTime()
         fun hand(angle: Float, length: Float, thickness: Float) {
             canvas.save()
@@ -147,6 +185,16 @@ private class Clock(context: android.content.Context) : View(context) {
             canvas.restore()
         }
         hand(now.hour*30f+now.minute*.5f,.5f,.08f)
-        hand(now.minute*6f,.76f,.05f)
+        hand(now.minute*6f + now.second*.1f,.76f,.045f)
+        val smooth = android.animation.ValueAnimator.areAnimatorsEnabled()
+        val second = now.second + if (smooth) now.nano / 1_000_000_000f else 0f
+        paint.color = Color.rgb(255,65,57)
+        canvas.rotate(second*6f)
+        paint.strokeWidth = maxOf(2f,r*.026f)
+        canvas.drawLine(0f,r*.21f,0f,-r*.91f,paint)
+        canvas.drawCircle(0f,0f,r*.065f,paint)
+        if (isShown && windowVisibility == VISIBLE) {
+            postInvalidateDelayed(if (smooth) 32L else 1000L - now.nano/1_000_000L)
+        }
     }
 }

@@ -1,69 +1,39 @@
 package com.ilmangia.classemorta.ui.lezioni
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.LinearLayout
+import androidx.navigation.fragment.findNavController
 import com.ilmangia.classemorta.R
-import com.ilmangia.classemorta.data.ApiService
-import com.ilmangia.classemorta.databinding.FragmentLessonsBinding
+import com.ilmangia.classemorta.data.*
+import com.ilmangia.classemorta.ui.*
+import kotlinx.coroutines.*
+import java.time.*
+import java.util.Locale
 
-class LessonsFragment : Fragment() {
+class LessonsFragment : SchoolScreen() {
+    private var month: YearMonth? = null
+    private var job: Job? = null
 
-    private var _binding: FragmentLessonsBinding? = null
-    private val binding get() = _binding!!
-
-    private lateinit var api: ApiService
-    private lateinit var adapter: LessonsAdapter
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FragmentLessonsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        api = ApiService.getInstance(requireContext())
-        setupRecyclerView()
-        loadLessons()
-        setupClickListeners()
-    }
-
-    private fun setupRecyclerView() {
-        adapter = LessonsAdapter()
-        binding.recyclerLessons.layoutManager = LinearLayoutManager(requireContext())
-        binding.recyclerLessons.adapter = adapter
-    }
-
-    private fun loadLessons() {
-        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
-            val result = api.getLessons()
-            if (result.isSuccess) {
-                val lessons = result.getOrNull() ?: emptyList()
-                if (lessons.isEmpty()) {
-                    binding.textNoLessons.visibility = View.VISIBLE
-                    binding.recyclerLessons.visibility = View.GONE
-                } else {
-                    binding.textNoLessons.visibility = View.GONE
-                    binding.recyclerLessons.visibility = View.VISIBLE
-                    adapter.submitList(lessons)
-                }
-            } else {
-                binding.textNoLessons.text = result.exceptionOrNull()?.message ?: "Errore di rete"
-                binding.textNoLessons.visibility = View.VISIBLE
-                binding.recyclerLessons.visibility = View.GONE
-            }
+    override fun load() {
+        job?.cancel()
+        body.removeAllViews()
+        val current = YearMonth.from(schoolTime())
+        val september = YearMonth.of(if (current.monthValue >= 9) current.year else current.year - 1,9)
+        val choices = listOf<YearMonth?>(null) + (0L..9L).map { september.plusMonths(it) }
+            .filter { it <= current }.reversed()
+        tabs(choices.map { it?.heading() ?: "Recenti" },choices.indexOf(month)) {
+            month = choices[it]
+            load()
         }
-    }
-
-    private fun setupClickListeners() {
-        binding.fabRefresh.setOnClickListener { loadLessons() }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+        val loading = body.label("Caricamento…",14,muted,gap=10)
+        job = scope.launch {
+            val result = api.getLessons(month)
+            body.removeView(loading)
+            result.onSuccess { rows ->
+                if (rows.isEmpty()) body.message("Nessuna lezione nel periodo")
+                rows.byHour().forEach { body.box(card=true,gap=10).lessonGroup(it) }
+            }.onFailure { body.message(it.message ?: "Lezioni non disponibili",true) }
+        }
     }
 }

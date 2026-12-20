@@ -5,5 +5,5 @@ data class Lesson(
     val teacher: String = "",
     val date: String = "",
     val description: String = "",
-    val month: String = ""
+    val hour: Int = 0
 )

@@ -77,6 +77,7 @@ class NoticeBoardFragment : SchoolScreen() {
             card.setOnClickListener {
                 val expand = details.visibility == View.GONE
                 details.visibility = if (expand) View.VISIBLE else View.GONE
+                if (expand) details.reveal()
                 arrow.text = if (expand) "Chiudi  ↑" else "Apri circolare  ›"
             }
         }
@@ -86,7 +87,9 @@ class NoticeBoardFragment : SchoolScreen() {
         val dialog = android.app.Dialog(ctx,android.R.style.Theme_Material_NoActionBar)
         preview = dialog
         val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.background = Aurora()
         val controls = root.box(true,pad=8)
+        controls.glass(radius=0f)
         controls.pill("Chiudi") { dialog.dismiss() }
         val image = PageView(ctx)
         val info = root.label("Apertura…",14,muted,center=true)

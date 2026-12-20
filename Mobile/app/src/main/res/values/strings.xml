@@ -54,4 +54,7 @@
     <string name="remember_credentials">Mantieni l’accesso</string>
     <string name="more">Altro</string>
     <string name="timetable">Orario</string>
+    <string name="notes">Note</string>
+    <string name="diary">Diario</string>
+    <string name="absences">Assenze</string>
 </resources>

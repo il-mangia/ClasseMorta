@@ -1,6 +1,10 @@
 package com.ilmangia.classemorta.ui.login
 
 import android.content.Intent
+import androidx.appcompat.app.AppCompatDelegate
+import com.ilmangia.classemorta.ui.*
+import com.ilmangia.classemorta.ui.glass
+import com.ilmangia.classemorta.ui.reveal
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +21,7 @@ class LoginActivity : AppCompatActivity() {
     private val api: ApiService by lazy { ApiService.getInstance(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        delegate.localNightMode = if (lightMode) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
         super.onCreate(savedInstanceState)
 
         binding = ActivityLoginBinding.inflate(layoutInflater)
@@ -27,6 +32,16 @@ class LoginActivity : AppCompatActivity() {
             finish()
             return
         }
+        window.statusBarColor = 0xFF10181D.toInt()
+        window.navigationBarColor = 0xFF090D12.toInt()
+        if (lightMode) binding.root.setBackgroundColor(0xFFF0F1F6.toInt())
+        else if (liquidMode) binding.root.background = Aurora()
+        binding.loginRoot.reveal()
+        binding.layoutUsername.glass()
+        binding.layoutPassword.glass()
+        binding.btnLogin.backgroundTintList = null
+        binding.btnLogin.glass(0xE69F2026.toInt(),26f,true)
+        binding.btnLogin.setTextColor(android.graphics.Color.WHITE)
         setupViews()
     }
 

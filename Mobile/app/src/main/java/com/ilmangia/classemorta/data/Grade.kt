@@ -10,8 +10,12 @@ data class Grade(
     val decimal: Double? = null,
     val weight: Double = 1.0,
     val excluded: Boolean = false,
-    val canceled: Boolean = false
+    val canceled: Boolean = false,
+    val id: String = ""
 ) {
+    val notificationValue: Double? get() = letters[value.trim().lowercase()] ?: decimal
+        ?: value.trim().replace(",", ".").replace(" ", "").replace("½", ".5").toDoubleOrNull()
+
     val score: Double? get() {
         val code = value.trim().lowercase()
         if (canceled || weight <= 0 || code in setOf("-", "+", "g", "nc", "es", "cp")) return null

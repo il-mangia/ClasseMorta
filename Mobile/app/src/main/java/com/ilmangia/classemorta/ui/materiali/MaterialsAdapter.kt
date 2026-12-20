@@ -1,5 +1,6 @@
 package com.ilmangia.classemorta.ui.materiali
 
+import com.ilmangia.classemorta.ui.glass
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,6 +22,7 @@ class MaterialsAdapter : ListAdapter<Material, MaterialsAdapter.ViewHolder>(Diff
             fun create(parent: ViewGroup): ViewHolder {
                 val view = LayoutInflater.from(parent.context)
                     .inflate(R.layout.item_material, parent, false)
+                view.glass()
                 return ViewHolder(view)
             }
         }

@@ -11,13 +11,16 @@
 
     <fragment
         android:id="@+id/nav_grades"
+        android:name="com.ilmangia.classemorta.ui.DiaryFragment"
+        android:label="@string/diary" />
+
+    <fragment android:id="@+id/nav_results"
         android:name="com.ilmangia.classemorta.ui.voti.GradesFragment"
         android:label="@string/grades" />
 
-    <fragment
-        android:id="@+id/nav_homework"
-        android:name="com.ilmangia.classemorta.ui.compiti.HomeworkFragment"
-        android:label="@string/homework" />
+    <fragment android:id="@+id/nav_absences"
+        android:name="com.ilmangia.classemorta.ui.AbsencesFragment"
+        android:label="@string/absences" />
 
     <fragment
         android:id="@+id/nav_agenda"
@@ -42,4 +45,7 @@
     <fragment android:id="@+id/nav_timetable"
         android:name="com.ilmangia.classemorta.ui.TimetableFragment"
         android:label="@string/timetable" />
+    <fragment android:id="@+id/nav_notes"
+        android:name="com.ilmangia.classemorta.ui.NotesFragment"
+        android:label="@string/notes" />
 </navigation>

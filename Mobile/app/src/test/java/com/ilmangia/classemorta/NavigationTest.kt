@@ -21,7 +21,9 @@ class NavigationTest {
         val bar = ids("menu/bottom_nav_menu", "item")
         assertTrue(bar.size <= 5)
         assertEquals(listOf("nav_dashboard", "nav_timetable", "nav_grades", "nav_agenda", "nav_noticeboard"), bar)
-        val destinations = bar + ids("menu/more_menu", "item")
+        val more = ids("menu/more_menu", "item")
+        assertEquals(listOf("nav_materials", "nav_notes"), more)
+        val destinations = bar + more + listOf("nav_results","nav_lessons","nav_absences")
         assertEquals(ids("navigation/nav_graph", "fragment").sorted(), destinations.sorted())
     }
 }

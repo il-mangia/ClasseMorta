@@ -9,19 +9,28 @@
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="54dp"
         android:gravity="center_vertical"
         android:paddingHorizontal="10dp"
         app:layout_constraintTop_toTopOf="parent">
+        <LinearLayout android:id="@+id/brand" android:layout_width="52dp" android:layout_height="48dp"
+            android:gravity="center_vertical">
+            <TextView android:id="@+id/back_arrow" android:layout_width="14dp" android:layout_height="wrap_content"
+                android:text="‹" android:textColor="#FFFFFF" android:textSize="24sp" android:visibility="gone"/>
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="36dp" android:layout_height="36dp"
+                android:src="@drawable/cm_favicon" android:contentDescription="ClasseMorta"
+                android:scaleType="centerCrop" app:shapeAppearanceOverlay="@style/BrandCircle"/>
+        </LinearLayout>
         <TextView android:id="@+id/heading" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:paddingStart="6dp" android:textColor="#FFFFFF"
+            android:layout_height="48dp" android:gravity="center" android:textColor="#FFFFFF"
+            android:maxLines="1" android:ellipsize="end" app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="13sp" app:autoSizeMaxTextSize="21sp" app:autoSizeStepGranularity="1sp"
             android:textSize="21sp" android:fontFamily="sans-serif-medium" />
-        <ImageButton android:id="@+id/customize" android:layout_width="48dp" android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/cm_edit"
-            android:contentDescription="Personalizza dashboard"/>
-        <ImageButton android:id="@+id/more" android:layout_width="48dp" android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/cm_dots"
-            android:contentDescription="@string/more"/>
+        <TextView android:id="@+id/profile" android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_marginStart="10dp" android:gravity="center" android:text="CM"
+            android:textSize="15sp" android:fontFamily="sans-serif-medium" android:textColor="#FFFFFF"
+            android:contentDescription="Profilo e impostazioni"/>
     </LinearLayout>
 
     <androidx.fragment.app.FragmentContainerView
@@ -36,14 +45,21 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.ilmangia.classemorta.ui.LiquidNav
         android:id="@+id/bottom_nav"
         android:layout_width="0dp"
-        android:layout_height="56dp"
+        android:layout_height="62dp"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginBottom="10dp"
+        android:layout_marginTop="4dp"
+        app:layout_constraintWidth_max="440dp"
         android:layout_gravity="bottom"
-        android:background="#202020"
+        android:background="@android:color/transparent"
+        android:elevation="0dp"
+        app:itemBackground="@android:color/transparent"
+        app:itemHorizontalTranslationEnabled="false"
         app:labelVisibilityMode="unlabeled"
-        app:itemIconSize="25dp"
+        app:itemIconSize="23dp"
         app:itemIconTint="@color/cm_navigation"
         app:itemActiveIndicatorStyle="@null"
         app:menu="@menu/bottom_nav_menu"

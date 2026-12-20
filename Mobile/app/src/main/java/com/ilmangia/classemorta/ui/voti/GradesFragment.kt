@@ -21,7 +21,9 @@ class GradesFragment : SchoolScreen() {
             result.onSuccess { grades ->
                 val all = grades.filterNot { it.canceled }
                 val periods = all.map { it.period }.filter { it.isNotBlank() }.distinct().reversed()
-                if (selected.isEmpty()) selected = periods.lastOrNull() ?: "Generale"
+                if (selected.isEmpty()) selected = arguments?.getString("filter")?.takeIf {
+                    it == "Ultimi voti" || it == "Generale" || it in periods
+                } ?: periods.lastOrNull() ?: "Generale"
                 render(all, listOf("Ultimi voti") + periods + "Generale")
             }.onFailure { body.message("Impossibile caricare le valutazioni",true) }
         }
@@ -65,6 +67,7 @@ class GradesFragment : SchoolScreen() {
             card.setOnClickListener {
                 if (details.childCount == 0) items.forEach { details.box(gap=10).grade(it) }
                 details.visibility = if (details.visibility == View.GONE) View.VISIBLE else View.GONE
+                if (details.visibility == View.VISIBLE) details.reveal()
             }
         }
     }

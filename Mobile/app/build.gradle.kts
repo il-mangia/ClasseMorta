@@ -25,12 +25,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
+    }
     buildFeatures {
         viewBinding = true
     }
 }
 
 dependencies {
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
@@ -42,6 +50,9 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.cardview)
     testImplementation(libs.junit)
+    // Robolectric also reads JDK 25 classes on recent Android Studio runtimes.
+    testImplementation(platform("org.ow2.asm:asm-bom:9.9"))
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

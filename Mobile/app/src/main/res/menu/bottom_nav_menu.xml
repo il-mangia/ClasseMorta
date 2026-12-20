@@ -1,7 +1,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_dashboard" android:icon="@drawable/cm_home" android:title="@string/dashboard"/>
-    <item android:id="@+id/nav_timetable" android:icon="@drawable/cm_clock" android:title="@string/timetable"/>
-    <item android:id="@+id/nav_grades" android:icon="@drawable/cm_book" android:title="@string/grades"/>
-    <item android:id="@+id/nav_agenda" android:icon="@drawable/cm_calendar" android:title="@string/agenda"/>
-    <item android:id="@+id/nav_noticeboard" android:icon="@drawable/cm_mail" android:title="@string/noticeboard"/>
+    <item android:id="@+id/nav_dashboard" android:icon="@drawable/cm_tab_home" android:title="@string/dashboard"/>
+    <item android:id="@+id/nav_timetable" android:icon="@drawable/cm_tab_clock" android:title="@string/timetable"/>
+    <item android:id="@+id/nav_grades" android:icon="@drawable/cm_tab_book" android:title="@string/diary"/>
+    <item android:id="@+id/nav_agenda" android:icon="@drawable/cm_tab_calendar" android:title="@string/agenda"/>
+    <item android:id="@+id/nav_noticeboard" android:icon="@drawable/cm_tab_mail" android:title="@string/noticeboard"/>
 </menu>

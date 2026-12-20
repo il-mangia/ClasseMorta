@@ -610,6 +610,7 @@ class ClasseVivaClient
             foreach (($raw[$code] ?? []) as $note) {
                 $note = is_array($note) ? $note : [];
                 $rows[] = [
+                    'id' => $note['evtId'] ?? null,
                     'date' => $note['evtDate'] ?? null,
                     'title' => $label,
                     'description' => $note['evtText'] ?? null,
@@ -637,6 +638,7 @@ class ClasseVivaClient
             'author' => $event['authorName'] ?? null,
             'code' => $event['evtCode'] ?? null,
             'all_day' => (bool) ($event['isFullDay'] ?? true),
+            'time' => empty($event['isFullDay']) && strlen($dt) >= 16 ? substr($dt, 11, 5) : null,
         ];
     }
 

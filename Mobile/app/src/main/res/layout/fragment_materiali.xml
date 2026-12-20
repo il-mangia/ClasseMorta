@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="?android:attr/windowBackground">
+    android:background="@android:color/transparent">
 
     <TextView
         android:id="@+id/text_no_materials"
@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:text="Nessun materiale disponibile."
         android:textSize="16sp"
-        android:textColor="@color/md_theme_onSurfaceVariant"
+        android:textColor="#CBD7E1"
         android:gravity="center"
         android:visibility="gone"
         android:layout_gravity="center" />
@@ -33,6 +33,6 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         app:srcCompat="@drawable/ic_refresh_24"
-        app:backgroundTint="@color/ito_blue" />
+        app:tint="#FFFFFF" app:backgroundTint="#992431" />
 
 </LinearLayout>

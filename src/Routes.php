@@ -765,6 +765,42 @@ final class Routes
             case '/api/classeviva/agenda':
                 self::cv('getAgenda');
                 return;
+            case '/api/classeviva/lessons':
+                $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Rome'));
+                $month = query_param('month');
+                if ($month === null) {
+                    $from = $today->modify('-60 days');
+                    $to = $today;
+                } else {
+                    if (!is_string($month) || !preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/D', $month)) {
+                        json_error('Mese non valido', 400);
+                    }
+                    $from = new DateTimeImmutable($month . '-01', $today->getTimezone());
+                    $to = $from->modify('last day of this month');
+                }
+                self::cv('getLessons', $from->format('Y-m-d'), $to->format('Y-m-d'));
+                return;
+            case '/api/classeviva/absences':
+                try {
+                    $rows = self::load_absence_details(static fn(): array => current_client()->getAbsences());
+                    $items = [];
+                    foreach ($rows ?? [] as $row) {
+                        $type = $row['type'];
+                        if (str_starts_with($row['code'], 'ABP') || $row['code'] === 'ABAP') {
+                            $type = 'P';
+                        }
+                        $items[] = ['type' => $type, 'status' => $row['status'], 'date' => $row['date']];
+                    }
+                    json_response(['available' => $rows !== null, 'items' => $items]);
+                } catch (AuthException $e) {
+                    json_error('Sessione scaduta', 401);
+                } catch (Throwable $e) {
+                    internal_error();
+                }
+                return;
+            case '/api/classeviva/notes':
+                self::cv('getNotes');
+                return;
             case '/api/classeviva/noticeboard':
                 self::cv('getNoticeboard');
                 return;

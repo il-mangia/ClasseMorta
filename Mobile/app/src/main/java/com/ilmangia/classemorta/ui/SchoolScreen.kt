@@ -16,9 +16,8 @@ import androidx.fragment.app.Fragment
 import android.graphics.drawable.GradientDrawable
 
 const val WHITE = -1
-val muted = Color.rgb(193,193,196)
+val muted = Color.rgb(201,210,217)
 val accent = Color.rgb(229,53,43)
-val panel = Color.rgb(31,31,32)
 fun Double?.display() = this?.let { String.format(Locale.ITALY, "%.2f", it) } ?: "—"
 
 abstract class SchoolScreen : Fragment() {
@@ -34,13 +33,11 @@ abstract class SchoolScreen : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         val surface = ScrollView(ctx)
-        surface.background = shape(Color.rgb(16,16,17), 25).apply {
-            cornerRadii = FloatArray(8) { if (it < 4) 25.dp.toFloat() else 0f }
-        }
-        surface.clipToOutline = true
+        surface.setBackgroundColor(Color.TRANSPARENT)
+        surface.isVerticalScrollBarEnabled = false
         surface.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14.dp,12.dp,14.dp,24.dp)
+            setPadding(10.dp,7.dp,10.dp,18.dp)
         })
         return surface
     }
@@ -56,8 +53,12 @@ abstract class SchoolScreen : Fragment() {
         val child = LinearLayout(ctx)
         child.orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         child.gravity = Gravity.CENTER_VERTICAL
-        child.setPadding(pad.dp,pad.dp,pad.dp,pad.dp)
-        if (card) child.background = shape(panel, 13, true)
+        val vertical = if (card) minOf(11,pad) else pad
+        child.setPadding(pad.dp,vertical.dp,pad.dp,vertical.dp)
+        if (card) {
+            child.glass()
+            if (childCount < 6) child.reveal(childCount * 32L)
+        }
         addView(child, LinearLayout.LayoutParams(if (weight) 0 else -1, -2, if (weight) 1f else 0f).apply {
             topMargin = gap.dp
         })
@@ -67,9 +68,15 @@ abstract class SchoolScreen : Fragment() {
     fun LinearLayout.label(value: String, size: Int = 15, ink: Int = WHITE, bold: Boolean = false,
                            gap: Int = 0, center: Boolean = false): TextView {
         val t = TextView(ctx)
+        t.includeFontPadding = false
         t.text = value
         t.textSize = size.toFloat()
-        t.setTextColor(ink)
+        t.setTextColor(if (!ctx.lightMode) ink else when (ink) {
+            WHITE -> 0xFF16161C.toInt()
+            muted -> 0xFF50535F.toInt()
+            0xFFFF8076.toInt(), Color.rgb(255,130,117) -> 0xFFAB1925.toInt()
+            else -> ink
+        })
         if (bold) t.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         if (center) t.gravity = Gravity.CENTER
         addView(t, LinearLayout.LayoutParams(if (orientation == LinearLayout.VERTICAL) -1 else -2,-2).apply {
@@ -80,7 +87,8 @@ abstract class SchoolScreen : Fragment() {
 
     fun LinearLayout.pill(value: String, selected: Boolean = false, action: () -> Unit): TextView {
         return label(value,14,WHITE,true,4,true).apply {
-            background = shape(if (selected) accent else Color.rgb(62,62,65),24)
+            glass(if (selected) 0xEB981F26.toInt() else 0xF017161C.toInt(),24f,true)
+            if (selected) { setTextColor(WHITE); reveal() }
             setPadding(14.dp,9.dp,14.dp,9.dp)
             setOnClickListener { action() }
             (layoutParams as LinearLayout.LayoutParams).marginEnd = 5.dp
@@ -108,22 +116,59 @@ abstract class SchoolScreen : Fragment() {
     fun LinearLayout.ring(value: Double?, size: Int) {
         val ring = object : View(ctx) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            val ink = when {
+                value == null -> muted
+                ctx.lightMode -> if (value >= 6) Color.rgb(13,116,59) else Color.rgb(170,24,40)
+                value >= 6 -> Color.rgb(91,232,147)
+                else -> Color.rgb(255,111,108)
+            }
+            val caption = value.display()
+            var progress = 1f
+            private val animation = android.animation.ValueAnimator.ofFloat(0f,1f).apply {
+                duration = 690
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener { progress = it.animatedValue as Float; invalidate() }
+            }
+            override fun onAttachedToWindow() {
+                super.onAttachedToWindow()
+                if (android.animation.ValueAnimator.areAnimatorsEnabled() && value != null) animation.start()
+            }
+            override fun onDetachedFromWindow() {
+                animation.cancel()
+                super.onDetachedFromWindow()
+            }
             override fun onDraw(canvas: Canvas) {
                 val d = minOf(width,height).toFloat()
-                val r = d * .43f
+                val r = d * .414f
                 val x = width/2f
                 val y = height/2f
+                val angle = 36f * (value?.toFloat() ?: 0f) * progress
                 p.style = Paint.Style.STROKE
-                p.strokeWidth = d * .105f
-                p.color = Color.DKGRAY
+                p.strokeCap = Paint.Cap.ROUND
+                p.strokeWidth = d * .092f
+                p.color = 0x59433F4B
                 canvas.drawCircle(x,y,r,p)
-                p.color = if ((value ?: 0.0) >= 6) Color.rgb(82,186,74) else accent
-                canvas.drawArc(x-r,y-r,x+r,y+r,-90f,36f*(value?.toFloat() ?: 0f),false,p)
+                p.color = 0x3DAEA6BB
+                p.strokeWidth = d * .012f
+                canvas.drawCircle(x,y,r+d*.04f,p)
+                if (angle > 0) {
+                    for (layer in 0..3) {
+                        p.color = ink
+                        p.alpha = when(layer) { 0 -> 22; 1 -> 46; 2 -> 185; else -> 255 }
+                        p.strokeWidth = d * (.16f - layer*.033f)
+                        canvas.drawArc(x-r,y-r,x+r,y+r,-90f,angle,false,p)
+                    }
+                    p.color = 0xA8FFFFFF.toInt()
+                    p.strokeWidth = d*.011f
+                    val outer = r+d*.024f
+                    canvas.drawArc(x-outer,y-outer,x+outer,y+outer,-90f,angle,false,p)
+                }
                 p.style = Paint.Style.FILL
-                p.color = WHITE
+                p.color = ink
+                p.typeface = Typeface.DEFAULT_BOLD
                 p.textAlign = Paint.Align.CENTER
                 p.textSize = d * .205f
-                canvas.drawText(value.display(),x,y-(p.descent()+p.ascent())/2,p)
+                canvas.drawText(caption,x,y-(p.descent()+p.ascent())/2,p)
             }
         }
         ring.contentDescription = "Media " + value.display()
@@ -134,13 +179,14 @@ abstract class SchoolScreen : Fragment() {
         val score = grade.score
         val color = when {
             score == null -> 0xFF415B80
-            score >= 8 -> 0xFF247009
-            score >= 6 -> 0xFF507910
+            score >= 8 -> 0xFF12693E
+            score >= 6 -> 0xFF206F49
             score >= 5 -> 0xFFA14D00
             else -> 0xFFB22422
         }
         val badge = box(true).label(grade.value.ifBlank { "—" },16,WHITE,true)
-        badge.background = shape(color.toInt(),22)
+        badge.setTextColor(WHITE)
+        badge.glass(color.toInt(),22f,true)
         badge.setPadding(13.dp,4.dp,13.dp,4.dp)
         val icon = when {
             grade.type.contains("oral",true) -> R.drawable.cm_voice
@@ -159,5 +205,66 @@ abstract class SchoolScreen : Fragment() {
         }
         label(if (compact) grade.type else listOf(grade.type,grade.date).filter { it.isNotBlank() }.joinToString(" • "),13,muted)
         if (!compact && grade.description.isNotBlank() && grade.description != grade.type) label(grade.description,14,muted, gap=4)
+    }
+
+    fun openGrades(filter: String) {
+        findNavController().navigate(R.id.nav_results, Bundle().apply { putString("filter",filter) })
+    }
+
+    fun LinearLayout.recent(list: List<Grade>) {
+        val pages = list.take(12).chunked(4)
+        val grid = box()
+        val dots = label("",14,muted,gap=5,center=true)
+        if (pages.size == 1) dots.visibility = View.GONE
+        var page = 0
+        fun render(index: Int) {
+            page = index
+            grid.removeAllViews()
+            grid.reveal()
+            for (pair in pages[page].chunked(2)) {
+                val row = grid.box(true,gap=10)
+                pair.forEach { g -> row.box(weight=true,pad=2).grade(g,true) }
+                if (pair.size == 1) row.box(weight=true)
+            }
+            dots.text = pages.indices.joinToString("  ") { if (it == page) "●" else "·" }
+        }
+        render(0)
+        dots.setOnClickListener { render((page+1)%pages.size) }
+        grid.setOnClickListener { openGrades("Ultimi voti") }
+        val gestures = GestureDetector(ctx,object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                return grid.performClick()
+            }
+            override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (kotlin.math.abs(vx)>kotlin.math.abs(vy)) render((page + if (vx<0) 1 else -1).coerceIn(pages.indices))
+                return true
+            }
+        })
+        grid.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
+    }
+
+    fun LinearLayout.lessonGroup(rows: List<Lesson>) {
+        val first = rows.first()
+        val hour = if (first.hour > 0) "  ·  ${first.hour}ª ora" else ""
+        label(first.date.shortDate() + hour,13,muted,true,10)
+        label(rows.map { it.subject }.distinct().joinToString(" / ").uppercase(Locale.ITALY),16,WHITE,true,4)
+        val count = rows.map { it.teacher }.filter(String::isNotBlank).distinct().size
+        if (count > 1) box(true).label("Compresenza · $count docenti",12,WHITE,true,7).apply {
+            setTextColor(WHITE)
+            glass(0xBC7B2028.toInt(),12f,true)
+            setPadding(9.dp,4.dp,9.dp,4.dp)
+        }
+        val columns = if (resources.configuration.screenWidthDp >= 540) 2 else 1
+        rows.chunked(columns).forEach { pair ->
+            val row = box(true,gap=7)
+            pair.forEach { lesson ->
+                val teacher = row.box(weight=true,pad=10)
+                teacher.glass(0xAD06060A.toInt(),10f)
+                (teacher.layoutParams as LinearLayout.LayoutParams).marginEnd = 3.dp
+                teacher.label(lesson.teacher.ifBlank { "Docente non indicato" },14,WHITE,true)
+                teacher.label(lesson.description.ifBlank { "Argomento non indicato" },14,muted,gap=4)
+            }
+        }
     }
 }
