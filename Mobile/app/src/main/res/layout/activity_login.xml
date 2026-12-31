@@ -34,6 +34,7 @@
             android:paddingHorizontal="16dp"
             android:paddingVertical="4dp"
             android:hint="@string/username_hint"
+            android:importantForAutofill="yes"
             app:layout_constraintTop_toBottomOf="@id/image_logo"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
@@ -45,8 +46,9 @@
                 android:background="@null"
                 android:textColor="?attr/colorOnSurface"
                 android:autofillHints="username"
+                android:importantForAutofill="yes"
                 android:imeOptions="actionNext"
-                android:inputType="textEmailAddress" />
+                android:inputType="text|textNoSuggestions" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -61,6 +63,7 @@
             android:paddingVertical="4dp"
             android:hint="@string/password_hint"
             app:endIconMode="password_toggle"
+            android:importantForAutofill="yes"
             app:layout_constraintTop_toBottomOf="@id/layout_username"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
@@ -72,6 +75,8 @@
                 android:background="@null"
                 android:textColor="?attr/colorOnSurface"
                 android:autofillHints="password"
+                android:importantForAutofill="yes"
+                android:imeOptions="actionDone"
                 android:inputType="textPassword" />
 
         </com.google.android.material.textfield.TextInputLayout>

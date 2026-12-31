@@ -2,7 +2,10 @@ package com.ilmangia.classemorta.ui.login
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
+import android.view.autofill.AutofillManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -44,22 +47,35 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun setupViews() {
-        binding.btnLogin.setOnClickListener {
-            val username = binding.editUsername.text.toString().trim()
-            val password = binding.editPassword.text.toString()
-
-            if (username.isEmpty() || password.isEmpty()) {
-                binding.textStatus.text = "Inserisci username e password"
-                return@setOnClickListener
+        binding.editPassword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                attemptLogin()
+                true
+            } else {
+                false
             }
+        }
 
-            login(username, password)
+        binding.btnLogin.setOnClickListener {
+            attemptLogin()
         }
 
         binding.btnGithub.setOnClickListener {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/il-mangia/ClasseMorta"))
             startActivity(intent)
         }
+    }
+
+    private fun attemptLogin() {
+        val username = binding.editUsername.text.toString().trim()
+        val password = binding.editPassword.text.toString()
+
+        if (username.isEmpty() || password.isEmpty()) {
+            binding.textStatus.text = "Inserisci username e password"
+            return
+        }
+
+        login(username, password)
     }
 
     private fun login(username: String, password: String) {
@@ -70,9 +86,15 @@ class LoginActivity : AppCompatActivity() {
             val result = api.login(username, password, binding.chkRemember.isChecked)
             binding.btnLogin.isEnabled = true
             if (result.isSuccess) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    getSystemService(AutofillManager::class.java)?.commit()
+                }
                 startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                 finish()
             } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    getSystemService(AutofillManager::class.java)?.cancel()
+                }
                 binding.textStatus.text = result.exceptionOrNull()?.message ?: getString(R.string.login_failed)
                 Toast.makeText(this@LoginActivity, getString(R.string.login_failed), Toast.LENGTH_SHORT).show()
             }
