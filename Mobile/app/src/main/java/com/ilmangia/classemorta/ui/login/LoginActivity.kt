@@ -1,6 +1,7 @@
 package com.ilmangia.classemorta.ui.login
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -53,6 +54,11 @@ class LoginActivity : AppCompatActivity() {
             }
 
             login(username, password)
+        }
+
+        binding.btnGithub.setOnClickListener {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/il-mangia/ClasseMorta"))
+            startActivity(intent)
         }
     }
 

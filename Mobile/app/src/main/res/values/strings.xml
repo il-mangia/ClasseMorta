@@ -57,4 +57,6 @@
     <string name="notes">Note</string>
     <string name="diary">Diario</string>
     <string name="absences">Assenze</string>
+    <string name="disclaimer_text">ClasseMorta è un progetto amatoriale, non ufficiale e a scopo didattico.\nÈ stato creato e supportato in parte dall\'assistenza dell\'Artificial Intelligence (AI).\nNon è affiliato a Spaggiari S.p.A. né a ClasseViva.</string>
+    <string name="github_repository">GitHub Repository</string>
 </resources>
