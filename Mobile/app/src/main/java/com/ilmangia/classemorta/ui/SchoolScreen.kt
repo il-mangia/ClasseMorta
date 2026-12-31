@@ -3,6 +3,7 @@ package com.ilmangia.classemorta.ui
 import android.graphics.*
 import android.os.Bundle
 import android.view.*
+import android.view.ViewOutlineProvider
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -56,7 +57,9 @@ abstract class SchoolScreen : Fragment() {
         val vertical = if (card) minOf(11,pad) else pad
         child.setPadding(pad.dp,vertical.dp,pad.dp,vertical.dp)
         if (card) {
-            child.glass()
+            child.setBackgroundResource(R.drawable.card_background)
+            child.elevation = 4f * resources.displayMetrics.density
+            child.outlineProvider = ViewOutlineProvider.BACKGROUND
             if (childCount < 6) child.reveal(childCount * 32L)
         }
         addView(child, LinearLayout.LayoutParams(if (weight) 0 else -1, -2, if (weight) 1f else 0f).apply {
