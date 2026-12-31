@@ -8,14 +8,15 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.provider.Settings
 import android.view.Gravity
+import android.view.ViewOutlineProvider
 import android.widget.*
 import com.ilmangia.classemorta.MainActivity
+import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.*
 import com.ilmangia.classemorta.ui.dashboard.DashboardFragment
 
 private val Context.stylePrefs get() = getSharedPreferences("appearance",0)
 val Context.lightMode get() = stylePrefs.getBoolean("light",false)
-val Context.liquidMode get() = stylePrefs.getBoolean("liquid",true)
 
 fun MainActivity.showProfile(dashboard: DashboardFragment?) {
     val dialog = Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar)
@@ -24,7 +25,9 @@ fun MainActivity.showProfile(dashboard: DashboardFragment?) {
     val panel = LinearLayout(dialog.context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(px(18),px(18),px(18),px(18))
-        glass(0xFF101014.toInt(),26f)
+        setBackgroundResource(R.drawable.profile_panel_background)
+        elevation = 8f * dp
+        outlineProvider = ViewOutlineProvider.BACKGROUND
     }
     fun row(label: String, action: (() -> Unit)? = null) {
         val text = TextView(dialog.context).apply {
@@ -34,7 +37,7 @@ fun MainActivity.showProfile(dashboard: DashboardFragment?) {
             setTextColor(if (label == "Esci") 0xFFFF887F.toInt() else Color.WHITE)
             minimumHeight = px(48)
             if (action != null) {
-                glass(0xFF212127.toInt(),20f,true)
+                setBackgroundResource(R.drawable.profile_panel_row_background)
                 setOnClickListener { dialog.dismiss(); action() }
             }
         }
@@ -57,7 +60,6 @@ fun MainActivity.showProfile(dashboard: DashboardFragment?) {
     }
     row("Impostazioni app")
     toggle("Tema chiaro",lightMode) { appearance("light",it) }
-    toggle("Liquid Glass",liquidMode) { appearance("liquid",it) }
     row("Scuola · " + regions[regionCode]?.name) {
         val codes = regions.keys.toList()
         android.app.AlertDialog.Builder(this).setTitle("Regione della scuola")

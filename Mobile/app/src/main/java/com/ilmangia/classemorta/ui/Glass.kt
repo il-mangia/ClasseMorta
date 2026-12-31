@@ -94,8 +94,7 @@ fun View.glass(tint: Int = 0xBD09090C.toInt(), radius: Float = 19f,
     val surface = context.lightMode && tint in setOf(0xBD09090C.toInt(),0xDF101014.toInt(),
         0xF017161C.toInt(),0xAD06060A.toInt(),0xE2121016.toInt())
     val color = if (surface) Color.WHITE else tint
-    val lens = if (context.liquidMode) Glass(resources.displayMetrics.density,color,radius,polished)
-    else android.graphics.drawable.GradientDrawable().apply {
+    val lens = android.graphics.drawable.GradientDrawable().apply {
         cornerRadius = radius * resources.displayMetrics.density
         setColor(ColorUtils.setAlphaComponent(color,255))
     }
