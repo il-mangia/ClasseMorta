@@ -3,17 +3,16 @@
     <!-- Background bianco -->
     <item android:drawable="@android:color/white" />
 
-    <!-- Cerchio rosso in basso a destra con gradiente -->
-    <item
-        android:width="match_parent"
-        android:height="match_parent">
+    <!-- Cerchio rosso in basso a destra -->
+    <item android:gravity="bottom|end">
         <shape android:shape="oval">
             <gradient
                 android:type="radial"
-                android:gradientRadius="180dp"
+                android:gradientRadius="150dp"
                 android:startColor="#ef4444"
                 android:centerColor="#dc2626"
                 android:endColor="#b91c1c" />
+            <size android:width="300dp" android:height="300dp" />
         </shape>
     </item>
 </layer-list>

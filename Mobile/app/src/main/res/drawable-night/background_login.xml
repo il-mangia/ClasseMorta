@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Background base colore blush scuro -->
-    <item android:drawable="@color/blush_200" />
+    <!-- Background bianco scuro -->
+    <item android:drawable="@android:color/black" />
 
-    <!-- Cerchio gradiente rosso in basso a destra -->
-    <item>
+    <!-- Cerchio rosso in basso a destra -->
+    <item android:gravity="bottom|end">
         <shape android:shape="oval">
             <gradient
                 android:type="radial"
-                android:gradientRadius="200dp"
+                android:gradientRadius="150dp"
                 android:startColor="#ef4444"
                 android:centerColor="#dc2626"
                 android:endColor="#b91c1c" />
-            <size android:width="400dp" android:height="400dp" />
+            <size android:width="300dp" android:height="300dp" />
         </shape>
     </item>
 </layer-list>
