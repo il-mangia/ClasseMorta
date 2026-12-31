@@ -14,7 +14,7 @@ import java.util.Locale
 
 class DashboardFragment : SchoolScreen() {
     private val prefs get() = ctx.getSharedPreferences("dashboard", 0)
-    private val sections = arrayOf("Media e orologio", "Ultimi voti", "Cosa devi fare ora", "To-do list")
+    private val sections = arrayOf("Media generale e orologio", "Ultimi voti", "Cosa devi fare ora", "To-do list")
     private var job: Job? = null
 
     fun customize() {
@@ -131,15 +131,15 @@ class DashboardFragment : SchoolScreen() {
             body.removeAllViews()
             val top = body.box(true,true,gap=6)
             val avg = top.box(weight=true)
-            avg.label("Media",17,WHITE,true,center=true)
+            avg.label("Media generale",17,WHITE,true,center=true)
             val info = avg.label("Caricamento…",12,muted,center=true)
             val clock = top.box(weight=true)
-            clock.label("Ora corrente",17,WHITE,true,center=true)
+            clock.gravity = Gravity.CENTER_HORIZONTAL
             clock.label("Orario",12,muted,center=true)
             val face = Clock(ctx)
-            clock.addView(face,LinearLayout.LayoutParams(88.dp,88.dp).apply {
+            clock.addView(face,LinearLayout.LayoutParams(120.dp,120.dp).apply {
                 gravity=Gravity.CENTER
-                topMargin=5.dp
+                topMargin=8.dp
             })
             clock.setOnClickListener { findNavController().navigate(R.id.nav_timetable) }
             avg.setOnClickListener { findNavController().navigate(R.id.nav_results) }
