@@ -32,6 +32,11 @@
     <color name="grade_sufficient">#F59E0B</color>
     <color name="grade_insufficient">#F97316</color>
 
+    <!-- Red colors (matching web red-600/red-700) -->
+    <color name="red_500">#EF4444</color>
+    <color name="red_600">#DC2626</color>
+    <color name="red_700">#B91C1C</color>
+
     <!-- Blush error color for error messages -->
     <color name="blush_error">@color/blush_500</color>
 </resources>
