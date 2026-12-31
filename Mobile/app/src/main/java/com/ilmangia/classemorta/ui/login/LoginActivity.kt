@@ -38,25 +38,8 @@ class LoginActivity : AppCompatActivity() {
         window.statusBarColor = 0xFF09090B.toInt()
         window.navigationBarColor = 0xFF09090B.toInt()
 
-        // Apply glass effect to input layouts
-        setupGlassEffects()
         binding.loginRoot.reveal()
         setupViews()
-    }
-
-    private fun setupGlassEffects() {
-        // Glass effect with blush tint on input layouts
-        if (lightMode) {
-            binding.layoutUsername.glass(0x33FDBECA.toInt(), 20f, true) // 20% blush
-            binding.layoutPassword.glass(0x33FDBECA.toInt(), 20f, true)
-        } else {
-            binding.layoutUsername.glass(0x33702438.toInt(), 20f, true) // 20% dark blush
-            binding.layoutPassword.glass(0x33702438.toInt(), 20f, true)
-        }
-
-        // Set text colors
-        binding.editUsername.setTextColor(ContextCompat.getColor(this, R.color.md_theme_onSurface))
-        binding.editPassword.setTextColor(ContextCompat.getColor(this, R.color.md_theme_onSurface))
     }
 
     private fun setupViews() {
