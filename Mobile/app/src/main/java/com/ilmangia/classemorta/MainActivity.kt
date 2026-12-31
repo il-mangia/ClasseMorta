@@ -4,7 +4,10 @@ import android.content.Intent
 import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.view.ViewOutlineProvider
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.ilmangia.classemorta.data.RegisterWorker
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
@@ -15,8 +18,6 @@ import com.ilmangia.classemorta.ui.*
 import com.ilmangia.classemorta.data.LessonAlerts
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.NavOptions
-import com.ilmangia.classemorta.ui.Aurora
-import com.ilmangia.classemorta.ui.glass
 import com.ilmangia.classemorta.ui.reveal
 import com.ilmangia.classemorta.databinding.ActivityMainBinding
 import com.ilmangia.classemorta.data.ApiService
@@ -93,9 +94,15 @@ class MainActivity : AppCompatActivity() {
     private fun setupNavigation() {
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = host.navController
-        if (lightMode) binding.root.setBackgroundColor(0xFFF0F1F6.toInt())
-        else if (liquidMode) binding.root.background = Aurora()
-        else binding.root.setBackgroundColor(0xFF09090B.toInt())
+
+        // Header card background (matches web: white/dark surface with border + shadow, rounded)
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val cardBg = ContextCompat.getColor(this, if (isNight) R.color.md_theme_surface else R.color.md_theme_surface)
+        val cardBorder = ContextCompat.getColor(this, if (isNight) R.color.md_theme_surfaceVariant else R.color.md_theme_surfaceVariant)
+        binding.header.setBackgroundResource(R.drawable.header_card_background)
+        binding.header.elevation = 8f
+        binding.header.outlineProvider = ViewOutlineProvider.BACKGROUND
+
         window.navigationBarColor = 0xFF030305.toInt()
         window.decorView.systemUiVisibility = window.decorView.systemUiVisibility and
             (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR).inv()
@@ -115,8 +122,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.bottomNav.setOnItemReselectedListener { item -> switchTab(item.itemId) }
         window.statusBarColor = 0xFF070709.toInt()
-        binding.header.glass(0xFF070709.toInt(),0f)
-        binding.profile.glass(0xFF681923.toInt(),24f,true)
         val api = ApiService.getInstance(this)
         lifecycleScope.launch {
             api.getProfile().onSuccess { profile ->

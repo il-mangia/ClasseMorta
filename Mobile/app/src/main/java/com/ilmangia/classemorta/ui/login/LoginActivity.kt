@@ -16,7 +16,6 @@ import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.ApiService
 import com.ilmangia.classemorta.databinding.ActivityLoginBinding
 import com.ilmangia.classemorta.ui.*
-import com.ilmangia.classemorta.ui.glass
 import com.ilmangia.classemorta.ui.reveal
 import kotlinx.coroutines.launch
 

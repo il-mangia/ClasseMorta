@@ -35,11 +35,12 @@ class LiquidNav(context: Context, attrs: AttributeSet) : BottomNavigationView(co
     private var rightStop = 0f
 
     init {
-        glass(0xFA09090C.toInt(), 36f, true)
+        // Rimosso effetto glass
+        setBackgroundColor(Color.parseColor("#1F1F1F")) // Colore solido moderno
         elevation = 9f * dp
         outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0,0,width,height,height/2f)
+                outline.setRoundRect(0,0,width,height,16f * dp) // Angoli arrotondati definiti
             }
         }
     }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 1. Base blush_50 in night = dark base -->
+    <item android:drawable="@color/blush_50" />
+
+    <!-- 2. Top-left radial red glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.0"
+                android:centerY="0.0"
+                android:gradientRadius="450dp"
+                android:startColor="#66dc2626"
+                android:centerColor="#40dc2626"
+                android:endColor="@android:color/transparent" />
+        </shape>
+    </item>
+
+    <!-- 3. Bottom-right radial red glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="1.0"
+                android:centerY="1.0"
+                android:gradientRadius="450dp"
+                android:startColor="#51dc2626"
+                android:centerColor="#31dc2626"
+                android:endColor="@android:color/transparent" />
+        </shape>
+    </item>
+</layer-list>
