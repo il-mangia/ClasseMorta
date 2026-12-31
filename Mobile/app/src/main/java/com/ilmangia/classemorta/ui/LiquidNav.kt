@@ -10,6 +10,7 @@ import android.view.ViewConfiguration
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.ilmangia.classemorta.R
 import kotlin.math.abs
 import kotlin.math.sin
 
@@ -35,12 +36,12 @@ class LiquidNav(context: Context, attrs: AttributeSet) : BottomNavigationView(co
     private var rightStop = 0f
 
     init {
-        // Rimosso effetto glass
-        setBackgroundColor(Color.parseColor("#1F1F1F")) // Colore solido moderno
+        // Rimosso effetto glass, usa drawable con angoli arrotondati
+        setBackgroundResource(R.drawable.navbar_background)
         elevation = 9f * dp
         outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0,0,width,height,16f * dp) // Angoli arrotondati definiti
+                outline.setRoundRect(0,0,width,height,16f * dp)
             }
         }
     }
