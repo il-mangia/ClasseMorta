@@ -49,4 +49,22 @@
     <color name="grade_good">#16A34A</color>      <!-- 8 -->
     <color name="grade_sufficient">#F59E0B</color>  <!-- 6-7 -->
     <color name="grade_insufficient">#F97316</color> <!-- 0-5 -->
+
+    <!-- Blush palette (ClasseMorta brand colors) -->
+    <color name="blush_50">#FDF2F2</color>
+    <color name="blush_100">#FCE7F3</color>
+    <color name="blush_200">#FBCFE8</color>
+    <color name="blush_300">#F9A8D4</color>
+    <color name="blush_400">#F472B6</color>
+    <color name="blush_500">#F44336</color>
+    <color name="blush_600">#DB2777</color>
+    <color name="blush_700">#BE185D</color>
+    <color name="blush_800">#70245D</color>
+    <color name="blush_900">#4F1A2D</color>
+    <color name="blush_primary">#F44336</color>
+    <color name="blush_primary_dark">#D32F62</color>
+    <color name="blush_primary_light">#FA5C8E</color>
+
+    <!-- Blush error color for error messages -->
+    <color name="blush_error">#F87171</color>
 </resources>

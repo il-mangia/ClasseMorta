@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Background bianco -->
+    <item android:drawable="@android:color/white" />
+
+    <!-- Cerchio rosso in basso a destra con gradiente -->
+    <item
+        android:width="match_parent"
+        android:height="match_parent">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="180dp"
+                android:startColor="#ef4444"
+                android:centerColor="#dc2626"
+                android:endColor="#b91c1c" />
+        </shape>
+    </item>
+</layer-list>

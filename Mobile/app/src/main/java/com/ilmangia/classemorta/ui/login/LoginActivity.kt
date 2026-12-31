@@ -1,18 +1,19 @@
 package com.ilmangia.classemorta.ui.login
 
 import android.content.Intent
-import androidx.appcompat.app.AppCompatDelegate
-import com.ilmangia.classemorta.ui.*
-import com.ilmangia.classemorta.ui.glass
-import com.ilmangia.classemorta.ui.reveal
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.ilmangia.classemorta.MainActivity
 import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.ApiService
 import com.ilmangia.classemorta.databinding.ActivityLoginBinding
+import com.ilmangia.classemorta.ui.*
+import com.ilmangia.classemorta.ui.glass
+import com.ilmangia.classemorta.ui.reveal
 import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
@@ -32,17 +33,30 @@ class LoginActivity : AppCompatActivity() {
             finish()
             return
         }
-        window.statusBarColor = 0xFF10181D.toInt()
-        window.navigationBarColor = 0xFF090D12.toInt()
-        if (lightMode) binding.root.setBackgroundColor(0xFFF0F1F6.toInt())
-        else if (liquidMode) binding.root.background = Aurora()
+
+        // Status and navigation bar colors matching the gradient
+        window.statusBarColor = 0xFF09090B.toInt()
+        window.navigationBarColor = 0xFF09090B.toInt()
+
+        // Apply glass effect to input layouts
+        setupGlassEffects()
         binding.loginRoot.reveal()
-        binding.layoutUsername.glass()
-        binding.layoutPassword.glass()
-        binding.btnLogin.backgroundTintList = null
-        binding.btnLogin.glass(0xE69F2026.toInt(),26f,true)
-        binding.btnLogin.setTextColor(android.graphics.Color.WHITE)
         setupViews()
+    }
+
+    private fun setupGlassEffects() {
+        // Glass effect with blush tint on input layouts
+        if (lightMode) {
+            binding.layoutUsername.glass(0x33FDBECA.toInt(), 20f, true) // 20% blush
+            binding.layoutPassword.glass(0x33FDBECA.toInt(), 20f, true)
+        } else {
+            binding.layoutUsername.glass(0x33702438.toInt(), 20f, true) // 20% dark blush
+            binding.layoutPassword.glass(0x33702438.toInt(), 20f, true)
+        }
+
+        // Set text colors
+        binding.editUsername.setTextColor(ContextCompat.getColor(this, R.color.md_theme_onSurface))
+        binding.editPassword.setTextColor(ContextCompat.getColor(this, R.color.md_theme_onSurface))
     }
 
     private fun setupViews() {

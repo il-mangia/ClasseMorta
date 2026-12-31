@@ -11,4 +11,27 @@
     <color name="md_theme_onPrimary">#082C54</color>
     <color name="md_theme_error">#FFB4AB</color>
     <color name="md_theme_onError">#690005</color>
+
+    <!-- Blush palette (dark mode) -->
+    <color name="blush_50">#141318</color>
+    <color name="blush_100">#1A1116</color>
+    <color name="blush_200">#260A0C</color>
+    <color name="blush_300">#3D1215</color>
+    <color name="blush_400">#581E24</color>
+    <color name="blush_500">#702438</color>
+    <color name="blush_600">#8E2B47</color>
+    <color name="blush_700">#B33B5B</color>
+    <color name="blush_800">#D66C84</color>
+    <color name="blush_900">#F2B8C4</color>
+    <color name="blush_primary">#D32F62</color>
+    <color name="blush_primary_dark">#FA5C8E</color>
+
+    <!-- Grade colors based on value -->
+    <color name="grade_very_good">#22C55E</color>
+    <color name="grade_good">#16A34A</color>
+    <color name="grade_sufficient">#F59E0B</color>
+    <color name="grade_insufficient">#F97316</color>
+
+    <!-- Blush error color for error messages -->
+    <color name="blush_error">@color/blush_500</color>
 </resources>
