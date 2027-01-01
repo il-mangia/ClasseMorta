@@ -14,7 +14,7 @@ import java.util.Locale
 
 class DashboardFragment : SchoolScreen() {
     private val prefs get() = ctx.getSharedPreferences("dashboard", 0)
-    private val sections = arrayOf("Media generale e orologio", "Ultimi voti", "Cosa devi fare ora", "To-do list")
+    private val sections = arrayOf("Media generale e orologio", "Ultimi voti", "Lezione attuale", "To-do list")
     private var job: Job? = null
 
     fun customize() {
@@ -195,7 +195,7 @@ class DashboardFragment : SchoolScreen() {
                 }
                 val currentTime = now.toLocalTime().toString().take(5)
                 current.removeAllViews()
-                current.label("Cosa devi fare ora",16,muted,true)
+                current.label("Lezione attuale",16,muted,true)
                 val result = timetable.await()
                 val school = SchoolDays.read(ctx)
                 val remaining = school.pause(now.toLocalDate())
