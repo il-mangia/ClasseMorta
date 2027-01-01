@@ -48,4 +48,9 @@
     <fragment android:id="@+id/nav_notes"
         android:name="com.ilmangia.classemorta.ui.NotesFragment"
         android:label="@string/notes" />
+
+    <fragment
+        android:id="@+id/nav_homework"
+        android:name="com.ilmangia.classemorta.ui.compiti.HomeworkFragment"
+        android:label="@string/agenda" />
 </navigation>

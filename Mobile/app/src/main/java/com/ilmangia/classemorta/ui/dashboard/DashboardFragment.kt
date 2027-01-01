@@ -14,7 +14,7 @@ import java.util.Locale
 
 class DashboardFragment : SchoolScreen() {
     private val prefs get() = ctx.getSharedPreferences("dashboard", 0)
-    private val sections = arrayOf("Media generale e orologio", "Ultimi voti", "Lezione attuale", "To-do list")
+    private val sections = arrayOf("Media generale e orologio", "Ultimi voti", "Lezione attuale", "Compiti in scadenza", "To-do list")
     private var job: Job? = null
 
     fun customize() {
@@ -32,6 +32,7 @@ class DashboardFragment : SchoolScreen() {
     private var tomorrowOnly = false
     private var manual = emptyList<Todo>()
     private var events = emptyList<Plan>()
+    private var homework = emptyList<Homework>()
     private var summaryCard: LinearLayout? = null
 
     private fun renderSummary() {
@@ -122,6 +123,50 @@ class DashboardFragment : SchoolScreen() {
         }
     }
 
+    private fun loadHomework(card: LinearLayout) {
+        card.removeAllViews()
+        val header = card.box(horizontal=true,gap=8)
+        header.label("Compiti in scadenza",15,muted,true)
+        header.pill("Visualizza tutti", false) { findNavController().navigate(R.id.nav_homework) }
+        val loading = card.label("Caricamento…",13,muted,gap=6)
+        scope.launch {
+            val result = api.getHomework()
+            card.removeView(loading)
+            result.onFailure {
+                card.label("Compiti non disponibili",13,muted,gap=6)
+                card.pill("Riprova") { loadHomework(card) }
+            }.onSuccess { all ->
+                homework = all
+                val now = schoolTime().toLocalDate()
+                val pending = all.filter { !it.completed }
+                    .sortedBy { it.due_date }
+                    .take(5)
+                if (pending.isEmpty()) {
+                    card.label("Nessun compito in scadenza",13,muted,gap=6)
+                } else {
+                    pending.forEach { hw ->
+                        val row = card.box(horizontal=true,gap=10)
+                        val due = hw.due_date
+                        val isOverdue = due.isNotBlank() && java.time.LocalDate.parse(due) < now
+                        val dueColor = if (isOverdue) accent else muted
+                        val text = row.box(weight=true)
+                        text.label(hw.subject,14,WHITE,true)
+                        if (hw.description.isNotBlank()) text.label(hw.description,12,muted)
+                        val dueText = row.box()
+                        dueText.gravity = Gravity.CENTER_VERTICAL
+                        if (due.isNotBlank()) {
+                            dueText.label(due.shortDate(),12,dueColor,true).apply {
+                                if (isOverdue) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                            }
+                            if (isOverdue) dueText.label(" Scaduto",11,accent,true)
+                        }
+                        row.setOnClickListener { findNavController().navigate(R.id.nav_homework) }
+                    }
+                }
+            }
+        }
+    }
+
     override fun load() {
         job?.cancel()
         todoJob?.cancel()
@@ -148,8 +193,9 @@ class DashboardFragment : SchoolScreen() {
             latest.setOnClickListener { openGrades("Ultimi voti") }
             val current = body.box(card=true,gap=9)
             current.setOnClickListener { findNavController().navigate(R.id.nav_timetable) }
+            val homework = body.box(card=true,gap=9)
             val tasks = body.box(card=true,gap=9)
-            listOf(top,latest,current,tasks).forEachIndexed { i,v ->
+            listOf(top,latest,current,homework,tasks).forEachIndexed { i,v ->
                 if (!prefs.getBoolean("section$i",true)) v.visibility = View.GONE
             }
             val pause = body.box(card=true,gap=9)
@@ -157,6 +203,9 @@ class DashboardFragment : SchoolScreen() {
             launch {
                 SchoolDays.refresh(ctx)
                 LessonAlerts.schedule(ctx)
+            }
+            if (homework.visibility == View.VISIBLE) {
+                loadHomework(homework)
             }
             if (tasks.visibility == View.VISIBLE || ctx.schoolPrefs.contains("todo_time")) {
                 loadTodos(tasks)
