@@ -3,6 +3,7 @@ package com.ilmangia.classemorta.ui
 import android.graphics.*
 import android.os.Bundle
 import android.view.*
+import android.view.Gravity
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -15,6 +16,12 @@ import java.util.Locale
 class TimetableFragment : SchoolScreen() {
     private var day = schoolTime().dayOfWeek.value
     private var topics = emptyMap<Slot,Pair<java.time.LocalDate,Lesson>>()
+
+    // Test mode: force a specific lesson to appear as "active" for visual verification
+    // Set to true to test the green glow border without waiting for the actual current time
+    private val TEST_MODE = true
+    private val TEST_ACTIVE_INDEX = 1 // Which lesson index to mark as active (0-based)
+
     override fun load() {
         scope.launch {
             val recent = async { api.getLessons() }
@@ -41,10 +48,14 @@ class TimetableFragment : SchoolScreen() {
         val lessons = list.filter { it.day == day }
         if (list.isEmpty()) return body.message("Nessun orario associato alla classe. Configuralo sul sito ClasseMorta.",true)
         if (lessons.isEmpty()) body.message("Nessuna lezione")
-        for (lesson in lessons) {
+        for ((index, lesson) in lessons.withIndex()) {
             val card = body.box(card=true,gap=9)
-            val active = lesson.active(schoolTime()) && !SchoolDays.read(ctx).closed(schoolTime().toLocalDate())
-            card.label(lesson.range + if (active) "   •   In corso" else "",14,if (active) 0xFFFF8076.toInt() else muted,true)
+            val active = if (TEST_MODE) index == TEST_ACTIVE_INDEX
+                else lesson.active(schoolTime()) && !SchoolDays.read(ctx).closed(schoolTime().toLocalDate())
+            if (active) {
+                card.setBackgroundResource(R.drawable.timetable_active_card_background)
+            }
+            card.label(lesson.range + if (active) "   •   In corso" else "",14,if (active) Color.rgb(34,197,94) else muted,true)
             card.label(lesson.subject,18,WHITE,true,5)
             topics[lesson]?.let { (date,topic) ->
                 card.label("Prossima lezione · " + date.toString().shortDate(),13,muted,true,8)
