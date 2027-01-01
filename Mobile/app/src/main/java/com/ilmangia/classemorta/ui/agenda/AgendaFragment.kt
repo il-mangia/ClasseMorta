@@ -1,9 +1,14 @@
 package com.ilmangia.classemorta.ui.agenda
 
+import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.cardview.widget.CardView
@@ -199,8 +204,22 @@ class AgendaFragment : SchoolScreen() {
     private fun highlightMatchingItem(dates: List<LocalDate>, byDate: Map<LocalDate, List<Plan>>) {
         val subject = highlightSubject ?: return
         val dueDate = highlightDueDate ?: return
+
+        // Normalize dueDate for comparison (remove time part if present)
+        val normalizedDueDate = if (dueDate.contains("T")) dueDate.substringBefore("T") else dueDate
+
         for ((day, items) in byDate) {
-            val index = items.indexOfFirst { it.title == subject && (it.time == dueDate || it.details.contains(dueDate)) }
+            val index = items.indexOfFirst { item ->
+                item.task && (
+                    // Primary match: subject matches AND date matches
+                    (item.title == subject && (
+                        // Match by date object (yyyy-MM-dd) - this is the correct field!
+                        item.date.toString() == normalizedDueDate
+                    )) ||
+                    // Fallback: subject matches loosely
+                    item.title.contains(subject, true)
+                )
+            }
             if (index >= 0) {
                 // We found the matching item - scroll to this day
                 selected = day
@@ -214,6 +233,8 @@ class AgendaFragment : SchoolScreen() {
                 body.post {
                     // Find the card for this day and highlight the specific item
                     findAndHighlightItem(body, targetSubject, targetDueDate)
+                    // Also scroll to make the item visible
+                    scrollToHighlightedItem()
                 }
                 return
             }
@@ -227,24 +248,124 @@ class AgendaFragment : SchoolScreen() {
         if (root is ViewGroup) {
             for (i in 0 until root.childCount) {
                 val child = root.getChildAt(i)
-                if (child is TextView && child.text.toString().contains(subject)) {
-                    // Found a potential match - check if it's in a card and highlight the card
-                    var parent: View? = child.parent as View?
-                    while (parent != null && parent !is androidx.cardview.widget.CardView) {
-                        parent = parent.parent as View?
+                if (child is TextView) {
+                    val text = child.text.toString()
+                    if (text.contains(subject)) {
+                        // Found a potential match - check if it's in a card (LinearLayout with card background)
+                        // The card is a LinearLayout with background drawable, not a CardView
+                        var parent: View? = child.parent as View?
+                        while (parent != null) {
+                            // Check if this view has a card background (the LinearLayout created by box(card=true))
+                            if (parent is LinearLayout && parent.background != null) {
+                                // Store reference for scroll
+                                highlightedCard = parent
+                                highlightCard(parent)
+                                return
+                            }
+                            parent = parent.parent as View?
+                        }
+                        return
                     }
-                    parent?.let { card ->
-                        val originalColor = card.cardBackgroundColor
-                        val highlightColor = Color.rgb(229, 53, 43) // accent red
-                        card.setCardBackgroundColor(highlightColor)
-                        card.animate().setDuration(300).alpha(0.7f).withEndAction {
-                            card.animate().setDuration(300).alpha(1f).start()
-                            card.postDelayed({ card.setCardBackgroundColor(originalColor) }, 2000)
-                        }.start()
-                    }
-                    return
                 }
                 findAndHighlightItem(child, subject, dueDate)
+            }
+        }
+    }
+
+    private var highlightedCard: View? = null
+
+    private fun highlightCard(card: View) {
+        val highlightColor = Color.rgb(229, 53, 43) // accent red
+        val darkCardColor = Color.parseColor("#1E1D1F") // dark card background
+
+        // Add a red border/outline by wrapping the card's background
+        val originalBackground = card.background
+
+        // Create a layer drawable with a red stroke on top
+        val strokeDrawable = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = (12 * resources.displayMetrics.density).toFloat() // match card radius
+            setStroke(4, highlightColor) // 4px red border
+            setColor(android.graphics.Color.TRANSPARENT)
+        }
+
+        // Use a LayerDrawable to overlay the stroke on top of original background
+        val layerDrawable = android.graphics.drawable.LayerDrawable(arrayOf(
+            originalBackground ?: android.graphics.drawable.ColorDrawable(darkCardColor),
+            strokeDrawable
+        ))
+
+        card.background = layerDrawable
+
+        // Animate the stroke alpha for smooth pulsing border effect (like grades ring)
+        val stroke = layerDrawable.getDrawable(1) as android.graphics.drawable.GradientDrawable
+        val dp = resources.displayMetrics.density
+
+        // Pulse animation: 2 slow pulses using ValueAnimator like grades ring
+        val pulseDuration = 1200L // Slower pulse for 2 slow flashes
+        val totalPulses = 2
+
+        var pulseCount = 0
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = pulseDuration
+            interpolator = DecelerateInterpolator()
+            repeatCount = totalPulses - 1
+            repeatMode = ValueAnimator.RESTART
+            addUpdateListener { animation ->
+                val progress = animation.animatedValue as Float
+                // Pulse effect: fade in and out within each cycle
+                // progress goes 0->1, we want alpha to pulse: 255 -> 80 -> 255
+                val alpha = when {
+                    progress < 0.5f -> (255 - (175 * (progress * 2))).toInt() // 255 to 80
+                    else -> (80 + (175 * ((progress - 0.5f) * 2))).toInt() // 80 to 255
+                }
+                stroke.alpha = alpha.coerceIn(80, 255)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationStart(animation: Animator) {
+                    stroke.alpha = 255
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    // Final fade out after last pulse
+                    val fadeOut = ValueAnimator.ofInt(255, 0).apply {
+                        duration = 300
+                        interpolator = DecelerateInterpolator()
+                        addUpdateListener { a -> stroke.alpha = a.animatedValue as Int }
+                        addListener(object : AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: Animator) {
+                                card.post { card.background = originalBackground }
+                            }
+                        })
+                        start()
+                    }
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    card.post { card.background = originalBackground }
+                }
+            })
+            start()
+        }
+    }
+
+    private fun scrollToHighlightedItem() {
+        highlightedCard?.let { card ->
+            // Start scrolling immediately - don't wait for highlight animation
+            // Use post to ensure layout is complete
+            body.post {
+                // Get the ScrollView (body's parent)
+                val scrollView = (body.parent as? android.widget.ScrollView)
+                scrollView?.let { sv ->
+                    // Calculate position to scroll to
+                    val cardLocation = IntArray(2)
+                    card.getLocationOnScreen(cardLocation)
+                    val svLocation = IntArray(2)
+                    sv.getLocationOnScreen(svLocation)
+
+                    val scrollY = cardLocation[1] - svLocation[1] - sv.height / 3 // Center-ish
+                    sv.smoothScrollTo(0, scrollY.coerceAtLeast(0))
+                }
             }
         }
     }
