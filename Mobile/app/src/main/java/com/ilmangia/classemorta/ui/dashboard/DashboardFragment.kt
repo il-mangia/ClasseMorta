@@ -126,10 +126,11 @@ class DashboardFragment : SchoolScreen() {
     private fun loadHomework(card: LinearLayout) {
         card.removeAllViews()
         val header = card.box(horizontal=true,gap=8)
-        header.pill("Visualizza tutti", false) { findNavController().navigate(R.id.nav_homework) }.apply {
+        header.label("Compiti in scadenza",15,muted,true)
+        header.box(weight=true) // spacer
+        header.pill("Visualizza tutti", false) { findNavController().navigate(R.id.nav_agenda) }.apply {
             setPadding(8.dp,6.dp,8.dp,6.dp)
         }
-        header.label("Compiti in scadenza",15,muted,true)
         val loading = card.label("Caricamento…",13,muted,gap=6)
         scope.launch {
             val result = api.getHomework()
@@ -154,7 +155,11 @@ class DashboardFragment : SchoolScreen() {
                         val dueColor = if (isOverdue) accent else muted
                         val text = row.box(weight=true)
                         text.label(hw.subject,14,WHITE,true)
-                        if (hw.description.isNotBlank()) text.label(hw.description,12,muted)
+                        if (hw.description.isNotBlank()) {
+                            val desc = text.label(hw.description,12,muted)
+                            desc.maxLines = 2
+                            desc.ellipsize = android.text.TextUtils.TruncateAt.END
+                        }
                         val dueText = row.box()
                         dueText.gravity = Gravity.CENTER_VERTICAL
                         if (due.isNotBlank()) {
@@ -165,11 +170,11 @@ class DashboardFragment : SchoolScreen() {
                         }
                         row.setOnClickListener {
                             val args = Bundle().apply {
-                                putString("subject", hw.subject)
-                                putString("due_date", hw.due_date)
-                                putString("description", hw.description)
+                                putString("highlight_subject", hw.subject)
+                                putString("highlight_due_date", hw.due_date)
+                                putString("highlight_description", hw.description)
                             }
-                            findNavController().navigate(R.id.nav_homework, args)
+                            findNavController().navigate(R.id.nav_agenda, args)
                         }
                     }
                 }

@@ -2,7 +2,11 @@ package com.ilmangia.classemorta.ui.agenda
 
 import android.graphics.Color
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.navigation.fragment.findNavController
 import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.*
@@ -27,11 +31,22 @@ class AgendaFragment : SchoolScreen() {
     private var schoolError = false
     private var tasks = emptyList<Todo>()
     private var resumedOnce = false
+    private var highlightSubject: String? = null
+    private var highlightDueDate: String? = null
 
     override fun onResume() {
         super.onResume()
         if (resumedOnce) load()
         resumedOnce = true
+    }
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: android.os.Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // Get highlight arguments from navigation
+        arguments?.let { args ->
+            highlightSubject = args.getString("highlight_subject")
+            highlightDueDate = args.getString("highlight_due_date")
+        }
     }
 
     override fun load() {
@@ -133,6 +148,12 @@ class AgendaFragment : SchoolScreen() {
         val now = schoolTime()
         val busy = conflicts(entries.filterNot { it.isDone(completed) },tasks)
         val dates = ((byDate.keys + busy.keys.filter { YearMonth.from(it) == month }).filter { it > selected } + selected).distinct().sorted()
+
+        // Highlight logic - find and highlight the matching item
+        if (highlightSubject != null && highlightDueDate != null) {
+            highlightMatchingItem(dates, byDate)
+        }
+
         for (day in dates) {
             val name = if (day == today) "Oggi" else days[day.dayOfWeek.value-1]
             body.label("$name  ·  " + day.toString().shortDate(),14,muted,true,17,true)
@@ -171,6 +192,59 @@ class AgendaFragment : SchoolScreen() {
                     }
                     if (item.time.isNotBlank()) row.label(item.time,13,muted)
                 }
+            }
+        }
+    }
+
+    private fun highlightMatchingItem(dates: List<LocalDate>, byDate: Map<LocalDate, List<Plan>>) {
+        val subject = highlightSubject ?: return
+        val dueDate = highlightDueDate ?: return
+        for ((day, items) in byDate) {
+            val index = items.indexOfFirst { it.title == subject && (it.time == dueDate || it.details.contains(dueDate)) }
+            if (index >= 0) {
+                // We found the matching item - scroll to this day
+                selected = day
+                // Re-render with the highlight
+                val targetSubject = subject
+                val targetDueDate = dueDate
+                highlightSubject = null
+                highlightDueDate = null
+
+                // Post a runnable to highlight after render
+                body.post {
+                    // Find the card for this day and highlight the specific item
+                    findAndHighlightItem(body, targetSubject, targetDueDate)
+                }
+                return
+            }
+        }
+        // Clear highlight args if not found
+        highlightSubject = null
+        highlightDueDate = null
+    }
+
+    private fun findAndHighlightItem(root: View, subject: String, dueDate: String) {
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                val child = root.getChildAt(i)
+                if (child is TextView && child.text.toString().contains(subject)) {
+                    // Found a potential match - check if it's in a card and highlight the card
+                    var parent: View? = child.parent as View?
+                    while (parent != null && parent !is androidx.cardview.widget.CardView) {
+                        parent = parent.parent as View?
+                    }
+                    parent?.let { card ->
+                        val originalColor = card.cardBackgroundColor
+                        val highlightColor = Color.rgb(229, 53, 43) // accent red
+                        card.setCardBackgroundColor(highlightColor)
+                        card.animate().setDuration(300).alpha(0.7f).withEndAction {
+                            card.animate().setDuration(300).alpha(1f).start()
+                            card.postDelayed({ card.setCardBackgroundColor(originalColor) }, 2000)
+                        }.start()
+                    }
+                    return
+                }
+                findAndHighlightItem(child, subject, dueDate)
             }
         }
     }
