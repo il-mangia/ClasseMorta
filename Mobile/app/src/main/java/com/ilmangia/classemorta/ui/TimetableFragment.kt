@@ -14,7 +14,7 @@ import kotlinx.coroutines.*
 import java.util.Locale
 
 class TimetableFragment : SchoolScreen() {
-    private var day = schoolTime().dayOfWeek.value
+    private var day = schoolTime().dayOfWeek.value.let { if (it == 7) 1 else it }
     private var topics = emptyMap<Slot,Pair<java.time.LocalDate,Lesson>>()
 
     // Test mode: force specific lessons to appear as "active" and "next" for visual verification
@@ -45,8 +45,9 @@ class TimetableFragment : SchoolScreen() {
     }
     private fun render(list: List<Slot>) {
         body.removeAllViews()
-        tabs(days.map { it.take(3) },day-1) { day = it+1; render(list) }
-        body.label(days[day-1],22,WHITE,true,16)
+        val weekDays = days.take(6) // Lunedì-Sabato, niente Domenica
+        tabs(weekDays.map { it.take(3) }, day - 1) { day = it + 1; render(list) }
+        body.label(weekDays[day - 1], 22, WHITE, true, 16)
         val lessons = list.filter { it.day == day }
         if (list.isEmpty()) return body.message("Nessun orario associato alla classe. Configuralo sul sito ClasseMorta.",true)
         if (lessons.isEmpty()) body.message("Nessuna lezione")
