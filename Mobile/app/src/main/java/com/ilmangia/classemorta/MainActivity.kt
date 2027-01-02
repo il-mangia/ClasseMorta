@@ -1,13 +1,8 @@
 package com.ilmangia.classemorta
 
 import android.content.Intent
-import android.os.Build
-import android.Manifest
-import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.view.ViewOutlineProvider
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import com.ilmangia.classemorta.data.RegisterWorker
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +17,7 @@ import com.ilmangia.classemorta.ui.reveal
 import com.ilmangia.classemorta.databinding.ActivityMainBinding
 import com.ilmangia.classemorta.data.ApiService
 import com.ilmangia.classemorta.ui.login.LoginActivity
+import androidx.core.content.edit
 
 class MainActivity : AppCompatActivity() {
 
@@ -68,12 +64,12 @@ class MainActivity : AppCompatActivity() {
 
         setupNavigation()
         if (savedInstanceState == null) openSection(intent)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
             != PackageManager.PERMISSION_GRANTED) {
             val settings = getSharedPreferences("alerts",0)
             if (!settings.getBoolean("asked",false)) {
-                settings.edit().putBoolean("asked",true).apply()
-                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                settings.edit { putBoolean("asked", true) }
+                notifications.launch("android.permission.POST_NOTIFICATIONS")
             }
         } else RegisterWorker.schedule(this)
         lifecycleScope.launch {
@@ -96,9 +92,6 @@ class MainActivity : AppCompatActivity() {
         val navController = host.navController
 
         // Header card background (matches web: white/dark surface with border + shadow, rounded)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val cardBg = ContextCompat.getColor(this, if (isNight) R.color.md_theme_surface else R.color.md_theme_surface)
-        val cardBorder = ContextCompat.getColor(this, if (isNight) R.color.md_theme_surfaceVariant else R.color.md_theme_surfaceVariant)
         binding.header.setBackgroundResource(R.drawable.header_card_background)
         binding.header.elevation = 8f
         binding.header.outlineProvider = ViewOutlineProvider.BACKGROUND
@@ -133,8 +126,16 @@ class MainActivity : AppCompatActivity() {
         binding.profile.setOnClickListener {
             showProfile(host.childFragmentManager.primaryNavigationFragment as? com.ilmangia.classemorta.ui.dashboard.DashboardFragment)
         }
+        binding.refreshBtn.setOnClickListener {
+            val currentFragment = host.childFragmentManager.primaryNavigationFragment
+            if (currentFragment is TimetableFragment) {
+                currentFragment.refreshTimetable()
+            }
+        }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.heading.reveal()
+            val isTimetable = destination.id == R.id.nav_timetable
+            binding.refreshBtn.visibility = if (isTimetable) android.view.View.VISIBLE else android.view.View.GONE
             val detail = destination.id in setOf(R.id.nav_results, R.id.nav_absences, R.id.nav_lessons, R.id.nav_notes, R.id.nav_materials)
             binding.heading.text = destination.label
             binding.backArrow.visibility = if (detail) android.view.View.VISIBLE else android.view.View.GONE

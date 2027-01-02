@@ -24,6 +24,11 @@ class TimetableFragment : SchoolScreen() {
     // TEST_NEXT_INDEX will be dynamically set to last lesson index to ensure visibility
     private var TEST_NEXT_INDEX = 3   // Which lesson index to mark as NEXT (amber border only)
 
+    fun refreshTimetable() {
+        body.removeAllViews()
+        load()
+    }
+
     override fun load() {
         scope.launch {
             val recent = async { api.getLessons() }
@@ -74,6 +79,5 @@ class TimetableFragment : SchoolScreen() {
             }
             if (lesson.room.isNotBlank()) card.label("Aula " + lesson.room,14,muted,gap=3)
         }
-        body.pill("Aggiorna") { body.removeAllViews(); load() }
     }
 }
