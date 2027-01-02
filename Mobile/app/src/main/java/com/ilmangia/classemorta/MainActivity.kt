@@ -1,6 +1,8 @@
 package com.ilmangia.classemorta
 
 import android.content.Intent
+import android.os.Build
+import android.content.pm.PackageManager
 import android.view.ViewOutlineProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import com.ilmangia.classemorta.data.RegisterWorker
