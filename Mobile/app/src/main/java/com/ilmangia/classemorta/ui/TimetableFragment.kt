@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.*
 import com.ilmangia.classemorta.ui.*
@@ -29,6 +30,10 @@ class TimetableFragment : SchoolScreen() {
         load()
     }
 
+    override fun onSwipeRefresh() {
+        refreshTimetable()
+    }
+
     override fun load() {
         scope.launch {
             val recent = async { api.getLessons() }
@@ -45,8 +50,12 @@ class TimetableFragment : SchoolScreen() {
                     }
                 }.toMap()
             body.removeAllViews()
-            result.onSuccess { render(it) }.onFailure { body.message("Orario non disponibile",true) }
+            result.onSuccess { render(it); stopRefresh() }.onFailure { body.message("Orario non disponibile",true); stopRefresh() }
         }
+    }
+
+    private fun stopRefresh() {
+        (requireView() as? SwipeRefreshLayout)?.isRefreshing = false
     }
     private fun render(list: List<Slot>) {
         body.removeAllViews()

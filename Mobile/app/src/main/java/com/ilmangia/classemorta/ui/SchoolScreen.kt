@@ -7,6 +7,8 @@ import android.view.ViewOutlineProvider
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.core.content.ContextCompat
 import com.ilmangia.classemorta.R
 import com.ilmangia.classemorta.data.*
 import com.ilmangia.classemorta.ui.*
@@ -32,18 +34,52 @@ abstract class SchoolScreen : Fragment() {
         if (border) setStroke(1.dp, Color.rgb(48,48,50))
     }
 
+    // View references to avoid fragile hierarchy traversal
+    private var _refreshLayout: SwipeRefreshLayout? = null
+    private var _bodyContainer: LinearLayout? = null
+
+    val refreshLayout: SwipeRefreshLayout
+        get() = _refreshLayout ?: (requireView() as SwipeRefreshLayout).also { _refreshLayout = it }
+
+    val body: LinearLayout
+        get() = _bodyContainer ?: refreshLayout.findViewById<LinearLayout>(android.R.id.content)
+            .also { _bodyContainer = it } ?: run {
+                // Fallback: traverse hierarchy safely
+                val scroll = refreshLayout.getChildAt(0) as? ScrollView
+                    ?: throw IllegalStateException("Expected ScrollView as SwipeRefreshLayout child")
+                val linear = scroll.getChildAt(0) as? LinearLayout
+                    ?: throw IllegalStateException("Expected LinearLayout as ScrollView child")
+                _bodyContainer = linear
+                linear
+            }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+        val refresh = SwipeRefreshLayout(ctx).apply {
+            id = android.R.id.content // Use a known ID for reliable findViewById
+            setColorSchemeColors(Color.rgb(229,53,43), Color.rgb(34,197,94))
+            setProgressViewOffset(false, 0, (48 * resources.displayMetrics.density).toInt())
+            setOnRefreshListener { onSwipeRefresh() }
+        }
         val surface = ScrollView(ctx)
         surface.setBackgroundColor(Color.TRANSPARENT)
         surface.isVerticalScrollBarEnabled = false
-        surface.addView(LinearLayout(ctx).apply {
+        val bodyContainer = LinearLayout(ctx).apply {
+            id = android.R.id.list // Known ID for the LinearLayout
             orientation = LinearLayout.VERTICAL
             setPadding(10.dp,7.dp,10.dp,18.dp)
-        })
-        return surface
+        }
+        surface.addView(bodyContainer)
+        refresh.addView(surface)
+        _refreshLayout = refresh
+        _bodyContainer = bodyContainer
+        return refresh
     }
 
-    val body get() = (requireView() as ScrollView).getChildAt(0) as LinearLayout
+    /** Called when user pulls down to refresh. Override in subclasses. */
+    open fun onSwipeRefresh() {
+        // Default: just stop the spinner
+        refreshLayout.isRefreshing = false
+    }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         body.label("Caricamento…", 15, muted)
         load()

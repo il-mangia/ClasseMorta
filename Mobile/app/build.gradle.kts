@@ -49,6 +49,7 @@ dependencies {
     annotationProcessor(libs.glide.compiler)
     implementation(libs.datastore)
     implementation(libs.cardview)
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     testImplementation(libs.junit)
     // Robolectric also reads JDK 25 classes on recent Android Studio runtimes.
     testImplementation(platform("org.ow2.asm:asm-bom:9.9"))
