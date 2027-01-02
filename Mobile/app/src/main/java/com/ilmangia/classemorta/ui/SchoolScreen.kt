@@ -68,6 +68,24 @@ abstract class SchoolScreen : Fragment() {
         return child
     }
 
+    /** Card with extra outer padding so drawable borders can render OUTSIDE the card content */
+    fun LinearLayout.outerBorderCard(horizontal: Boolean = false, weight: Boolean = false,
+                                     gap: Int = 0, innerPad: Int = 14, outerPad: Int = 8): LinearLayout {
+        val container = LinearLayout(ctx)
+        container.orientation = LinearLayout.VERTICAL
+        container.setPadding(outerPad.dp, outerPad.dp, outerPad.dp, outerPad.dp)
+        val card = LinearLayout(ctx)
+        card.orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        card.gravity = Gravity.CENTER_VERTICAL
+        val vertical = minOf(11, innerPad)
+        card.setPadding(innerPad.dp, vertical.dp, innerPad.dp, vertical.dp)
+        container.addView(card, LinearLayout.LayoutParams(-1, -2))
+        addView(container, LinearLayout.LayoutParams(if (weight) 0 else -1, -2, if (weight) 1f else 0f).apply {
+            topMargin = gap.dp
+        })
+        return card
+    }
+
     fun LinearLayout.label(value: String, size: Int = 15, ink: Int = WHITE, bold: Boolean = false,
                            gap: Int = 0, center: Boolean = false): TextView {
         val t = TextView(ctx)

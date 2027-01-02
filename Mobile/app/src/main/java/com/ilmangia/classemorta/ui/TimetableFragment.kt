@@ -17,10 +17,12 @@ class TimetableFragment : SchoolScreen() {
     private var day = schoolTime().dayOfWeek.value
     private var topics = emptyMap<Slot,Pair<java.time.LocalDate,Lesson>>()
 
-    // Test mode: force a specific lesson to appear as "active" for visual verification
-    // Set to true to test the green glow border without waiting for the actual current time
+    // Test mode: force specific lessons to appear as "active" and "next" for visual verification
+    // Set to true to test the borders without waiting for the actual current time
     private val TEST_MODE = true
-    private val TEST_ACTIVE_INDEX = 1 // Which lesson index to mark as active (0-based)
+    private val TEST_ACTIVE_INDEX = 1 // Which lesson index to mark as CURRENT (green neon glow)
+    // TEST_NEXT_INDEX will be dynamically set to last lesson index to ensure visibility
+    private var TEST_NEXT_INDEX = 3   // Which lesson index to mark as NEXT (amber border only)
 
     override fun load() {
         scope.launch {
@@ -48,14 +50,22 @@ class TimetableFragment : SchoolScreen() {
         val lessons = list.filter { it.day == day }
         if (list.isEmpty()) return body.message("Nessun orario associato alla classe. Configuralo sul sito ClasseMorta.",true)
         if (lessons.isEmpty()) body.message("Nessuna lezione")
+        // Ensure TEST_NEXT_INDEX is valid for current day's lessons
+        if (TEST_MODE && lessons.size > 1) TEST_NEXT_INDEX = minOf(TEST_NEXT_INDEX, lessons.size - 1)
         for ((index, lesson) in lessons.withIndex()) {
-            val card = body.box(card=true,gap=9)
-            val active = if (TEST_MODE) index == TEST_ACTIVE_INDEX
+            // outerBorderCard: outerPad=8dp for external borders, innerPad=14dp for content
+            val card = body.outerBorderCard(gap=9, innerPad=14, outerPad=8)
+            val isActive = if (TEST_MODE) index == TEST_ACTIVE_INDEX
                 else lesson.active(schoolTime()) && !SchoolDays.read(ctx).closed(schoolTime().toLocalDate())
-            if (active) {
-                card.setBackgroundResource(R.drawable.timetable_active_card_background)
+            val isNext = TEST_MODE && index == TEST_NEXT_INDEX
+            when {
+                isActive -> card.setBackgroundResource(R.drawable.timetable_active_card_background)
+                isNext -> card.setBackgroundResource(R.drawable.timetable_card_background) // amber only
+                else -> {} // default card_background from box(card=true)
             }
-            card.label(lesson.range + if (active) "   •   In corso" else "",14,if (active) Color.rgb(34,197,94) else muted,true)
+            val labelColor = if (isActive) Color.rgb(34,197,94) else muted
+            val labelText = if (isActive) "   •   In corso" else if (isNext) "   •   Prossima" else ""
+            card.label(lesson.range + labelText,14,labelColor,true)
             card.label(lesson.subject,18,WHITE,true,5)
             topics[lesson]?.let { (date,topic) ->
                 card.label("Prossima lezione · " + date.toString().shortDate(),13,muted,true,8)
